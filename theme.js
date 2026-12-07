@@ -19,7 +19,7 @@ const ACCENTS={amber:['#f0a030','#ffbd69'],teal:['#2bb596','#6fd6bd'],rose:['#f0
 const FONTS={atkinson:'"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif',system:'system-ui,sans-serif',
   mono:'"JetBrains Mono",ui-monospace,Consolas,monospace',serif:'Georgia,"Times New Roman",serif'};
 const SIZES={small:'15px',medium:'17px',large:'19px',larger:'21px'};
-const DEFAULTS={theme:'system',accent:'amber',font:'atkinson',size:'medium',glow:true,motion:true};
+const DEFAULTS={theme:'system',accent:'amber',font:'atkinson',size:'medium',glow:false,motion:true,music:''};
 const prefs={...DEFAULTS,...load('sk.prefs',{})};
 const sysDark=matchMedia('(prefers-color-scheme:dark)');
 
@@ -183,6 +183,10 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 .sk-dlg .foot{margin:16px 0 0;font-size:.88rem}
 .sk-dlg .foot a,.sk-dlg .link{color:var(--link,var(--accent));background:none;border:0;padding:0;font:inherit;cursor:pointer;text-decoration:underline}
 .sk-dlg :focus-visible,.sk-open:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.sk-music{position:fixed;left:16px;bottom:16px;z-index:19;display:grid;gap:6px;justify-items:start}
+.sk-music button{font:600 .8rem var(--mono,monospace);padding:7px 13px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer}
+.sk-music iframe{width:min(340px,calc(100vw - 32px));height:152px;border:0;border-radius:14px;box-shadow:0 14px 34px -16px rgb(0 0 0/.7)}
+.sk-music.shut iframe{display:none}
 .sk-heat{display:grid;grid-auto-flow:column;grid-template-rows:repeat(7,1fr);grid-auto-columns:1fr;gap:3px;max-width:calc(var(--weeks)*17px)}
 .sk-heat i{aspect-ratio:1;border-radius:3px;background:color-mix(in srgb,var(--fg) 9%,transparent)}
 .sk-heat i.off{visibility:hidden}
@@ -191,6 +195,21 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 .sk-heat i[data-l="3"]{background:color-mix(in srgb,var(--accent) 80%,var(--sunk))}
 .sk-heat i[data-l="4"]{background:var(--accent)}
 `}));
+
+/* ---------- music: a docked Spotify player for the link saved in Settings ---------- */
+// Only a recognised Spotify link is ever turned into a frame address; anything else shows nothing.
+// ponytail: Spotify's own embed, so it plays that one playlist, album or track. Full remote control of an account
+// needs a registered Spotify app and each listener signing in; add that if the embed is not enough.
+function music(){
+  document.querySelector('.sk-music')?.remove();
+  const m=/^https:\/\/open\.spotify\.com\/(?:intl-[a-z-]+\/)?(playlist|album|track|artist|show|episode)\/([A-Za-z0-9]{10,40})/.exec(prefs.music||''); if(!m) return;
+  const box=document.createElement('div'); box.className='sk-music'+(load('sk.music.open',true)?'':' shut');
+  const tog=Object.assign(document.createElement('button'),{type:'button',textContent:'Music'}); tog.setAttribute('aria-expanded',!box.classList.contains('shut'));
+  tog.onclick=()=>{const shut=box.classList.toggle('shut'); tog.setAttribute('aria-expanded',!shut); save('sk.music.open',!shut)};
+  const f=Object.assign(document.createElement('iframe'),{src:`https://open.spotify.com/embed/${m[1]}/${m[2]}?theme=0`,title:'Spotify player',loading:'lazy',allow:'autoplay; clipboard-write; encrypted-media; fullscreen; picture-in-picture'});
+  box.append(tog,f); document.body.append(box);
+}
+addEventListener('DOMContentLoaded',music);
 
 /* ---------- settings dialog ---------- */
 const opt=(o,cur)=>Object.entries(o).map(([v,l])=>`<option value="${v}"${v===cur?' selected':''}>${l}</option>`).join('');
@@ -201,11 +220,12 @@ function settings(){
   <label>Accent colour<span class="sw">${Object.entries(ACCENTS).map(([k,c])=>`<button type="button" data-a="${k}" style="background:${c[1]}" aria-label="${k}" aria-pressed="${k===prefs.accent}"></button>`).join('')}</span></label>
   <label>Reading font<select name="font">${opt({atkinson:'Atkinson Hyperlegible',system:'System default',serif:'Serif',mono:'JetBrains Mono'},prefs.font)}</select></label>
   <label>Text size<select name="size">${opt({small:'Small',medium:'Medium',large:'Large',larger:'Larger'},prefs.size)}</select></label>
-  <label>Background glow<input type="checkbox" name="glow"${prefs.glow?' checked':''}></label>
+  <label>Background tint<input type="checkbox" name="glow"${prefs.glow?' checked':''}></label>
+  <label>Music <small>(a Spotify link)</small><input type="url" name="music" placeholder="Paste a playlist, album or track link" value="${esc(prefs.music||'')}"></label>
   <label>Animations<input type="checkbox" name="motion"${prefs.motion?' checked':''}></label>
   <div class="end"><button type="button" data-reset>Reset to defaults</button><button type="button" class="go" data-close>Done</button></div>`;
   const commit=()=>{save('sk.prefs',prefs); apply(); touch()};
-  d.onchange=e=>{const t=e.target; if(!t.name) return; prefs[t.name]=t.type==='checkbox'?t.checked:t.value; commit()};
+  d.onchange=e=>{const t=e.target; if(!t.name) return; prefs[t.name]=t.type==='checkbox'?t.checked:t.value.trim(); commit(); if(t.name==='music') music()};
   d.onclick=e=>{const t=e.target;
     if(t.dataset.a){prefs.accent=t.dataset.a; d.querySelectorAll('[data-a]').forEach(b=>b.setAttribute('aria-pressed',b===t)); commit()}
     else if('reset' in t.dataset){Object.assign(prefs,DEFAULTS); commit(); d.close(); d.remove(); settings()}

@@ -80,11 +80,28 @@ $('#v-notes').insertAdjacentHTML('afterend',TABS_HTML);
 $('#v-drill p').textContent=KIT.drillIntro||'Every question here is freshly generated, so no two are the same.';
 
 /* ---------- one question on screen ---------- */
+// Wraps the selected text in <mark class="hl">, one text node at a time so a selection can cross table cells.
+function highlightSelection(box){
+  const sel=getSelection(); if(!sel.rangeCount||sel.isCollapsed) return;
+  const range=sel.getRangeAt(0); if(!box.contains(range.commonAncestorContainer)) return;
+  const walker=document.createTreeWalker(box,NodeFilter.SHOW_TEXT,{acceptNode:n=>range.intersectsNode(n)&&n.parentElement.closest('.qt,pre,.tbls')&&!n.parentElement.closest('mark.hl')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+  const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n=>{ const from=n===range.startContainer?range.startOffset:0, to=n===range.endContainer?range.endOffset:n.length;
+    if(to<=from||!n.data.slice(from,to).trim()) return;
+    const part=n.splitText(from); part.splitText(to-from); const m=el('mark','hl'); part.replaceWith(m); m.append(part) });
+  sel.removeAllRanges();
+}
 function widget(q,st){
   const box=el('div','qw'); let done=false, api;
   if(q.tables&&typeof tablesNode==='function') box.append(tablesNode(q.tables));
   box.append(el('p','qt',q.q));
   if(q.sql) box.append(el('pre',null,esc(q.sql)));
+  // highlighter: select words in the question, the query or the tables and they stay marked; click a mark to clear it
+  const hlParts=()=>[...box.querySelectorAll(':scope>.qt,:scope>pre,:scope>.tbls')];
+  if(st?.hl) hlParts().forEach((n,i)=>{ if(st.hl[i]!=null) n.innerHTML=st.hl[i] });
+  const hlState=()=>box.querySelector('mark.hl')?{hl:hlParts().map(n=>n.innerHTML)}:{};
+  box.addEventListener('mouseup',()=>highlightSelection(box));
+  box.addEventListener('click',e=>{const m=e.target.closest('mark.hl'); if(m&&getSelection().isCollapsed) m.replaceWith(...m.childNodes)});
   if(q.t==='mc'||q.t==='multi'){
     const order=st?.order||(q.fixed?q.opts.map((_,i)=>i):shuf(q.opts.map((_,i)=>i)));
     const sel=new Set(st?.sel||[]), correct=new Set(q.t==='mc'?[q.a]:q.a);
@@ -98,7 +115,7 @@ function widget(q,st){
         btns.forEach((x,i)=>x.setAttribute('aria-pressed',sel.has(order[i]))) };
       wrap.append(b); return b });
     box.append(wrap);
-    api={state:()=>({order,sel:[...sel]}),
+    api={state:()=>({order,sel:[...sel],...hlState()}),
       score:()=>mark(q,api.state()),
       reveal(){btns.forEach((b,i)=>{const oi=order[i]; if(correct.has(oi)) b.classList.add('right'); else if(sel.has(oi)) b.classList.add('wrong')});
         if(q.t==='multi'){ // all-or-nothing marks hide partial knowledge, so say which options were judged right
@@ -108,9 +125,9 @@ function widget(q,st){
     const line=el('div','fillc'), inputs=[];
     q.code.split('___').forEach((part,i,arr)=>{ line.append(document.createTextNode(part));
       if(i<arr.length-1){const inp=el('input'); inp.autocomplete='off'; inp.spellcheck=false; inp.setAttribute('aria-label','Blank '+(i+1)); inp.value=st?.vals?.[i]||''; inputs.push(inp); line.append(inp)} });
-    box.append(line, el('p','muted small','Type the missing keyword. Capitals do not matter; spelling does.'));
+    box.append(line, el('p','muted small','Type the missing keyword. Write SQL keywords in capitals, as you would in the test; the spelling has to be exact.'));
     const ok=i=>q.a[i].includes(norm(inputs[i].value));
-    api={state:()=>({vals:inputs.map(i=>i.value)}),
+    api={state:()=>({vals:inputs.map(i=>i.value),...hlState()}),
       score:()=>mark(q,api.state()),
       reveal(){inputs.forEach((inp,i)=>{inp.classList.add(ok(i)?'right':'wrong'); inp.readOnly=true});
         box.append(el('p','small','Answer: <code>'+q.a.map(x=>x[0].toUpperCase()).join('</code> and <code>')+'</code>'))}};
@@ -121,7 +138,7 @@ function widget(q,st){
       const s=el('select'); s.setAttribute('aria-label','Match for '+p[0]); s.append(new Option('Choose…',''));
       rights.forEach(r=>s.append(new Option(r,r))); s.value=st?.vals?.[i]||''; sels.push(s); row.append(s); wrap.append(row) });
     box.append(wrap);
-    api={state:()=>({rights,vals:sels.map(s=>s.value)}),
+    api={state:()=>({rights,vals:sels.map(s=>s.value),...hlState()}),
       score:()=>mark(q,api.state()),
       reveal(){sels.forEach((s,i)=>{const good=s.value===q.pairs[i][1]; s.classList.add(good?'right':'wrong'); s.disabled=true;
         if(!good) s.parentNode.append(el('span','fix','Correct: '+esc(q.pairs[i][1])))})}};
@@ -228,12 +245,13 @@ if(HAS_GEN) runner($('#dbox'),$('#dstat'),()=>HAS_FILL&&Math.random()<.4?genFill
 
 /* ---------- mock test ---------- */
 function mockIntro(){
-  const b=$('#mbox'); b.innerHTML='';
+  const b=$('#mbox'); b.innerHTML=''; b.classList.remove('only-wrong');
   const full=el('button','btn primary','Full length: 50 questions, 60 minutes'), go=el('button','btn','Short: 20 questions, 25 minutes');
   const row=el('div','ctl'); row.append(full,go);
   b.append(el('h2',null,'Timed mock test'),
     el('p',null,KIT.mockNote||'A timed run through the kinds of question on the real paper.'),
-    el('p','muted','Nothing is marked until the end. Then you get a score and every question explained.'), row);
+    el('p','muted','Nothing is marked until the end. Then you get a score and every question explained.'),
+    el('p','muted','You can jump to any question by its number and flag ones to come back to. Select words in a question or its tables to highlight them; click a highlight to clear it.'), row);
   full.hidden=!HAS_GEN&&BANK.length<50;   // a full paper needs 50 questions to draw from
   full.onclick=()=>mockStart(true); go.onclick=()=>mockStart(false);
   if(window.studyKit) b.append(accountBox());
@@ -267,6 +285,21 @@ function accountBox(){
 }
 addEventListener('sk-auth',()=>{ if($('#mbox h2')?.textContent==='Timed mock test') mockIntro() });
 addEventListener('sk-sync',()=>{ for(const k in due) delete due[k]; try{Object.assign(due,JSON.parse(localStorage.getItem(DUE_KEY))||{})}catch{} });
+// After a mock: how much of each week's content was answered right. One bar per week (or per topic when the
+// kit has no KIT.weeks), this mock only, with the all-time figure from the activity log in the label.
+function masteryChart(qs,marks){
+  const groups=(KIT.weeks||Object.entries(TOPICS).map(([k,name])=>[name,[k]])).map(([name,topics])=>{
+    let got=0,of=0; qs.forEach((q,k)=>{ if(topics.includes(q.topic)){of++; got+=marks[k]} });
+    const all=topics.map(t=>window.studyKit?.act.topics[KIT.id+':'+t]).filter(Boolean), an=sum(all.map(x=>x.n)), ac=sum(all.map(x=>x.c));
+    return {name,got,of,ever:an?Math.round(100*ac/an):null} }).filter(g=>g.of);
+  const box=el('div','mastery'), r1=n=>Math.round(n*10)/10; box.append(el('h3',null,KIT.weeks?'Mastery by week, this mock':'Mastery by topic, this mock'));
+  const list=el('div','mrows'); list.setAttribute('role','list');
+  groups.forEach(g=>{ const pct=Math.round(100*g.got/g.of), row=el('div','mbar'); row.setAttribute('role','listitem');
+    row.title=`${g.name}: ${r1(g.got)} of ${g.of} right in this mock (${pct}%)`+(g.ever!=null?`. All time: ${g.ever}%.`:'');
+    row.append(el('span','mname',esc(g.name)), el('span','mtrack',`<i style="width:${pct}%"></i>`), el('span','mval',`${r1(g.got)} / ${g.of}`+(g.ever!=null?` <small>all time ${g.ever}%</small>`:'')));
+    list.append(row) });
+  box.append(list); return box;
+}
 async function mockStart(full){
   const b=$('#mbox'), K=window.studyKit, ranked=!!(K?.sb&&K.profile);
   // Signed in: the server sets the paper and marks it, so a leaderboard score cannot be posted by hand.
@@ -276,7 +309,8 @@ async function mockStart(full){
     const r=await K.sb.functions.invoke('mock',{body:{action:'start',kit:KIT.id,full}}).catch(()=>({}));
     if(r.data?.qs){ qs=r.data.qs; ticket=r.data.ticket } }
   if(!qs) qs=buildPaper(full);
-  const MOCK_N=qs.length, states=qs.map(()=>undefined); let i=0, w, left=(full?60:25)*60, ended=false;
+  const MOCK_N=qs.length, states=qs.map(()=>undefined), flags=new Set(); let i=0, w, left=(full?60:25)*60, ended=false;
+  const answered=s=>!!s&&((s.sel&&s.sel.length>0)||(s.vals&&s.vals.some(v=>v&&String(v).trim())));
   const timer=el('span','timer');
   const tick=()=>{timer.textContent=`${String(left/60|0).padStart(2,'0')}:${String(left%60).padStart(2,'0')} left`; timer.classList.toggle('low',left<180)};
   const clock=setInterval(()=>{left--; tick(); if(left<=0) finish()},1000);
@@ -287,14 +321,20 @@ async function mockStart(full){
     const nav=el('div','ctl'), back=el('button','btn','Back'), next=el('button','btn primary',i<MOCK_N-1?'Next':'Finish and mark');
     back.disabled=i===0; back.onclick=()=>{save(); i--; paint()};
     next.onclick=()=>{save(); if(i<MOCK_N-1){i++; paint()} else finish()};
-    nav.append(back,next); b.append(head,w.node,nav); window.scrollTo(0,0);
+    const flag=el('button','btn',flags.has(i)?'Remove flag':'Flag for later'); flag.onclick=()=>{flags.has(i)?flags.delete(i):flags.add(i); save(); paint()};
+    // every question by number: filled = answered, ringed = flagged
+    const grid=el('div','qnav'); grid.setAttribute('aria-label','Jump to a question');
+    qs.forEach((_,k)=>{ const done=answered(states[k]), g=el('button','qn'+(k===i?' cur':'')+(done?' done':'')+(flags.has(k)?' flag':''),k+1);
+      g.setAttribute('aria-label',`Question ${k+1}${done?', answered':', not answered'}${flags.has(k)?', flagged':''}`); if(k===i) g.setAttribute('aria-current','true');
+      g.onclick=()=>{save(); i=k; paint()}; grid.append(g) });
+    nav.append(back,next,flag); b.append(head,w.node,nav,grid); window.scrollTo(0,0);
   }
   async function finish(){
     if(ended) return; ended=true; clearInterval(clock); save(); w=null; b.innerHTML='';
     let note=ranked?'This paper was set on your device because the marking server could not be reached, so it is not on the leaderboard.':'Sign in from the top bar to put your mock scores on the leaderboard.';
     if(ticket){ // the paper on this device has no answers in it: the server marks it and sends the answers back
       b.append(el('p','muted','Marking…'));
-      const r=await K.sb.functions.invoke('mock',{body:{action:'submit',ticket,states}}).catch(()=>({}));
+      const r=await K.sb.functions.invoke('mock',{body:{action:'submit',ticket,states:states.map(s=>{if(!s) return s; const {hl,...answer}=s; return answer})}}).catch(()=>({}));
       b.innerHTML='';
       if(!r.data?.qs){ const again=el('button','btn primary','Try marking again'); again.onclick=()=>{ended=false; finish()};
         b.append(el('h2',null,'Not marked yet'),el('p',null,'The marking server could not be reached. Your answers are still here.'),again); return }
@@ -302,10 +342,14 @@ async function mockStart(full){
     }
     const ws=qs.map((q,k)=>widget(q,states[k])), total=sum(ws.map(x=>x.score()));
     ws.forEach((x,k)=>record(qs[k],x.score()));
-    const again=el('button','btn primary','Take another mock'); again.onclick=mockIntro;
+    const again=el('button','btn primary','Take another mock'); again.onclick=()=>{b.classList.remove('only-wrong'); mockIntro()};
     b.append(el('h2',null,'Result'), el('p','score',`${Math.round(total*10)/10} / ${MOCK_N}`),
       el('p','muted',left<=0?'Time ran out.':`Finished with ${left/60|0} min ${left%60} s to spare.`), again, el('p','muted',note));
-    ws.forEach((x,k)=>{x.reveal(); const s=el('div','wk'); s.append(el('span','eyebrow',`Question ${k+1} · ${label(qs[k])}`),x.node); b.append(s)});
+    b.append(masteryChart(qs,ws.map(x=>x.score())));
+    const missed=ws.filter(x=>x.score()<1).length, only=el('button','chip',`Only show the ${missed} I got wrong`); only.setAttribute('aria-pressed',missed>0);
+    only.onclick=()=>{const on=only.getAttribute('aria-pressed')!=='true'; only.setAttribute('aria-pressed',on); b.classList.toggle('only-wrong',on)};
+    b.classList.toggle('only-wrong',missed>0); if(missed) b.append(only);
+    ws.forEach((x,k)=>{x.reveal(); const s=el('div','wk res'+(x.score()===1?' ok':'')); s.append(el('span','eyebrow',`Question ${k+1} · ${label(qs[k])}`),x.node); b.append(s)});
     window.scrollTo(0,0);
   }
   tick(); paint();

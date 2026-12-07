@@ -1,5 +1,8 @@
 // CO2102 Databases: everything specific to this kit. ../engine.js supplies the tabs and the machinery.
 const KIT={id:'co2102',title:'CO2102 Databases',drillName:'Query drill',
+  // which topics belong to which week, for the mastery chart after a mock
+  weeks:[['Week 1: relational model',['model']],['Week 2: ER modelling',['er']],['Week 3: normalisation',['norm']],['Weeks 3 to 5: SQL querying',['sql']],
+    ['Week 4: subqueries, joins, keys',['sub','join','keys']],['Week 6: ALTER, GRANT, roles',['alter','grant']],['Week 7: triggers',['trig']],['Week 8: security',['sec']]],
   drillIntro:'Every question here is freshly generated: the tables change each time, so you have to read them. Work the query out clause by clause before you pick.',
   mockNote:'The four formats of the real paper: multiple choice, multiple answer, fill in the blank and matching. The full-length one follows what classmates report for the real test: 50 questions in an hour, over half on queries, with many "complete the query" fill-ins.',
   // the real paper as classmates describe it: 50 questions, over half on queries, many "complete the query" fill-ins

@@ -88,11 +88,8 @@ mark.x{background:color-mix(in srgb,#f0605f 50%,transparent)}
 @view-transition{navigation:auto}
 @keyframes drift{to{transform:translate3d(-6%,5%,0) rotate(8deg) scale(1.12)}}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
-body::after{content:"";position:fixed;inset:-20%;z-index:-1;pointer-events:none;opacity:var(--glow);filter:blur(40px);
-  background:radial-gradient(40% 35% at 80% 14%,color-mix(in srgb,#ffbd69 42%,transparent),transparent 70%),
-    radial-gradient(34% 30% at 10% 62%,color-mix(in srgb,#ff9db0 30%,transparent),transparent 70%),
-    radial-gradient(32% 30% at 62% 92%,color-mix(in srgb,#8f7dff 30%,transparent),transparent 70%);
-  animation:drift 26s ease-in-out infinite alternate}
+body::after{content:"";position:fixed;inset:0;z-index:-1;pointer-events:none;opacity:var(--glow);
+  background:radial-gradient(60% 45% at 85% 0%,color-mix(in srgb,var(--accent) 22%,transparent),transparent 70%)}
 .bar{background:color-mix(in srgb,var(--bg) 72%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
 .tab,.btn,.chip,.opt,select,input{transition:background-color .2s,border-color .2s,color .2s,transform .15s}
 .tab:active,.btn:active,.chip:active{transform:scale(.96)}
@@ -129,7 +126,9 @@ th{font-size:.76rem}
 /* judge-site layout on wide screens: the tables stay put on the left, the question and answers sit beside them */
 @media (min-width:1180px){
   #v-quiz,#v-drill,#v-mock{max-width:1280px}
-  .qw:has(>.tbls){grid-template-columns:minmax(0,540px) minmax(0,1fr);gap:14px 28px;align-items:start}
+  /* row-gap is 0 because the tables span many rows and every spanned row would add its gap as empty space */
+  .qw:has(>.tbls){grid-template-columns:minmax(0,540px) minmax(0,1fr);gap:0 28px;align-items:start}
+  .qw:has(>.tbls)>:not(.tbls){margin-bottom:14px}
   .qw:has(>.tbls)>.tbls{grid-row:1/span 30;position:sticky;top:70px}
   .qw:has(>.tbls)>:not(.tbls){grid-column:2}
 }
@@ -137,3 +136,25 @@ th{font-size:.76rem}
 /* weekly and all-time leaderboard switch */
 .chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#1d1a2b}
 .boards{display:grid;gap:12px}
+
+/* question highlighter */
+mark.hl{background:color-mix(in srgb,#ffd84d 62%,transparent);color:inherit;border-radius:3px;cursor:pointer;padding:0 1px}
+/* mock: jump to a question by number */
+.qnav{display:grid;grid-template-columns:repeat(auto-fill,minmax(40px,1fr));gap:6px;padding-top:14px;border-top:1px solid var(--line)}
+.qn{font:600 .82rem var(--mono);height:36px;border-radius:10px;border:1px solid var(--line);background:none;color:var(--muted);cursor:pointer}
+.qn:hover{border-color:var(--accent);color:var(--fg)}
+.qn.done{background:color-mix(in srgb,var(--fg) 14%,transparent);color:var(--fg)}
+.qn.flag{box-shadow:inset 0 0 0 2px var(--warn)}
+.qn.cur{background:var(--accent);border-color:var(--accent);color:#1d1a2b}
+.qn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+/* mock results: only the misses, and mastery by week */
+.only-wrong .res.ok{display:none}
+.mastery{display:grid;gap:12px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.mrows{display:grid;gap:10px}
+.mbar{display:grid;grid-template-columns:minmax(0,15rem) minmax(80px,1fr) 11rem;gap:14px;align-items:center;font-size:.92rem}
+.mtrack{height:10px;border-radius:5px;background:color-mix(in srgb,var(--fg) 10%,transparent);overflow:hidden}
+.mtrack i{display:block;height:100%;min-width:2px;border-radius:0 5px 5px 0;background:var(--accent)}
+.mval{font:600 .85rem var(--mono);white-space:nowrap}
+.mval small{font:400 .78rem var(--sans);color:var(--muted);margin-left:6px}
+@media (max-width:640px){.mbar{grid-template-columns:1fr auto}.mtrack{grid-column:1/-1;order:3}}
+.qbox>.btn,.qbox>.chip{justify-self:start}
