@@ -129,7 +129,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline-color:var(
 :root{--glow:.4}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glow:.28}}
 :root[data-theme="dark"]{--glow:.28}
-body{font-size:17px;line-height:1.65}
+body{font-size:var(--fs,17px);line-height:1.65}
 body::after{animation:none}
 p,li,dd{max-width:70ch}
 h1,h2,h3,.brand,.tab,.btn,.chip,th{font-family:var(--mono)}
@@ -141,7 +141,15 @@ th{font-size:.76rem}
 .wk{gap:16px;padding:26px}
 .selftest{justify-self:start;margin-top:4px}
 @media (max-width:600px){.wk{padding:18px}}
+/* judge-site layout on wide screens: the tables stay put on the left, the question and answers sit beside them */
+@media (min-width:1180px){
+  #v-quiz,#v-drill,#v-mock{max-width:1280px}
+  .qw:has(>.tbls){grid-template-columns:minmax(0,540px) minmax(0,1fr);gap:14px 28px;align-items:start}
+  .qw:has(>.tbls)>.tbls{grid-row:1/span 30;position:sticky;top:70px}
+  .qw:has(>.tbls)>:not(.tbls){grid-column:2}
+}
 </style>
+<script src="../theme.js"></script>
 </head>
 <body>
 
@@ -1181,7 +1189,10 @@ function widget(q,st){
     box.append(wrap);
     api={state:()=>({order,sel:[...sel]}),
       score:()=>sel.size===correct.size&&[...sel].every(x=>correct.has(x))?1:0,
-      reveal(){btns.forEach((b,i)=>{const oi=order[i]; if(correct.has(oi)) b.classList.add('right'); else if(sel.has(oi)) b.classList.add('wrong')})}};
+      reveal(){btns.forEach((b,i)=>{const oi=order[i]; if(correct.has(oi)) b.classList.add('right'); else if(sel.has(oi)) b.classList.add('wrong')});
+        if(q.t==='multi'){ // all-or-nothing marks hide partial knowledge, so say which options were judged right
+          const L=i=>'ABCDEF'[i], missed=order.map((oi,i)=>correct.has(oi)&&!sel.has(oi)?L(i):'').filter(Boolean), extra=order.map((oi,i)=>!correct.has(oi)&&sel.has(oi)?L(i):'').filter(Boolean);
+          box.append(el('p','small',`You judged ${order.length-missed.length-extra.length} of ${order.length} options correctly.`+(missed.length?` Missed: ${missed.join(', ')}.`:'')+(extra.length?` Ticked wrongly: ${extra.join(', ')}.`:''))) }}};
   } else if(q.t==='fill'){
     const line=el('div','fillc'), inputs=[];
     q.code.split('___').forEach((part,i,arr)=>{ line.append(document.createTextNode(part));
@@ -1210,7 +1221,7 @@ function widget(q,st){
     if(q.why) box.append(el('p','why',q.why)) };
   api.node=box; return api;
 }
-const label=q=>`${TOPICS[q.topic]} · ${FORMATS[q.t]}`;
+const label=q=>`${q.review?'Review · ':''}${TOPICS[q.topic]} · ${FORMATS[q.t]}`;
 
 /* ---------- tabs ---------- */
 const views=['notes','cards','quiz','drill','mock'];
@@ -1250,6 +1261,22 @@ $('#cagain').onclick=()=>{deck.push(deck.shift()); flipped=false; drawCard()};
 $('#cgot').onclick=()=>{deck.shift(); flipped=false; drawCard()};
 $('#creset').onclick=dealCards; $('#ctopic').onchange=dealCards; dealCards();
 
+/* ---------- spaced review of missed questions (successive relearning) ---------- */
+// A bank question answered wrong comes back after 10 minutes, then after 1, 3 and 7 days of being answered right.
+// ponytail: only the written bank is scheduled; generated questions are never the same twice, so they are logged by topic only.
+BANK.forEach(q=>q.key=q.q+'|'+(q.sql||q.code||''));
+const DUE_KEY='sk.due.co2102', STEPS=[10*60e3,864e5,3*864e5,7*864e5];
+const due=(()=>{try{return JSON.parse(localStorage.getItem(DUE_KEY))||{}}catch{return {}}})();
+const dueNow=()=>BANK.filter(q=>due[q.key]&&due[q.key].at<=Date.now());
+function record(q,s){
+  window.studyKit?.log('co2102',q.topic,s);
+  if(!q.key) return;
+  const d=due[q.key];
+  if(s<1) due[q.key]={step:0,at:Date.now()+STEPS[0]};
+  else if(d){ d.step++; if(d.step>=STEPS.length) delete due[q.key]; else d.at=Date.now()+STEPS[d.step] }
+  try{localStorage.setItem(DUE_KEY,JSON.stringify(due))}catch{}
+}
+
 /* ---------- practice loop, shared by Quiz and Query drill ---------- */
 function runner(box,stat,nextQ){
   let right=0, seen=0, streak=0;
@@ -1259,7 +1286,7 @@ function runner(box,stat,nextQ){
     if(!q){box.append(el('p','muted','No questions for that combination. Try another topic or question type.')); return}
     const w=widget(q), check=el('button','btn primary','Check'), next=el('button','btn primary','Next question');
     box.append(el('span','eyebrow',label(q)), w.node, check);
-    check.onclick=()=>{w.reveal(); const s=w.score(); seen++; right+=s; streak=s===1?streak+1:0; paint(); check.replaceWith(next); next.focus()};
+    check.onclick=()=>{w.reveal(); const s=w.score(); record(q,s); seen++; right+=s; streak=s===1?streak+1:0; paint(); check.replaceWith(next); next.focus()};
     next.onclick=ask;
   }
   paint(); return ask;
@@ -1270,6 +1297,8 @@ topicSelect($('#qtopic'));
 const queues={};
 function nextQuizQ(){
   const topic=$('#qtopic').value, fmt=$('#qfmt').value, key=topic+'|'+fmt;
+  const rv=dueNow().filter(q=>(topic==='all'||q.topic===topic)&&(fmt==='all'||q.t===fmt));
+  if(rv.length) return {...pick(rv),review:true};
   const canGen=(fmt==='all'||fmt==='mc')&&(topic==='all'||GENS.some(g=>g[0]===topic));
   if(!queues[key]||!queues[key].length) queues[key]=shuf(BANK.filter(q=>(topic==='all'||q.topic===topic)&&(fmt==='all'||q.t===fmt)));
   if(canGen&&(Math.random()<.25||!queues[key].length)) return gen(topic==='all'?null:topic);
@@ -1349,6 +1378,7 @@ function mockStart(full){
   function finish(){
     clearInterval(clock); save(); b.innerHTML='';
     const ws=qs.map((q,k)=>widget(q,states[k])), total=sum(ws.map(x=>x.score()));
+    ws.forEach((x,k)=>record(qs[k],x.score()));
     const again=el('button','btn primary','Take another mock'); again.onclick=mockIntro;
     b.append(el('h2',null,'Result'), el('p','score',`${Math.round(total*10)/10} / ${MOCK_N}`),
       el('p','muted',left<=0?'Time ran out.':`Finished with ${left/60|0} min ${left%60} s to spare.`), again);

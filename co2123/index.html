@@ -2,6 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<script src="../theme.js"></script>
 <title>CO2123 Test 2 Study Kit</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=JetBrains+Mono:wght@400..800&display=swap">
@@ -212,7 +213,7 @@ button:focus-visible,select:focus-visible,input:focus-visible{outline-color:var(
 :root{--glow:.4}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glow:.28}}
 :root[data-theme="dark"]{--glow:.28}
-body{font-size:17px;line-height:1.65}
+body{font-size:var(--fs,17px);line-height:1.65}
 body::after{animation:none}
 p,li,dd{max-width:70ch}
 h1,h2,h3,.brand,.tab,.btn,.chip,th{font-family:var(--mono)}

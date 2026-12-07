@@ -15,7 +15,7 @@
 @media (prefers-color-scheme:dark){:root{--bg:#1d1a2b;--surface:#28243a;--sunk:#221f33;--fg:#f2edf7;--muted:#aaa2c0;--line:#3a3552;--amber:#ffbd69;--good:#57cdb0;--bad:#ff8fa0;--glow:.5;--link:#ffbd69;color-scheme:dark}}
 @view-transition{navigation:auto}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 var(--sans);overflow-x:hidden}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs,17px)/1.55 var(--sans);overflow-x:hidden}
 @keyframes drift{to{transform:translate3d(-6%,5%,0) rotate(8deg) scale(1.12)}}
 @keyframes rise{from{opacity:0;transform:translateY(12px)}}
 .lamp{position:fixed;inset:-20%;z-index:-1;pointer-events:none;opacity:var(--glow);filter:blur(40px);
@@ -81,17 +81,31 @@ ol li span{margin-left:auto;font:600 .9rem var(--mono)}
 .none{color:var(--muted);margin:0;padding:14px 20px}
 footer.end{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--muted);font-size:.9rem}
 
-@media (max-width:820px){.hero{grid-template-columns:1fr;gap:34px;padding:3vh 0 7vh}.board{grid-template-columns:1fr}
+/* progress: the profile panel of a judge site */
+.prog{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px}
+.panel{border:1px solid var(--line);border-radius:24px;background:color-mix(in srgb,var(--surface) 86%,transparent);padding:22px;display:grid;gap:16px;align-content:start}
+.panel h3{font:600 .9rem var(--mono);margin:0}
+.stats{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;grid-column:1/-1}
+.stats div{border:1px solid var(--line);border-radius:18px;background:color-mix(in srgb,var(--surface) 86%,transparent);padding:16px 18px}
+.stats b{display:block;font:800 1.7rem/1.1 var(--mono)}
+.stats div:first-child b{color:var(--link)}
+.stats span{color:var(--muted);font-size:.88rem}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:12px;align-items:center;font-size:.92rem}
+.bar i{height:8px;border-radius:99px;background:linear-gradient(90deg,var(--amber) var(--p),color-mix(in srgb,var(--fg) 10%,transparent) var(--p))}
+.bar em{font:600 .8rem var(--mono);font-style:normal;color:var(--muted);min-width:7.5em;text-align:right}
+.panel .none{padding:0}
+@media (max-width:820px){.prog{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,minmax(0,1fr))}.hero{grid-template-columns:1fr;gap:34px;padding:3vh 0 7vh}.board{grid-template-columns:1fr}
   .kit{grid-template-columns:1fr}}
 main>section{animation:rise .6s cubic-bezier(.2,.7,.2,1) backwards .5s}
 .try{animation:rise .6s cubic-bezier(.2,.7,.2,1) backwards .2s}
 @media (prefers-reduced-motion:reduce){.kit,button{transition:none}.lamp,main>section,.try{animation:none}}
 </style>
+<script src="theme.js"></script>
 </head>
 <body>
 <div class="lamp" aria-hidden="true"></div>
 <div class="wrap">
-<header class="top"><b>Study kits</b><a href="#kits">Kits</a><a href="#scores">Leaderboard</a></header>
+<header class="top"><b>Study kits</b><a href="#progress">Progress</a><a href="#kits">Kits</a><a href="#scores">Leaderboard</a></header>
 
 <main>
 <div class="hero">
@@ -109,6 +123,16 @@ main>section{animation:rise .6s cubic-bezier(.2,.7,.2,1) backwards .5s}
     </footer>
   </form>
 </div>
+
+<section id="progress">
+  <h2>Your progress</h2>
+  <div class="prog">
+    <div class="stats" id="stats"></div>
+    <div class="panel"><h3>Activity, last 20 weeks</h3><div id="heat"></div><p class="none">One square per day. Darker means more questions answered.</p></div>
+    <div class="panel" id="topics"></div>
+  </div>
+  <p class="soon">Kept in this browser only, so it needs no account and does not follow you to another device.</p>
+</section>
 
 <section id="kits">
   <h2>Kits</h2>
@@ -170,6 +194,20 @@ $('#try').onsubmit=e=>{
 };
 $('#tnext').onclick=()=>{qi=(qi+1)%QS.length; ask(); $('#ta').focus()};
 ask();
+
+// Progress panel: streak, counts, heatmap and weakest topics, all from this browser's own log.
+const K=window.studyKit;
+if(K){
+  const t=K.totals(), TOPIC={model:'Relational model',er:'ER modelling',norm:'Normalisation',sql:'SQL querying',sub:'Subqueries',join:'Joins',keys:'Keys in SQL',alter:'ALTER TABLE',grant:'GRANT and roles',trig:'Triggers',sec:'Security'};
+  let dueN=0; try{dueN=Object.values(JSON.parse(localStorage.getItem('sk.due.co2102'))||{}).filter(d=>d.at<=Date.now()).length}catch{}
+  $('#stats').innerHTML=[[K.streak(),'day streak'],[t.today,'answered today'],[t.n,'answered in total'],[t.n?Math.round(100*t.c/t.n)+'%':'–','correct'],[dueN,'due for review']]
+    .map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
+  K.heatmap($('#heat'));
+  const rows=Object.entries(K.act.topics).filter(([k])=>k.startsWith('co2102:')).map(([k,v])=>[TOPIC[k.slice(7)]||k.slice(7),Math.round(100*v.c/v.n),v.n]).sort((a,b)=>a[1]-b[1]);
+  $('#topics').innerHTML='<h3>CO2102 by topic, weakest first</h3>'+(rows.length
+    ?rows.map(([n,p,c])=>`<div class="bar"><span>${esc(n)}</span><i style="--p:${p}%"></i><em>${p}% of ${c}</em></div>`).join('')
+    :'<p class="none">Answer a question in the CO2102 kit and your topics appear here.</p>');
+}
 
 // Leaderboard, read straight from the scores table (public key, read-only for signed-out visitors).
 const SB='https://mcfqkyifphesuggfzohy.supabase.co', KEY='sb_publishable_8r2ajOFbQt7j4tFpnckWWw_19r3EERt';
