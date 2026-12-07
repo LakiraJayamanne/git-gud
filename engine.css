@@ -180,3 +180,7 @@ mark.hl{background:color-mix(in srgb,var(--accent) 22%,transparent);box-shadow:i
 .players .chip{cursor:default}
 .players .chip.in{border-color:var(--good);box-shadow:inset 0 0 0 1px var(--good)}
 .qw.locked{pointer-events:none;opacity:.8}
+/* rooms: question limit, final scores, mock comparison */
+.room select{font:500 .85rem var(--sans);padding:7px 8px}
+.compare h4{font:700 .9rem var(--mono);margin:10px 0 0}
+.compare table{margin-bottom:4px}

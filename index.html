@@ -77,6 +77,7 @@ ol li:nth-child(even){background:var(--sunk)}
 ol li::before{content:counter(n);font:600 .9rem var(--mono);width:1.6em;color:var(--muted)}
 ol li:first-child::before{color:var(--link)}
 ol li span{margin-left:auto;font:600 .9rem var(--mono)}
+ol li small{font:500 .78rem var(--sans);color:var(--muted);margin-left:8px}
 .none{color:var(--muted);margin:0;padding:14px 20px}
 footer.end{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--muted);font-size:.9rem}
 
@@ -212,16 +213,16 @@ if(K){
 // Leaderboard, read straight from the scores table (public key, read-only for signed-out visitors).
 const SB='https://mcfqkyifphesuggfzohy.supabase.co', KEY='sb_publishable_8r2ajOFbQt7j4tFpnckWWw_19r3EERt';
 const monday=new Date(); monday.setHours(0,0,0,0); monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
-let rows=null, week=true;
+let rows=null, week=true; const LV={easy:'Easy',normal:'Normal',hard:'Hard',nightmare:'Nightmare'};
 function board(){
   $('#range').innerHTML=''; [['This week',true],['All time',false]].forEach(([t,w])=>{const c=document.createElement('button'); c.className='quiet'; c.textContent=t; c.setAttribute('aria-pressed',w===week); c.onclick=()=>{week=w; board()}; $('#range').append(c)});
   [true,false].forEach(full=>{
     const seen=new Set(), top=rows.filter(r=>r.full_len===full&&(!week||new Date(r.created_at)>=monday)&&!seen.has(r.name)&&seen.add(r.name)).slice(0,5);
-    $('#lb-'+full).innerHTML=top.length?'<ol>'+top.map(r=>`<li>${esc(r.name)}<span>${r.score} / ${r.n}</span></li>`).join('')+'</ol>'
+    $('#lb-'+full).innerHTML=top.length?'<ol>'+top.map(r=>`<li>${esc(r.name)}<span>${r.score} / ${r.n} <small>${esc(LV[r.level]||'Normal')}</small></span></li>`).join('')+'</ol>'
       :`<p class="none">${week?'No scores yet this week. The board resets every Monday.':'No scores yet. Finish a mock while signed in to be first.'}</p>`;
   });
 }
-fetch(SB+'/rest/v1/scores?kit=eq.co2102&select=name,score,n,full_len,created_at&order=score.desc&limit=1000',{headers:{apikey:KEY}})
+fetch(SB+'/rest/v1/scores?kit=eq.co2102&select=name,score,n,full_len,level,created_at&order=score.desc&limit=1000',{headers:{apikey:KEY}})
   .then(r=>r.ok?r.json():Promise.reject()).then(d=>{rows=d; board()})
   .catch(()=>['true','false'].forEach(k=>$('#lb-'+k).innerHTML='<p class="none">Scores could not be loaded. Refresh to try again.</p>'));
 </script>

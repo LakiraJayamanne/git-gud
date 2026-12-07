@@ -20,6 +20,8 @@ create table if not exists scores (
 -- Scores are written by the marking server (supabase/functions/mock). Each mock paper carries a ticket,
 -- and a ticket can become a score once.
 alter table scores add column if not exists ticket text unique;
+-- the difficulty the paper was set at, shown beside the score
+alter table scores add column if not exists level text not null default 'normal';
 
 -- One display name per account, unique whatever the capitals.
 create table if not exists profiles (
@@ -70,7 +72,7 @@ create policy "anyone reads" on scores for select using (true);
 -- No insert rule: browsers cannot write scores. Only the marking server can, with the service key.
 -- The list of questions someone got wrong is not public: only these columns can be read.
 revoke select on scores from anon, authenticated;
-grant select (id, kit, name, full_len, score, n, secs_left, created_at) on scores to anon, authenticated;
+grant select (id, kit, name, full_len, score, n, secs_left, level, created_at) on scores to anon, authenticated;
 
 drop policy if exists "anyone reads names" on profiles;
 drop policy if exists "own profile insert" on profiles;

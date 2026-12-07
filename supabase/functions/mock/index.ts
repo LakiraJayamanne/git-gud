@@ -40,14 +40,15 @@ Deno.serve(async req => {
     if (body.action === 'start') {
       if (!Object.hasOwn(kits, body.kit)) return json({ error: 'Unknown kit.' }, 400);
       const k = kit(body.kit), full = !!body.full, seed = crypto.getRandomValues(new Uint32Array(1))[0];
-      const paper = seeded(seed, () => k.buildPaper(full));           // the paper first, so a submit can rebuild it from the seed alone
-      return json({ ticket: await sign({ id: crypto.randomUUID(), u: user.id, k: body.kit, f: full, s: seed, t: Date.now() }), qs: paper.map(k.strip) });
+      const level = ['easy', 'normal', 'hard', 'nightmare'].includes(body.level) ? body.level : 'normal';
+      const paper = seeded(seed, () => k.paperAt(full, level));           // the paper first, so a submit can rebuild it from the seed alone
+      return json({ ticket: await sign({ id: crypto.randomUUID(), u: user.id, k: body.kit, f: full, l: level, s: seed, t: Date.now() }), qs: paper.map(k.strip) });
     }
 
     if (body.action === 'submit') {
       const t = await open(body.ticket);
       if (!t || t.u !== user.id) return json({ error: 'This paper does not belong to you.' }, 400);
-      const k = kit(t.k), qs = seeded(t.s, () => k.buildPaper(t.f)), states = Array.isArray(body.states) ? body.states : [];
+      const k = kit(t.k), qs = seeded(t.s, () => k.paperAt(t.f, t.l || 'normal')), states = Array.isArray(body.states) ? body.states : [];
       const marks = qs.map((q: any, i: number) => { try { return k.mark(q, states[i]) || 0; } catch { return 0; } });
       const total = Math.round(marks.reduce((a: number, b: number) => a + b, 0) * 10) / 10, limit = (t.f ? 60 : 25) * 60, used = (Date.now() - t.t) / 1000;
       let saved = false, reason = '';
@@ -57,7 +58,7 @@ Deno.serve(async req => {
         if (!p) reason = 'your account has no display name';
         else {
           const { error } = await admin.from('scores').insert({ user_id: user.id, kit: t.k, name: p.name, full_len: t.f, score: total, n: qs.length,
-            secs_left: Math.max(0, Math.round(limit - used)), ticket: t.id,
+            secs_left: Math.max(0, Math.round(limit - used)), ticket: t.id, level: t.l || 'normal',
             wrong: qs.map((q: any, i: number) => marks[i] < 1 ? (k.TOPICS[q.topic] || q.topic) + ' · ' + q.q : null).filter(Boolean) });
           saved = !error; if (error) reason = error.code === '23505' ? 'this paper has already been marked' : error.message;
         }

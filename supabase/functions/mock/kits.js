@@ -34,7 +34,7 @@ function buildPaper(full){
   return shuf(KIT.mock?KIT.mock(full,{take,gens}):typeof gen==='function'?[...gens(G),...shuf(BANK).slice(0,N-G)]:shuf(BANK).slice(0,N));
 }
 // the same question with its answer removed, for sending to someone who is about to sit it
-function strip(q){ const {a,why,key,...rest}=q; if(q.t==='match'){rest.rights=shuf(q.pairs.map(p=>p[1])); rest.pairs=q.pairs.map(p=>[p[0]])} return rest }
+function strip(q){ const {a,why,key,show,...rest}=q; if(q.t==='match'){rest.rights=q.rights||shuf(q.pairs.map(p=>p[1])); rest.pairs=q.pairs.map(p=>[p[0]])} return rest }
 
 /* ---------- difficulty ---------- */
 // One setting, kept in this browser, used by the quiz, the drill and practice mocks. harden() returns an adjusted
@@ -43,7 +43,7 @@ function strip(q){ const {a,why,key,...rest}=q; if(q.t==='match'){rest.rights=sh
 //   normal     the question as written
 //   hard       fill-ins lose two more keywords; "what does this return" has no options, you type the result;
 //              matching gains two decoys; the quiz leans towards the harder formats
-//   nightmare  as hard, but every structural keyword of a fill-in query is blanked
+//   nightmare  fill-ins only, with every structural keyword of the query blanked
 const LEVELS={easy:'Easy',normal:'Normal',hard:'Hard',nightmare:'Nightmare'};
 let level=(()=>{try{const v=localStorage.getItem('sk.level'); return LEVELS[v]?v:'normal'}catch{return 'normal'}})();
 const tough=()=>level==='hard'||level==='nightmare';
@@ -80,6 +80,14 @@ function harden(q){
     const decoys=shuf(BANK.filter(b=>b.t==='match'&&b!==q).flatMap(b=>b.pairs.map(p=>p[1])).filter(r=>!own.includes(r))).slice(0,2);
     return {...q,rights:shuf([...own,...decoys])} }
   return q;
+}
+// A whole mock paper at a given difficulty; Nightmare is fill-ins only. Shared with the marking server, which
+// rebuilds the same paper from a seed, so it must not touch the page.
+function paperAt(full,lvl){
+  const was=level; level=LEVELS[lvl]?lvl:'normal';
+  try{ const fills=level==='nightmare'&&typeof genFill==='function';
+    return (fills?shuf([...BANK.filter(q=>q.t==='fill'),...shuf(FILLGENS).map(f=>genFill(f))]).slice(0,full?50:20):buildPaper(full)).map(harden) }
+  finally{ level=was }
 }
 // the four-way switch shown on the quiz, the drill and the mock; `again` re-asks that tab's question
 function levelPicker(again){
@@ -273,7 +281,7 @@ function runner(box,stat,nextQ){
   const paint=()=>stat.textContent=seen?`${Math.round(right*10)/10} / ${seen} correct · streak ${streak}`:'';
   function ask(){
     const q=harden(nextQ()); box.innerHTML='';
-    if(!q){box.append(el('p','muted','No questions for that combination. Try another topic or question type.')); return}
+    if(!q){box.append(el('p','muted',level==='nightmare'?'Nightmare is fill-ins only, and this topic has none. Try another topic.':'No questions for that combination. Try another topic or question type.')); return}
     const w=widget(q), check=el('button','btn primary','Check'), next=el('button','btn primary','Next question');
     box.append(el('span','eyebrow',label(q)), w.node, check);
     check.onclick=()=>{w.reveal(); const s=w.score(); record(q,s); seen++; right+=s; streak=s===1?streak+1:0; paint(); check.replaceWith(next); next.focus()};
@@ -286,9 +294,10 @@ function runner(box,stat,nextQ){
 topicSelect($('#qtopic'));
 const queues={};
 function nextQuizQ(){
-  const topic=$('#qtopic').value, fmt=$('#qfmt').value, key=topic+'|'+fmt;
+  const topic=$('#qtopic').value, fmt=level==='nightmare'?'fill':$('#qfmt').value, key=topic+'|'+fmt;   // Nightmare is fill-ins only
   const rv=dueNow().filter(q=>(topic==='all'||q.topic===topic)&&(fmt==='all'||q.t===fmt));
   if(rv.length) return {...pick(rv),review:true};
+  if(level==='nightmare'&&HAS_FILL&&Math.random()<.65) for(let k=0;k<12;k++){ const g=genFill(); if(topic==='all'||g.topic===topic) return g }
   const canGen=HAS_GEN&&(fmt==='all'||fmt==='mc')&&(topic==='all'||GENS.some(g=>g[0]===topic));
   if(!queues[key]||!queues[key].length) queues[key]=shuf(BANK.filter(q=>(topic==='all'||q.topic===topic)&&(fmt==='all'||q.t===fmt)));
   if(canGen&&(Math.random()<.25||!queues[key].length)) return gen(topic==='all'?null:topic);
@@ -301,42 +310,52 @@ let inRoom=false;                                   // while in a room, the quiz
 const soloAsk=()=>{ if(!inRoom) askQuiz() };
 $('#qtopic').onchange=$('#qfmt').onchange=soloAsk; askQuiz();
 $('#v-quiz').prepend(levelPicker(soloAsk));
+const lockType=()=>{ $('#qfmt').disabled=level==='nightmare'; $('#qfmt').title=level==='nightmare'?'Nightmare is fill-ins only':'' };
+addEventListener('sk-level',lockType); lockType();
 
-/* ---------- play with friends: a room where everyone gets the same question and it is revealed together ---------- */
-// Runs over a Supabase Realtime channel named after the room code; nothing is stored. The person who creates the
-// room is the host: their browser picks each question (using their topic, type and difficulty settings) and decides
-// when to reveal. ponytail: if the host leaves, the room ends; hand-over to another player if rooms get used a lot.
+/* ---------- rooms: play the quiz or sit a mock with friends ---------- */
+// Both run over a Supabase Realtime channel named after a four-letter code; nothing is stored. The person who
+// creates a room is the host. Everything received from other players is treated as untrusted text.
+const myId=Math.random().toString(36).slice(2,10);
+// the "name, create, code, join" form shared by both kinds of room; `extra` is an optional control beside Create
+function joinForm(panel,summary,blurb,enter,extra){
+  panel.innerHTML=`<summary>${summary}</summary>`;
+  const K=window.studyKit, name=el('input'), room=el('input'), join=el('button','btn','Join'), make=el('button','btn primary','Create a room'), form=el('div','ctl'), note=el('p','muted small',blurb);
+  name.placeholder='Your name'; name.maxLength=20; name.setAttribute('aria-label','Your name'); name.value=K.profile?.name||localStorage.getItem('sk.nick')||'';
+  room.placeholder='Room code'; room.maxLength=4; room.setAttribute('aria-label','Room code'); room.style.textTransform='uppercase';
+  const go=host=>{ const nm=name.value.trim(), c=host?Array.from({length:4},()=>pick('ABCDEFGHJKLMNPQRSTUVWXYZ')).join(''):room.value.trim().toUpperCase();
+    if(!nm){note.textContent='Type a name first.'; return} if(!host&&!/^[A-Z]{4}$/.test(c)){note.textContent='A room code is four letters.'; return}
+    try{localStorage.setItem('sk.nick',nm)}catch{} enter(c,nm,host) };
+  join.onclick=()=>go(false); make.onclick=()=>go(true); form.append(name,make,...(extra?[extra]:[]),room,join); panel.append(note,form);
+}
+
+// Quiz room: everyone gets the same question at the same moment and it is revealed together. The host's browser
+// picks each question (their topic, type and difficulty) and can set how many questions the game lasts.
+// ponytail: if the host leaves, the room ends; hand-over to another player if rooms get used a lot.
 (()=>{
   const K=window.studyKit; if(!K?.sb) return;
-  const panel=el('details','room','<summary>Play with friends</summary>'); $('#qbox').before(panel);
-  const myId=Math.random().toString(36).slice(2,10);
-  let ch=null, isHost=false, code='', n=0, cur=null, w=null, locked=false, revealed=false, people={}, answers={}, totals={};
+  const panel=el('details','room'); $('#qbox').before(panel);
+  let ch=null, isHost=false, code='', n=0, of=0, cur=null, w=null, locked=false, revealed=false, over=false, people={}, answers={}, totals={};
   const send=(event,payload)=>ch?.send({type:'broadcast',event,payload});
-  const everyone=()=>Object.values(people);
+  const everyone=()=>Object.values(people), r1=v=>Math.round((Number(v)||0)*10)/10;
   function lobby(msg){
-    panel.innerHTML='<summary>Play with friends</summary>';
-    const name=el('input'), room=el('input'), join=el('button','btn','Join'), make=el('button','btn primary','Create a room'), form=el('div','ctl');
-    name.placeholder='Your name'; name.maxLength=20; name.setAttribute('aria-label','Your name'); name.value=K.profile?.name||localStorage.getItem('sk.nick')||'';
-    room.placeholder='Room code'; room.maxLength=4; room.setAttribute('aria-label','Room code'); room.style.textTransform='uppercase';
-    const go=host=>{ const nm=name.value.trim(), c=host?Array.from({length:4},()=>pick('ABCDEFGHJKLMNPQRSTUVWXYZ')).join(''):room.value.trim().toUpperCase();
-      if(!nm) return say('Type a name first.'); if(!host&&!/^[A-Z]{4}$/.test(c)) return say('A room code is four letters.');
-      try{localStorage.setItem('sk.nick',nm)}catch{} enter(c,nm,host) };
-    const note=el('p','muted small',msg||'Everyone in a room gets the same question at the same time, then the answer is revealed together. One person creates a room and shares the four-letter code.');
-    const say=t=>note.textContent=t;
-    join.onclick=()=>go(false); make.onclick=()=>go(true); form.append(name,make,room,join); panel.append(note,form);
+    const len=el('select'); len.setAttribute('aria-label','Number of questions'); [[10,'10 questions'],[20,'20 questions'],[30,'30 questions'],[0,'No limit']].forEach(([v,t])=>len.append(new Option(t,v)));
+    joinForm(panel,'Play with friends',msg||'Everyone in a room gets the same question at the same time, then the answer is revealed together. One person creates a room, picks how many questions, and shares the four-letter code.',
+      (c,name,host)=>enter(c,name,host,+len.value),len);
   }
-  function enter(c,name,host){
-    code=c; isHost=host; n=0; cur=w=null; people={}; answers={}; totals={}; inRoom=true;
+  function enter(c,name,host,limit){
+    code=c; isHost=host; of=host?limit:0; n=0; cur=w=null; over=false; people={}; answers={}; totals={}; inRoom=true;
     ch=K.sb.channel('room-'+KIT.id+'-'+c,{config:{broadcast:{self:true}}});
-    ch.on('broadcast',{event:'q'},({payload})=>{ n=payload.n; cur=payload.q; w=widget(cur); locked=revealed=false; answers={}; paint() })
+    ch.on('broadcast',{event:'q'},({payload})=>{ n=payload.n; of=payload.of||0; cur=payload.q; w=widget(cur); locked=revealed=over=false; answers={}; if(n===1) totals={}; paint() })
       .on('broadcast',{event:'a'},({payload})=>{ if(payload.n!==n||revealed) return; answers[payload.id]=payload.s; paint();
         if(isHost&&everyone().every(p=>p.id in answers)) send('reveal',{n}) })
       .on('broadcast',{event:'reveal'},({payload})=>{ if(payload.n!==n||revealed||!w) return; revealed=true; w.node.classList.remove('locked'); w.reveal(); record(cur,w.score());
-        everyone().forEach(p=>totals[p.id]=(totals[p.id]||0)+(answers[p.id]||0)); paint() })
-      .on('broadcast',{event:'state'},({payload})=>{ if(isHost||payload.to!==myId) return; totals=payload.totals||{}; n=payload.n; answers=payload.answers||{}; revealed=payload.revealed;
+        everyone().forEach(p=>totals[p.id]=(totals[p.id]||0)+(Number(answers[p.id])||0)); paint() })
+      .on('broadcast',{event:'end'},()=>{ over=true; paint() })
+      .on('broadcast',{event:'state'},({payload})=>{ if(isHost||payload.to!==myId) return; totals=payload.totals||{}; n=payload.n; of=payload.of||0; answers=payload.answers||{}; revealed=payload.revealed; over=payload.over;
         if(payload.q&&!w){ cur=payload.q; w=widget(cur); if(revealed){locked=true; w.reveal()} } paint() })
       .on('presence',{event:'sync'},()=>{ const st=ch.presenceState(), was=people; people={}; Object.values(st).flat().forEach(p=>people[p.id]=p);
-        if(isHost) everyone().filter(p=>!was[p.id]&&p.id!==myId).forEach(p=>send('state',{to:p.id,n,q:cur,revealed,answers,totals}));   // catch a newcomer up
+        if(isHost) everyone().filter(p=>!was[p.id]&&p.id!==myId).forEach(p=>send('state',{to:p.id,n,of,q:cur,revealed,over,answers,totals}));   // catch a newcomer up
         paint() })
       .subscribe(async status=>{ if(status!=='SUBSCRIBED') return; await ch.track({id:myId,name,host});
         if(!host) setTimeout(()=>{ if(inRoom&&!everyone().some(p=>p.host)) leave('There is no room with that code right now.') },2500) });
@@ -346,45 +365,101 @@ $('#v-quiz').prepend(levelPicker(soloAsk));
   function paint(){
     if(!inRoom) return;
     panel.innerHTML=`<summary>Room ${esc(code)}</summary>`;
-    const who=el('div','ctl players'); everyone().sort((a,b)=>(totals[b.id]||0)-(totals[a.id]||0)).forEach(p=>
-      who.append(el('span','chip'+(p.id in answers&&!revealed?' in':''),`${esc(p.name)}${p.host?' (host)':''} · ${Math.round((totals[p.id]||0)*10)/10}`)));
+    const ranked=everyone().sort((a,b)=>(totals[b.id]||0)-(totals[a.id]||0)), who=el('div','ctl players');
+    ranked.forEach(p=>who.append(el('span','chip'+(p.id in answers&&!revealed?' in':''),`${esc(p.name)}${p.host?' (host)':''} · ${r1(totals[p.id])}`)));
     const out=el('button','btn','Leave'); out.onclick=()=>leave();
     panel.append(el('p',null,`Room code <b class="code">${esc(code)}</b>. Friends open the Quiz tab, choose "Play with friends" and join with it.`),who,out);
     const box=$('#qbox'); box.innerHTML='';
-    const hostHere=everyone().some(p=>p.host), next=()=>{ const q=harden(nextQuizQ()); if(q) send('q',{n:n+1,q}) };
-    if(!hostHere&&everyone().length){ box.append(el('p',null,'The host has left, so this room is over.')); return }
-    if(!cur){ box.append(el('p','muted',isHost?'Share the code. Start when everyone is in. The questions follow your topic, type and difficulty settings above.':'You are in. Waiting for the host to start.'));
+    const next=()=>{ const q=harden(nextQuizQ()); if(q) send('q',{n:over?1:n+1,of,q}) };
+    if(!everyone().some(p=>p.host)&&everyone().length){ box.append(el('p',null,'The host has left, so this room is over.')); return }
+    if(over){ // the game reached its question limit: final table
+      box.append(el('h2',null,ranked.length>1&&(totals[ranked[0].id]||0)>(totals[ranked[1].id]||0)?`${esc(ranked[0].name)} wins`:'Final scores'),
+        el('table',null,'<tr><th>#</th><th>Name</th><th>Score</th></tr>'+ranked.map((p,k)=>`<tr><td>${k+1}</td><td>${esc(p.name)}</td><td>${r1(totals[p.id])} / ${n}</td></tr>`).join('')));
+      if(isHost){ const again=el('button','btn primary','Play again'); again.onclick=next; box.append(again) } else box.append(el('p','muted','The host can start another game.'));
+      return }
+    if(!cur){ box.append(el('p','muted',isHost?`Share the code. Start when everyone is in. ${of?of+' questions':'No question limit'}, following your topic, type and difficulty settings above.`:'You are in. Waiting for the host to start.'));
       if(isHost){ const go=el('button','btn primary','Start'); go.onclick=next; box.append(go) } return }
-    box.append(el('span','eyebrow',`Question ${n} · ${label(cur)}`),w.node);
+    box.append(el('span','eyebrow',`Question ${n}${of?' of '+of:''} · ${label(cur)}`),w.node);
     if(!revealed){
       if(!locked){ const lock=el('button','btn primary','Lock in'); lock.onclick=()=>{ locked=true; w.node.classList.add('locked'); send('a',{n,id:myId,s:w.score()}); paint() }; box.append(lock) }
       else box.append(el('p','muted',`Locked in. ${Object.keys(answers).length} of ${everyone().length} have answered.`));
       if(isHost){ const rv=el('button','btn','Reveal now'); rv.onclick=()=>send('reveal',{n}); box.append(rv) }
     } else {
-      const got=everyone().filter(p=>answers[p.id]===1).length, all=everyone().length;
+      const got=everyone().filter(p=>answers[p.id]===1).length, all=everyone().length, last=of&&n>=of;
       box.append(el('p','verdict '+(got===all?'ok':'no'),got===all?'Everyone got it.':`${got} of ${all} got it.`));
-      if(isHost){ const nx=el('button','btn primary','Next question'); nx.onclick=next; box.append(nx) } else box.append(el('p','muted','Waiting for the host to move on.'));
+      if(isHost){ const nx=el('button','btn primary',last?'Show final scores':'Next question'); nx.onclick=last?()=>send('end',{}):next; box.append(nx) }
+      else box.append(el('p','muted',last?'That was the last question. Waiting for the host to show the scores.':'Waiting for the host to move on.'));
     }
   }
   lobby();
 })();
 
+// Mock room: the host sets one paper and everyone sits that same paper at their own pace, each with their own
+// timer. Nothing is shown to anyone until the whole room has finished; then scores and week-by-week graphs are
+// compared and each person sees their own answers. Room mocks are never ranked.
+const mockRoom=(()=>{
+  const K=window.studyKit; if(!K?.sb) return null;
+  const panel=el('details','room');
+  let ch=null, active=false, isHost=false, code='', myName='', people={}, results={}, paper=null, startedAt=0, sitting=false, settle=null, waitBox=null;
+  const send=(event,payload)=>ch?.send({type:'broadcast',event,payload});
+  const everyone=()=>Object.values(people), running=()=>!!paper&&!everyone().every(p=>results[p.id]);
+  const lobby=msg=>joinForm(panel,'Mock with friends',msg||'Everyone in the room sits the same paper at their own pace. Nobody sees scores or answers until everyone has finished; then you compare scores and graphs. One person creates a room and shares the code.',enter);
+  function enter(c,name,host){
+    code=c; isHost=host; myName=name; people={}; results={}; paper=null; sitting=false; active=true;
+    ch=K.sb.channel('mock-'+KIT.id+'-'+c,{config:{broadcast:{self:true}}});
+    ch.on('broadcast',{event:'paper'},({payload})=>{ if(sitting||(payload.to&&payload.to!==myId)||!Array.isArray(payload.qs)) return;
+        // a latecomer is also told who has already finished
+        results=payload.results||{}; paper={qs:payload.qs,full:!!payload.full}; sitting=true; const limit=(paper.full?60:25)*60;
+        show('mock'); mockStart(paper.full,{qs:paper.qs,left:Math.max(30,limit-(Number(payload.elapsed)||0)),waiting,done}); paint() })
+      .on('broadcast',{event:'done'},({payload})=>{ if(payload?.id){ results[payload.id]=payload; check() } })
+      .on('presence',{event:'sync'},()=>{ const st=ch.presenceState(), was=people; people={}; Object.values(st).flat().forEach(p=>people[p.id]=p);
+        if(isHost&&running()) everyone().filter(p=>!was[p.id]&&p.id!==myId).forEach(p=>send('paper',{...paper,to:p.id,results,elapsed:Math.round((Date.now()-startedAt)/1000)}));   // a latecomer joins the paper in progress
+        check() })
+      .subscribe(async status=>{ if(status!=='SUBSCRIBED') return; await ch.track({id:myId,name,host});
+        if(!host) setTimeout(()=>{ if(active&&!everyone().some(p=>p.host)&&!paper) leave('There is no room with that code right now.') },2500) });
+    panel.open=true; paint(); if($('#mbox h2')?.textContent==='Timed mock test') mockIntro();
+  }
+  function leave(msg){ ch?.unsubscribe(); ch=null; active=false; paper=null; lobby(msg); if($('#mbox h2')?.textContent==='Timed mock test') mockIntro() }
+  // called by the mock when this person finishes: resolves, with the comparison, once everyone has
+  function done(summary){ sitting=false; results[myId]={id:myId,name:myName,...summary}; send('done',results[myId]); return new Promise(res=>{settle=res; check()}) }
+  function waiting(){ waitBox=el('div','ctl players'); check(); return waitBox }
+  function check(){
+    if(waitBox){ waitBox.innerHTML=''; everyone().forEach(p=>waitBox.append(el('span','chip'+(results[p.id]?' in':''),`${esc(p.name)} · ${results[p.id]?'finished':'still going'}`))) }
+    if(settle&&everyone().every(p=>results[p.id])){ const r=settle; settle=null; waitBox=null; r(compareChart(Object.values(results))) }
+    paint();
+  }
+  function paint(){
+    if(!active) return;
+    panel.innerHTML=`<summary>Room ${esc(code)}</summary>`;
+    const who=el('div','ctl players'); everyone().forEach(p=>who.append(el('span','chip'+(results[p.id]?' in':''),`${esc(p.name)}${p.host?' (host)':''}${running()?(results[p.id]?' · finished':' · sitting it'):''}`)));
+    panel.append(el('p',null,`Room code <b class="code">${esc(code)}</b>. Friends open the Mock test tab, choose "Mock with friends" and join with it.`),who);
+    if(isHost&&!running()){ const row=el('div','ctl'), go=full=>()=>{ paper={qs:localPaper(full),full}; startedAt=Date.now(); send('paper',{...paper,elapsed:0}) };
+      const f=el('button','btn primary','Start the full paper for everyone'), sh=el('button','btn','Start the short paper for everyone'); f.hidden=!HAS_GEN&&BANK.length<50; f.onclick=go(true); sh.onclick=go(false); row.append(f,sh);
+      panel.append(row,el('p','muted small','The paper is set at your difficulty level and is not ranked.')) }
+    else if(!running()) panel.append(el('p','muted',everyone().some(p=>p.host)?'Waiting for the host to start the paper.':'The host has left. Leave and make a new room to sit another.'));
+    const out=el('button','btn','Leave'); out.onclick=()=>leave(); panel.append(out);
+  }
+  lobby();
+  return {panel,active:()=>active};
+})();
+
 // query drill
-const askDrill=HAS_GEN?runner($('#dbox'),$('#dstat'),()=>HAS_FILL&&Math.random()<.4?genFill():gen()):null;
+const askDrill=HAS_GEN?runner($('#dbox'),$('#dstat'),()=>HAS_FILL&&(level==='nightmare'||Math.random()<.4)?genFill():gen()):null;
 if(askDrill){ askDrill(); $('#v-drill p').after(levelPicker(askDrill)) }
 
 /* ---------- mock test ---------- */
 function mockIntro(){
   const b=$('#mbox'); b.innerHTML=''; b.classList.remove('only-wrong');
   const full=el('button','btn primary','Full length: 50 questions, 60 minutes'), go=el('button','btn','Short: 20 questions, 25 minutes');
-  const row=el('div','ctl'); row.append(full,go);
+  const row=el('div','ctl'); row.append(full,go); row.hidden=!!mockRoom?.active();   // in a room, the host starts the paper for everyone
   b.append(el('h2',null,'Timed mock test'),
     el('p',null,KIT.mockNote||'A timed run through the kinds of question on the real paper.'),
     el('p','muted','Nothing is marked until the end. Then you get a score and every question explained.'),
     el('p','muted','You can jump to any question by its number and flag ones to come back to. Select words in a question or its tables to highlight them; click a highlight to clear it.'), row);
   full.hidden=!HAS_GEN&&BANK.length<50;   // a full paper needs 50 questions to draw from
   full.onclick=()=>mockStart(true); go.onclick=()=>mockStart(false);
-  b.append(levelPicker(), el('p','muted small','Leaderboard mocks are always set at Normal, so scores can be compared. On any other level the mock is practice and stays off the board.'));
+  b.append(levelPicker(), el('p','muted small','The leaderboard shows the difficulty each score was set at.'));
+  if(mockRoom) b.append(mockRoom.panel);
   if(window.studyKit) b.append(accountBox());
 }
 
@@ -399,7 +474,7 @@ function accountBox(){
     if(!K.sb) return;
     // ponytail: best-per-name worked out in the browser from the top 500 rows; move to a SQL view if the table outgrows that
     // ponytail: best-per-name worked out in the browser from the top 1000 rows; move to a SQL view if the table outgrows that
-    const {data}=await K.sb.from('scores').select('name,score,n,full_len,created_at').eq('kit',KIT.id).order('score',{ascending:false}).limit(1000);
+    const {data}=await K.sb.from('scores').select('name,score,n,full_len,level,created_at').eq('kit',KIT.id).order('score',{ascending:false}).limit(1000);
     const monday=new Date(); monday.setHours(0,0,0,0); monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
     const boards=el('div','boards'), range=el('div','ctl'); let week=true;
     const draw=()=>{ boards.innerHTML=''; range.innerHTML='';
@@ -407,7 +482,7 @@ function accountBox(){
       [[true,'Full length (50)'],[false,'Short (20)']].forEach(([full,title])=>{
         const seen=new Set(), top=(data||[]).filter(r=>r.full_len===full&&(!week||new Date(r.created_at)>=monday)&&!seen.has(r.name)&&seen.add(r.name)).slice(0,10);
         boards.append(el('h3',null,'Leaderboard · '+title), top.length
-          ?el('table',null,'<tr><th>#</th><th>Name</th><th>Best</th></tr>'+top.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.name)}</td><td>${r.score} / ${r.n}</td></tr>`).join(''))
+          ?el('table',null,'<tr><th>#</th><th>Name</th><th>Best</th><th>Difficulty</th></tr>'+top.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.name)}</td><td>${r.score} / ${r.n}</td><td>${esc(LEVELS[r.level]||'Normal')}</td></tr>`).join(''))
           :el('p','muted',week?'No scores yet this week. The board resets every Monday.':'No scores yet.'));
       }) };
     box.append(range,boards); draw();
@@ -418,11 +493,30 @@ addEventListener('sk-auth',()=>{ if($('#mbox h2')?.textContent==='Timed mock tes
 addEventListener('sk-sync',()=>{ for(const k in due) delete due[k]; try{Object.assign(due,JSON.parse(localStorage.getItem(DUE_KEY))||{})}catch{} });
 // After a mock: how much of each week's content was answered right. One bar per week (or per topic when the
 // kit has no KIT.weeks), this mock only, with the all-time figure from the activity log in the label.
-function masteryChart(qs,marks){
-  const groups=(KIT.weeks||Object.entries(TOPICS).map(([k,name])=>[name,[k]])).map(([name,topics])=>{
+function weekGroups(qs,marks){
+  return (KIT.weeks||Object.entries(TOPICS).map(([k,name])=>[name,[k]])).map(([name,topics])=>{
     let got=0,of=0; qs.forEach((q,k)=>{ if(topics.includes(q.topic)){of++; got+=marks[k]} });
     const all=topics.map(t=>window.studyKit?.act.topics[KIT.id+':'+t]).filter(Boolean), an=sum(all.map(x=>x.n)), ac=sum(all.map(x=>x.c));
     return {name,got,of,ever:an?Math.round(100*ac/an):null} }).filter(g=>g.of);
+}
+const splitBar=(got,of)=>(got>0?`<i class="g" style="flex:${got}"></i>`:'')+(of-got>0?`<i class="r" style="flex:${of-got}"></i>`:'');
+// After a room mock: everyone's score, then each week with one bar per person. Everything here came from other
+// people's browsers, so names are escaped and numbers are forced to be numbers.
+function compareChart(list){
+  const r1=n=>Math.round(n*10)/10, num=v=>Number(v)||0;
+  list=[...list].sort((a,b)=>num(b.total)-num(a.total)||num(b.left)-num(a.left));
+  const box=el('div','mastery compare'); box.append(el('h3',null,'The room'),
+    el('table',null,'<tr><th>#</th><th>Name</th><th>Score</th><th>Time left</th></tr>'+list.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.name)}</td><td>${num(r.total)} / ${num(r.n)}</td><td>${num(r.left)/60|0} min ${num(r.left)%60} s</td></tr>`).join('')),
+    el('p','mkey','<i class="g"></i>right <i class="r"></i>wrong or left blank'));
+  [...new Set(list.flatMap(r=>(r.groups||[]).map(g=>String(g.name))))].forEach(week=>{ const rows=el('div','mrows');
+    list.forEach(r=>{ const g=(r.groups||[]).find(x=>String(x.name)===week); if(!g) return; const got=num(g.got), of=num(g.of), row=el('div','mbar');
+      row.title=`${r.name}, ${week}: ${r1(got)} right and ${r1(of-got)} wrong out of ${of}`;
+      row.append(el('span','mname',esc(r.name)), el('span','mtrack',splitBar(got,of)), el('span','mval',`${r1(got)} right, ${r1(of-got)} wrong`)); rows.append(row) });
+    box.append(el('h4',null,esc(week)),rows) });
+  return box;
+}
+function masteryChart(qs,marks){
+  const groups=weekGroups(qs,marks);
   // One full-width bar per week, split in two: what was answered right (green, from the left) against what was not
   // (red, the rest). The counts are written beside every bar, so the colours are never the only way to read it.
   const box=el('div','mastery'), r1=n=>Math.round(n*10)/10;
@@ -432,21 +526,23 @@ function masteryChart(qs,marks){
   groups.forEach(g=>{ const pct=Math.round(100*g.got/g.of), lost=r1(g.of-g.got), row=el('div','mbar'); row.setAttribute('role','listitem');
     row.title=`${g.name}: ${r1(g.got)} right and ${lost} wrong out of ${g.of} in this mock (${pct}%)`+(g.ever!=null?`. All time: ${g.ever}%.`:'');
     row.append(el('span','mname',esc(g.name)),
-      el('span','mtrack',(g.got>0?`<i class="g" style="flex:${g.got}"></i>`:'')+(g.of-g.got>0?`<i class="r" style="flex:${g.of-g.got}"></i>`:'')),
+      el('span','mtrack',splitBar(g.got,g.of)),
       el('span','mval',`${r1(g.got)} right, ${lost} wrong`+(g.ever!=null?` <small>all time ${g.ever}%</small>`:'')));
     list.append(row) });
   box.append(list); return box;
 }
-async function mockStart(full){
-  const b=$('#mbox'), K=window.studyKit, practice=level!=='normal', ranked=!practice&&!!(K?.sb&&K.profile);
+const localPaper=full=>paperAt(full,level);   // a paper set on this device at the current difficulty
+// `shared` is set for a room mock: {qs, left, waiting(), done(summary)}, see mockRoom
+async function mockStart(full,shared){
+  const b=$('#mbox'), K=window.studyKit, lvl=level, ranked=!shared&&!!(K?.sb&&K.profile);
   // Signed in: the server sets the paper and marks it, so a leaderboard score cannot be posted by hand.
   // Guests, or anyone whose connection to the server fails, sit a paper set on their own device, unranked.
-  let qs=null, ticket=null;
+  let qs=shared?.qs||null, ticket=null;
   if(ranked){ b.innerHTML=''; b.append(el('p','muted','Setting your paper…'));
-    const r=await K.sb.functions.invoke('mock',{body:{action:'start',kit:KIT.id,full}}).catch(()=>({}));
+    const r=await K.sb.functions.invoke('mock',{body:{action:'start',kit:KIT.id,full,level:lvl}}).catch(()=>({}));
     if(r.data?.qs){ qs=r.data.qs; ticket=r.data.ticket } }
-  if(!qs) qs=buildPaper(full).map(harden);
-  const MOCK_N=qs.length, states=qs.map(()=>undefined), flags=new Set(); let i=0, w, left=(full?60:25)*60, ended=false;
+  if(!qs) qs=localPaper(full);
+  const MOCK_N=qs.length, states=qs.map(()=>undefined), flags=new Set(); let i=0, w, left=shared?.left??(full?60:25)*60, ended=false;
   const answered=s=>!!s&&((s.sel&&s.sel.length>0)||(s.vals&&s.vals.some(v=>v&&String(v).trim())));
   const timer=el('span','timer');
   const tick=()=>{timer.textContent=`${String(left/60|0).padStart(2,'0')}:${String(left%60).padStart(2,'0')} left`; timer.classList.toggle('low',left<180)};
@@ -468,20 +564,27 @@ async function mockStart(full){
   }
   async function finish(){
     if(ended) return; ended=true; clearInterval(clock); save(); w=null; b.innerHTML='';
-    let note=practice?`A ${LEVELS[level]} practice mock: these are not ranked. Switch to Normal for a leaderboard score.`:ranked?'This paper was set on your device because the marking server could not be reached, so it is not on the leaderboard.':'Sign in from the top bar to put your mock scores on the leaderboard.';
+    let compare=null;
+    if(shared){ // a room mock: nothing is shown until everyone has finished, so nobody can pass answers on
+      const m=qs.map((q,k)=>mark(q,states[k]));
+      b.append(el('h2',null,'Finished'),el('p',null,'Your answers are in. Scores, graphs and the answers appear for everyone once the whole room has finished.'),shared.waiting());
+      compare=await shared.done({total:Math.round(sum(m)*10)/10,n:MOCK_N,left:Math.max(left,0),groups:weekGroups(qs,m).map(g=>({name:g.name,got:g.got,of:g.of}))});
+      b.innerHTML=''; }
+    let note=shared?'A room mock: these are not ranked.':ranked?'This paper was set on your device because the marking server could not be reached, so it is not on the leaderboard.':'Sign in from the top bar to put your mock scores on the leaderboard.';
     if(ticket){ // the paper on this device has no answers in it: the server marks it and sends the answers back
       b.append(el('p','muted','Marking…'));
       const r=await K.sb.functions.invoke('mock',{body:{action:'submit',ticket,states:states.map(s=>{if(!s) return s; const {hl,...answer}=s; return answer})}}).catch(()=>({}));
       b.innerHTML='';
       if(!r.data?.qs){ const again=el('button','btn primary','Try marking again'); again.onclick=()=>{ended=false; finish()};
         b.append(el('h2',null,'Not marked yet'),el('p',null,'The marking server could not be reached. Your answers are still here.'),again); return }
-      qs=r.data.qs; note=r.data.saved?'Score saved to the leaderboard.':'Score not saved: '+r.data.reason+'.';
+      qs=r.data.qs; note=r.data.saved?`Score saved to the leaderboard${lvl!=='normal'?' as '+LEVELS[lvl]:''}.`:'Score not saved: '+r.data.reason+'.';
     }
     const ws=qs.map((q,k)=>widget(q,states[k])), total=sum(ws.map(x=>x.score()));
     ws.forEach((x,k)=>record(qs[k],x.score()));
     const again=el('button','btn primary','Take another mock'); again.onclick=()=>{b.classList.remove('only-wrong'); mockIntro()};
-    b.append(el('h2',null,practice?`Result · ${LEVELS[level]}`:'Result'), el('p','score',`${Math.round(total*10)/10} / ${MOCK_N}`),
+    b.append(el('h2',null,lvl!=='normal'?`Result · ${LEVELS[lvl]}`:'Result'), el('p','score',`${Math.round(total*10)/10} / ${MOCK_N}`),
       el('p','muted',left<=0?'Time ran out.':`Finished with ${left/60|0} min ${left%60} s to spare.`), again, el('p','muted',note));
+    if(compare) b.append(compare);
     b.append(masteryChart(qs,ws.map(x=>x.score())));
     const missed=ws.filter(x=>x.score()<1).length, only=el('button','chip',`Only show the ${missed} I got wrong`); only.setAttribute('aria-pressed',missed>0);
     only.onclick=()=>{const on=only.getAttribute('aria-pressed')!=='true'; only.setAttribute('aria-pressed',on); b.classList.toggle('only-wrong',on)};
@@ -981,6 +1084,6 @@ const FILLGENS=[
 ];
 function genFill(f){const[topic,q,code,a,why]=(f||pick(FILLGENS))(); return{t:'fill',topic,q,code,a,why,tables:BASE}}
 
-return {KIT,TOPICS,BANK,bankKey,mark,buildPaper,strip};
+return {KIT,TOPICS,BANK,bankKey,mark,buildPaper,paperAt,strip};
 }
 };
