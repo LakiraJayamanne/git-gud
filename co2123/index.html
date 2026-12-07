@@ -1,0 +1,1438 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CO2123 Test 2 Study Kit</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: sticky tab bar (Notes / Flashcards / Quiz / Mind map), one 820px reading column; diagrams are HTML/SVG built from tokens */
+:root{--bg:#f3f5fd;--surface:#fff;--sunk:#e9ecfa;--fg:#14183a;--muted:#585e86;--line:#d3d8ef;--hdr:#dfe4f8;
+--pk:#3a4fd8;--fk:#c2551b;--good:#1f8a4c;--bad:#c23b3b;--warn:#b07a00;
+--sans:"Instrument Sans",system-ui,sans-serif;--display:"Bricolage Grotesque",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10122b;--surface:#191c3d;--sunk:#141735;--fg:#eceefb;--muted:#a3a8cf;--line:#2e3364;--hdr:#232754;--pk:#8ea2ff;--fk:#f0904f;--good:#4cc47f;--bad:#f07070;--warn:#e3b341;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10122b;--surface:#191c3d;--sunk:#141735;--fg:#eceefb;--muted:#a3a8cf;--line:#2e3364;--hdr:#232754;--pk:#8ea2ff;--fk:#f0904f;--good:#4cc47f;--bad:#f07070;--warn:#e3b341;color-scheme:dark}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
+body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--sans)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar-in{max-width:820px;margin:0 auto;padding-block:10px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.brand{font:800 1.05rem var(--display);letter-spacing:-.02em;margin-right:auto}.brand a{color:var(--muted);font:500 .85rem var(--sans);letter-spacing:0;margin-right:10px}h1,h2{font-family:var(--display);letter-spacing:-.02em}
+.tab{font:600 .85rem var(--sans);border:1px solid var(--line);background:var(--sunk);color:var(--fg);padding:6px 12px;border-radius:999px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--pk);border-color:var(--pk);color:var(--surface)}
+button:focus-visible,select:focus-visible,summary:focus-visible{outline:2px solid var(--pk);outline-offset:2px}
+main{max-width:820px;margin:0 auto;padding-block:24px 64px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:22px}
+h1{font-size:1.55rem;line-height:1.25;margin:0;text-wrap:balance}
+h2{font-size:1.25rem;margin:0;text-wrap:balance}
+h3{font-size:1rem;margin:0}
+p{margin:0}
+.muted{color:var(--muted)}
+.wk{display:grid;gap:14px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0;scroll-margin-top:70px}
+.eyebrow{font:600 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--pk)}
+.stars{color:var(--fk)}
+ul{margin:0;padding-left:1.2em;display:grid;gap:4px}
+code{font-family:var(--mono);font-size:.86em;background:var(--sunk);padding:1px 4px;border-radius:4px}
+pre{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:12.5px/1.55 var(--mono);overflow-x:auto}
+pre code{background:none;padding:0;font-size:inherit}
+.c{color:var(--muted)}.a{color:var(--pk);font-weight:600}.h{color:var(--fk);font-weight:600}
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.88rem}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:.74rem;letter-spacing:.05em;text-transform:uppercase}
+.trap{border-left:3px solid var(--fk);padding:2px 0 2px 12px;font-size:.92rem}
+.trap b{color:var(--fk)}
+.fig{display:grid;gap:8px;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.fig .cap{font:600 .72rem var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+.step{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:7px 10px;font-size:.85rem;min-width:0}
+.step b{display:block;font-size:.8rem}
+.step.err{border-color:var(--bad);color:var(--bad)}
+.step.ok{border-color:var(--good)}
+.arr{color:var(--fk);font-weight:700}
+.stack{display:grid;gap:4px}
+.layer{display:grid;grid-template-columns:150px 1fr;gap:10px;align-items:center;background:var(--surface);border:1px solid var(--line);border-left:4px solid var(--pk);border-radius:6px;padding:7px 10px;font-size:.86rem}
+.layer b{font-family:var(--mono);font-size:.82rem}
+@media (max-width:560px){.layer{grid-template-columns:1fr;gap:2px}}
+.url{font:600 1rem var(--mono);overflow-x:auto;white-space:nowrap;padding:4px 0}
+.seg{padding:2px 4px;border-radius:4px}
+.s1{background:color-mix(in srgb,var(--pk) 18%,transparent);color:var(--pk)}
+.s2{background:color-mix(in srgb,var(--fk) 18%,transparent);color:var(--fk)}
+.s3{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}
+.s4{background:color-mix(in srgb,var(--warn) 22%,transparent);color:var(--warn)}
+.keyrow{display:flex;flex-wrap:wrap;gap:12px;font-size:.82rem;color:var(--muted)}
+.diag svg{display:block;width:100%;height:auto}
+svg .box{fill:var(--surface);stroke:var(--line)}
+svg .head{fill:var(--hdr);stroke:var(--line)}
+svg .tn{fill:var(--fg);font:600 13px var(--mono)}
+svg .col{fill:var(--fg);font:12.5px var(--mono)}
+svg .k{font:600 10px var(--mono)}
+svg .kpk{fill:var(--pk)}svg .kfk{fill:var(--fk)}
+svg .lnk{fill:none;stroke:var(--fk);stroke-width:1.8}
+svg .arw{fill:var(--fk)}
+svg .ln{stroke:var(--fg);stroke-width:1.6;fill:none}
+svg .dash{stroke-dasharray:5 4}
+svg .hol{fill:var(--surface);stroke:var(--fg);stroke-width:1.6}
+svg .sol{fill:var(--fg)}
+svg .lbl{fill:var(--fg);font:600 12px var(--sans)}
+svg .sub{fill:var(--muted);font:11px var(--sans)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.two>*{min-width:0}
+@media (max-width:620px){.two{grid-template-columns:1fr}}
+.toc{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font:600 .78rem var(--sans);border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:4px 10px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--pk);color:var(--pk);background:color-mix(in srgb,var(--pk) 10%,var(--surface))}
+/* arcade */
+.arena{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;gap:16px;min-height:420px;align-content:start}
+.hud{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:10px;font:700 .9rem var(--mono)}
+.hud .lives{color:var(--bad);letter-spacing:.15em;font-size:1.1rem}
+.hud .streak{color:var(--fk)}
+.tbar{height:8px;background:var(--sunk);border-radius:99px;overflow:hidden}
+.tbar i{display:block;height:100%;background:var(--pk);width:100%}
+.tbar i.low{background:var(--bad)}
+.prompt{font-size:1.35rem;font-weight:700;line-height:1.35;text-wrap:balance;min-height:3.8em;display:flex;align-items:center}
+.picks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media (max-width:480px){.picks{grid-template-columns:1fr}}
+.pick{font:600 1rem var(--mono);padding:16px 12px;border-radius:12px;border:2px solid var(--line);background:var(--sunk);color:var(--fg);cursor:pointer;display:flex;gap:10px;align-items:center;text-align:left}
+.pick kbd{font:700 .72rem var(--mono);color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px}
+.pick.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 18%,var(--sunk))}
+.pick.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 15%,var(--sunk))}
+.big{font:800 2.6rem/1.1 var(--mono)}
+.title{font:800 2rem/1.1 var(--sans);text-wrap:balance}
+.pop{font:700 .9rem var(--mono);min-height:1.4em}
+.pop.ok{color:var(--good)}.pop.no{color:var(--bad)}
+/* line-by-line explanations */
+.ex{display:grid;border:1px solid var(--line);border-radius:8px;overflow:hidden;font-size:.9rem;background:var(--surface)}
+.ex .exh{display:block;background:var(--sunk);font:600 .7rem var(--mono);letter-spacing:.07em;text-transform:uppercase;color:var(--muted);padding:6px 12px}
+.ex>div{display:grid;grid-template-columns:minmax(0,40%) 1fr;gap:12px;padding:8px 12px;border-top:1px solid var(--line)}
+.ex>div>span:first-child{font-family:var(--mono);font-size:.8rem;color:var(--pk);overflow-wrap:anywhere}
+@media (max-width:560px){.ex>div{grid-template-columns:1fr;gap:2px}}
+.stepn{display:flex;gap:10px;align-items:baseline}
+.stepn i{font:700 .75rem var(--mono);font-style:normal;color:var(--surface);background:var(--pk);border-radius:99px;padding:1px 8px}
+.rows{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rows>*{min-width:0}
+@media (max-width:560px){.rows{grid-template-columns:1fr}}
+.rows table td,.rows table th{font-family:var(--mono);font-size:.8rem;padding:4px 6px}
+td.dup{color:var(--fk);font-weight:700}
+/* flashcards */
+.deck{display:grid;gap:14px;justify-items:center}
+.card{width:100%;max-width:620px;min-height:240px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;grid-template-rows:auto 1fr auto;gap:12px;cursor:pointer;text-align:left;color:var(--fg);font:inherit}
+.card .meta{display:flex;justify-content:space-between;font:600 .75rem var(--mono);color:var(--muted)}
+.card .q{font-size:1.2rem;font-weight:600;line-height:1.4;align-self:center}
+.card .ans{font-size:1rem;line-height:1.55;align-self:center;border-top:1px dashed var(--line);padding-top:12px}
+.card .hint{font-size:.78rem;color:var(--muted);text-align:center}
+.rate{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;align-items:center}
+.btn{font:600 .88rem var(--sans);border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:9px 16px;border-radius:999px;cursor:pointer}
+.btn.primary{background:var(--pk);border-color:var(--pk);color:var(--surface)}
+.btn.bad{border-color:var(--bad);color:var(--bad)}
+.btn.good{border-color:var(--good);color:var(--good)}
+.btn:disabled{opacity:.45;cursor:default}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select{font:500 .85rem var(--sans);background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+/* quiz */
+.qbox{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:14px;min-width:0}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--sunk);color:var(--fg);border-radius:10px;padding:10px 12px;font:inherit;font-size:.93rem;cursor:pointer}
+.opt .l{font:700 .8rem var(--mono);color:var(--muted);padding-top:2px}
+.opt[aria-pressed="true"]{border-color:var(--pk);background:color-mix(in srgb,var(--pk) 10%,var(--sunk))}
+.opt.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 14%,var(--sunk))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,var(--sunk))}
+.why{border-left:3px solid var(--pk);padding-left:12px;font-size:.92rem}
+.verdict{font-weight:700}.verdict.ok{color:var(--good)}.verdict.no{color:var(--bad)}
+.progress{height:6px;background:var(--sunk);border-radius:99px;overflow:hidden}
+.progress i{display:block;height:100%;background:var(--pk)}
+.score{font:700 2.2rem var(--mono)}
+/* mind map */
+:root{--m0:#2f5bd3;--m1:#7a4fd6;--m2:#0f8b8d;--m3:#c2551b;--m4:#1f8a4c;--m5:#b8325e;--m6:#9a7400}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--m0:#86a3ff;--m1:#b394ff;--m2:#4fd0d2;--m3:#f0904f;--m4:#4cc47f;--m5:#f07aa3;--m6:#e3b341}}
+:root[data-theme="dark"]{--m0:#86a3ff;--m1:#b394ff;--m2:#4fd0d2;--m3:#f0904f;--m4:#4cc47f;--m5:#f07aa3;--m6:#e3b341}
+.mmwrap,.gwrap{overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;min-width:0}
+.mmwrap{max-height:78vh;padding:12px}
+.mmwrap svg{display:block}
+svg .mn{cursor:pointer}
+svg .mn rect.body{stroke-width:1.5}
+svg .mn text{font:600 13px var(--sans);fill:var(--fg)}
+svg .mn.root text{fill:var(--surface);font-size:14px}
+svg .mn .tog{font:700 13px var(--mono)}
+svg .mpill text{font:600 10.5px var(--sans)}
+svg .mpill{cursor:pointer}
+svg .mlink{fill:none;stroke-width:2}
+/* big picture */
+.gwrap svg{display:block;width:100%;min-width:760px;height:auto}
+svg .gcol{fill:var(--muted);font:700 11px var(--mono);letter-spacing:.08em}
+svg .gband{fill:var(--sunk)}
+svg .gn{cursor:pointer}
+svg .gn rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5;transition:opacity .2s}
+svg .gn text{fill:var(--fg);font:600 12.5px var(--sans);transition:opacity .2s}
+svg .gn.on rect{stroke:var(--pk);stroke-width:2.5;fill:color-mix(in srgb,var(--pk) 10%,var(--surface))}
+svg .gn.dim rect,svg .gn.dim text{opacity:.28}
+svg .ge path.l{fill:none;stroke:var(--muted);stroke-width:1.3;opacity:.35;transition:opacity .2s}
+svg .ge path.h{fill:var(--muted);opacity:.35}
+svg .ge text{display:none;fill:var(--fg);font:600 11px var(--sans);paint-order:stroke;stroke:var(--surface);stroke-width:4px;stroke-linejoin:round}
+svg .ge.on path.l{stroke:var(--fk);stroke-width:2.4;opacity:1}
+svg .ge.on path.h{fill:var(--fk);opacity:1}
+svg .ge.on text{display:block}
+svg .ge.dim path{opacity:.1}
+svg .ge.dash path.l{stroke-dasharray:5 4}
+.gconn{display:flex;flex-wrap:wrap;gap:6px}
+.stepno{font:700 .8rem var(--mono);color:var(--fk)}
+.statline{display:flex;gap:14px;flex-wrap:wrap;font:600 .8rem var(--mono);color:var(--muted)}
+.statline .g{color:var(--good)}.statline .b{color:var(--bad)}.statline .w{color:var(--warn)}
+</style>
+
+<div class="bar"><div class="bar-in">
+  <span class="brand"><a href="../">All kits</a>CO2123 Test 2</span>
+  <button class="tab" data-view="notes" aria-selected="true">Notes</button>
+  <button class="tab" data-view="cards" aria-selected="false">Flashcards</button>
+  <button class="tab" data-view="quiz" aria-selected="false">Quiz</button>
+  <button class="tab" data-view="map" aria-selected="false">Mind map</button>
+  <button class="tab" data-view="links" aria-selected="false">Big picture</button>
+  <button class="tab" data-view="game" aria-selected="false">Arcade</button>
+</div></div>
+
+<!-- ================= NOTES ================= -->
+<main id="v-notes">
+  <header style="display:grid;gap:10px">
+    <h1>Spring Boot MVC, JPA and repositories</h1>
+    <p class="muted">Class Test 2, Tue 1 Dec, 30%. Built only from Lectures 1–4, 7, 8, Lab 8 and 9. <span class="stars">★</span> marks likely quiz material. Weeks 7–9 are newest, so expect the most questions there.</p>
+    <div class="toc" id="toc"></div>
+  </header>
+
+  <!-- WEEK 1 -->
+  <section class="wk" id="w1" data-title="W1 MVC & Spring Boot">
+    <span class="eyebrow">Week 1</span>
+    <h2>Web dev, MVC and Spring Boot</h2>
+    <p><b>Static site</b>: HTML/CSS/JS, content never changes, fast and secure, but no database, logins, personalised content or real-time data. <b>Dynamic site</b>: content changes with user or real-time data; can do all of that, but is not as fast or as secure.</p>
+    <div class="fig">
+      <span class="cap">MVC request flow</span>
+      <div class="flow">
+        <div class="step"><b>Browser</b>GET /greet</div><span class="arr">→</span>
+        <div class="step"><b>Controller</b>knows every URL</div><span class="arr">→</span>
+        <div class="step"><b>Model</b>data, uses the DB</div><span class="arr">→</span>
+        <div class="step"><b>View (JSP)</b>builds the page</div><span class="arr">→</span>
+        <div class="step"><b>Browser</b>HTML shown</div>
+      </div>
+      <p class="muted" style="font-size:.85rem">Bakery analogy: Controller = boss taking the order, Model = chef baking, View = decorator writing the name on the cake.</p>
+    </div>
+    <div class="two">
+      <div><h3><span class="stars">★</span> MVC advantages</h3><ul><li>Simultaneous development</li><li>Easy to modify / maintain (scalability)</li><li>Code reusability</li><li>Easy to debug and test each part</li></ul></div>
+      <div><h3><span class="stars">★</span> MVC disadvantages</h3><ul><li>Overkill for small apps (extra dependencies, slower load)</li><li>Learning curve</li><li>Consistency: names must match across M, V and C</li></ul></div>
+    </div>
+    <p><span class="stars">★</span> <b>Spring Boot = Spring framework + auto-configuration.</b> Pros: time-to-market, easy to run, built-in <b>Tomcat</b> server, works with other Spring tools, cost-effective. Cons: updating dependencies, architectural decisions made for you, struggles with heavy customisation.</p>
+    <div class="tw"><table>
+      <tr><th>Dependency (build.gradle)</th><th>Gives you</th></tr>
+      <tr><td><b>Spring Web</b></td><td>MVC + embedded Tomcat (required)</td></tr>
+      <tr><td><b>Jasper</b></td><td>converts JSP → Java → HTML</td></tr>
+      <tr><td><b>JSTL</b></td><td>loops/ifs in JSP</td></tr>
+      <tr><td><b>DevTools</b></td><td>easier coding (optional)</td></tr>
+    </table></div>
+<pre><code><span class="c"># application.properties: JSPs live in /WEB-INF/</span>
+spring.mvc.view.prefix=/WEB-INF/jsp/
+spring.mvc.view.suffix=.jsp</code></pre>
+    <div class="ex"><span class="exh">Line by line</span>
+      <div><span>spring.mvc.view.prefix=/WEB-INF/jsp/</span><span>The folder Spring looks in for views. It's stuck on the <b>front</b> of whatever name your controller returns.</span></div>
+      <div><span>spring.mvc.view.suffix=.jsp</span><span>Stuck on the <b>end</b>. So <code>return "homepage"</code> becomes <code>/WEB-INF/jsp/homepage.jsp</code>.</span></div>
+    </div>
+<pre><code><span class="a">@Controller</span>                       <span class="c">// above the CLASS, in the controller package</span>
+public class BakeryController {
+  <span class="a">@RequestMapping</span>("/")            <span class="c">// above a METHOD; matches GET and POST</span>
+  public String home(Model model) {
+    model.addAttribute(<span class="h">"name"</span>, "Spring"); <span class="c">// key, value → ${name} in the JSP</span>
+    return "homepage";            <span class="c">// JSP file name, not a URL</span>
+  }
+}</code></pre>
+    <div class="ex"><span class="exh">Line by line</span>
+      <div><span>@Controller</span><span>Tells Spring "this class handles web requests". Spring finds it when the app starts, so it must sit in the controller package.</span></div>
+      <div><span>@RequestMapping("/")</span><span>This method runs when someone visits <code>/</code>. It matches GET and POST. Use @GetMapping / @PostMapping to pick one.</span></div>
+      <div><span>public String home(Model model)</span><span>Returns a String (a view name). Spring hands you an <b>empty Model</b>, the bag you fill for the JSP.</span></div>
+      <div><span>model.addAttribute("name", "Spring")</span><span>Puts "Spring" in the bag under the label <code>name</code>. The JSP prints it with <code>${name}</code>.</span></div>
+      <div><span>return "homepage";</span><span>Not a URL. A view name: prefix + "homepage" + suffix → homepage.jsp.</span></div>
+    </div>
+    <p class="muted" style="font-size:.88rem">Run with <code>gradle bootRun</code> → <code>http://localhost:8080/</code>. Packaged as a <b>JAR</b> (code + dependencies + Tomcat). Gradle = build tool. Java 25 = latest LTS, "write once, run anywhere".</p>
+    <h3><span class="stars">★</span> Where each file lives</h3>
+    <p>Each file goes in the folder named after its job. This came up in the mock as a matching question.</p>
+    <div class="tw"><table>
+      <tr><th>File</th><th>Folder</th><th>Why</th></tr>
+      <tr><td><code>AppApplication.java</code></td><td><code>src/main/java/app/</code></td><td>The main class sits at the top. Spring scans this folder and everything below it.</td></tr>
+      <tr><td><code>CinemaController.java</code></td><td><code>src/main/java/app/controller/</code></td><td>Controllers</td></tr>
+      <tr><td><code>Cinema.java</code></td><td><code>src/main/java/app/model/</code></td><td>Data classes: the Model</td></tr>
+      <tr><td><code>schedule.jsp</code></td><td><code>src/main/webapp/WEB-INF/views/</code> (or <code>/jsp/</code>)</td><td>Views. Always under WEB-INF; the last folder is whatever the view prefix says.</td></tr>
+      <tr><td><code>application.properties</code></td><td><code>src/main/resources/</code></td><td>Settings, not Java code</td></tr>
+      <tr><td>images, CSS, JS</td><td><code>src/main/webapp/</code></td><td>Static files, outside WEB-INF</td></tr>
+    </table></div>
+  </section>
+
+  <!-- WEEK 2 -->
+  <section class="wk" id="w2" data-title="W2 Controllers">
+    <span class="eyebrow">Week 2</span>
+    <h2>Controllers: getting data from the request</h2>
+    <div class="fig">
+      <span class="cap">Anatomy of a URL</span>
+      <div class="url"><span class="seg s1">/greet</span><span class="seg s2">/Alice/21</span><span class="seg s3">?name=Bob&amp;age=19</span></div>
+      <div class="keyrow"><span><span class="seg s1">mapping</span> @RequestMapping</span><span><span class="seg s2">path</span> @PathVariable</span><span><span class="seg s3">query</span> @RequestParam</span></div>
+    </div>
+    <div class="tw"><table>
+      <tr><th>Annotation</th><th>Gets</th><th>Use for</th></tr>
+      <tr><td><code>@PathVariable</code></td><td><code>/greet/{name}/{age}</code> → Alice, 21</td><td>identifying a resource (an ID)</td></tr>
+      <tr><td><code>@RequestParam</code></td><td><code>?name=Bob&amp;age=19</code></td><td>searches, filters, optional data</td></tr>
+      <tr><td><code>@ModelAttribute</code></td><td>many values → one object</td><td>forms, lots of data</td></tr>
+    </table></div>
+    <ul>
+      <li><code>{age}</code> in the mapping <b>must match</b> the parameter name <code>@PathVariable int age</code>. Spring converts String → int for you.</li>
+      <li>Default: <code>@RequestParam(defaultValue = "anonymous user") String name</code></li>
+      <li>Repeated values <code>?name=A&amp;name=B</code> → <code>@RequestParam Collection&lt;String&gt; name</code></li>
+    </ul>
+<pre><code><span class="c">// 1) URL: /greet/Alice/21</span>
+<span class="a">@GetMapping</span>("/greet/<span class="h">{name}</span>/<span class="h">{age}</span>")
+public String greet(<span class="a">@PathVariable</span> String name, <span class="a">@PathVariable</span> int age, Model model) {
+  model.addAttribute("message", name + " is " + age);
+  return "greet";
+}
+
+<span class="c">// 2) URL: /search?category=laptop</span>
+<span class="a">@GetMapping</span>("/search")
+public String search(<span class="a">@RequestParam</span>(defaultValue = "all") String category, Model model) {
+  model.addAttribute("category", category);
+  return "results";
+}
+
+<span class="c">// 3) form POST sending name=Lakira&amp;age=20</span>
+<span class="a">@PostMapping</span>("/addUser")
+public String addUser(<span class="a">@ModelAttribute</span> User user) {
+  AppApplication.userList.add(user);
+  return "redirect:/users";
+}</code></pre>
+    <div class="ex"><span class="exh">Line by line</span>
+      <div><span>"/greet/{name}/{age}"</span><span>The curly brackets are <b>placeholders</b>. Whatever sits in that part of the URL gets captured.</span></div>
+      <div><span>@PathVariable String name</span><span>Grabs the <code>{name}</code> piece ("Alice"). The parameter name must match the placeholder name.</span></div>
+      <div><span>@PathVariable int age</span><span>"21" arrives as text. Spring converts it to an int for you.</span></div>
+      <div><span>@RequestParam(defaultValue = "all")</span><span>Reads <code>?category=…</code>. If the URL has no category, it uses "all" instead of crashing.</span></div>
+      <div><span>@ModelAttribute User user</span><span>Spring runs <code>new User()</code>, calls <code>setName("Lakira")</code> and <code>setAge(20)</code>, then hands you the finished object.</span></div>
+      <div><span>return "redirect:/users"</span><span>Tells the browser to load <code>/users</code> next (a fresh GET) instead of showing a JSP straight away.</span></div>
+    </div>
+<pre><code>public class User {
+  private String name;                          <span class="c">// private → needs getter + setter</span>
+  private int age;
+  public User() { }                             <span class="c">// no-arg constructor: Spring calls this</span>
+  public String getName() { return name; }      <span class="c">// JSP ${user.name} calls this</span>
+  public void setName(String name) { this.name = name; }  <span class="c">// @ModelAttribute calls this</span>
+  <span class="c">// same pair for age</span>
+}</code></pre>
+    <div class="fig">
+      <span class="cap">@ModelAttribute: what Spring does</span>
+      <div class="flow">
+        <div class="step"><b>Request</b>name=Lakira&amp;age=20</div><span class="arr">→</span>
+        <div class="step"><b>new User()</b>needs a no-arg constructor</div><span class="arr">→</span>
+        <div class="step"><b>setName / setAge</b>needs setters</div><span class="arr">→</span>
+        <div class="step ok"><b>User user</b>filled, and added to the Model</div>
+      </div>
+    </div>
+    <h3>Java refreshers they quiz on</h3>
+    <ul>
+      <li><b>List</b> = ordered, duplicates OK. <b>Set</b> = no duplicates. Both extend <b>Collection</b>. <b>Map</b> = key → value (a separate interface, not a Collection).</li>
+      <li><b>interface</b> = method signatures only; <code>implements</code> must fill them in. <b>extends</b> = inherit working methods from a parent.</li>
+      <li>Private fields need <b>getters/setters</b>: JSP reads with getters, @ModelAttribute fills with setters.</li>
+      <li><code>new User()</code> = instantiation. Printing it gives <code>User@2f92e0f4</code> unless you <code>@Override toString()</code>.</li>
+    </ul>
+  </section>
+
+  <!-- WEEK 3 -->
+  <section class="wk" id="w3" data-title="W3 Views">
+    <span class="eyebrow">Week 3</span>
+    <h2>Views: JSP, EL and JSTL</h2>
+    <div class="fig">
+      <span class="cap"><span class="stars">★</span> JSP lifecycle (first request)</span>
+      <div class="flow">
+        <div class="step"><b>greet.jsp</b>requested</div><span class="arr">→</span>
+        <div class="step"><b>greetServlet.java</b>JSP engine converts</div><span class="arr">→</span>
+        <div class="step"><b>greetServlet.class</b>compiled</div><span class="arr">→</span>
+        <div class="step"><b>runs on Tomcat</b></div><span class="arr">→</span>
+        <div class="step ok"><b>HTML</b>to the browser</div>
+      </div>
+      <p class="muted" style="font-size:.85rem">Next request: the servlet already exists, so conversion and compilation are <b>skipped</b>.</p>
+    </div>
+    <ul>
+      <li><code>${user}</code> calls <b>toString()</b>. <code>${user.name}</code> calls <b>getName()</b>.</li>
+      <li>Raw Java in JSP (<code>&lt;% for … %&gt;</code>) is messy and error-prone → use JSTL.</li>
+    </ul>
+<pre><code>&lt;%@ taglib prefix=<span class="h">"c"</span> uri=<span class="h">"jakarta.tags.core"</span> %&gt;
+&lt;c:forEach items="${user.consoles}" var="console"&gt;
+  &lt;p&gt;${console.name}&lt;/p&gt;
+&lt;/c:forEach&gt;</code></pre>
+    <div class="ex"><span class="exh">Line by line</span>
+      <div><span>&lt;%@ taglib prefix="c" uri="jakarta.tags.core" %&gt;</span><span>A <b>directive</b> at the top of the JSP: "load the JSTL core library, and I'll write its tags starting with <code>c:</code>". You need both the uri and the prefix.</span></div>
+      <div><span>items="${user.consoles}"</span><span>The list to loop over. It comes from the Model (here it calls <code>user.getConsoles()</code>).</span></div>
+      <div><span>var="console"</span><span>The name for the current item each time round the loop.</span></div>
+      <div><span>${console.name}</span><span>Calls <code>getName()</code> on the current item. If the list held plain Strings, you'd write <code>${console}</code>.</span></div>
+      <div><span>&lt;/c:forEach&gt;</span><span>End of the loop. Everything between the tags repeats once per item.</span></div>
+    </div>
+    <div class="two">
+      <div><h3><span class="stars">★</span> JSTL tag groups</h3><ul><li><b>Core</b>: if/else, loops (used in CO2123)</li><li>Formatting: dates, numbers</li><li>SQL: talk to DBs</li><li>XML</li><li>Functions: contains, substring, upper/lower</li></ul></div>
+      <div><h3><span class="stars">★</span> JSTL advantages</h3><ul><li>Less complex code</li><li>More consistent data handling</li><li>More efficient (fewer errors)</li><li>Reduces costs (faster development)</li></ul></div>
+    </div>
+    <div class="tw"><table>
+      <tr><th></th><th>Static ArrayList</th><th>MySQL database</th></tr>
+      <tr><td>Pros</td><td>little config, only Java, no DB server</td><td><b>persistent</b>, lots of data, shared between apps, easy links</td></tr>
+      <tr><td>Cons</td><td><b>no persistence</b>, uses memory, not shared</td><td>more setup, slightly slower, more places for errors</td></tr>
+    </table></div>
+    <ul>
+      <li><b>CommandLineRunner</b>: interface with a <code>run</code> method that executes <b>when the app starts</b> (adds starting data).</li>
+      <li>Images/CSS/JS go in <code>src/main/webapp/</code> (outside WEB-INF). Debugging: breakpoints, watches, stepping.</li>
+    </ul>
+  </section>
+
+  <!-- WEEK 4 -->
+  <section class="wk" id="w4" data-title="W4 Forms & validation">
+    <span class="eyebrow">Week 4</span>
+    <h2>Forms and validation</h2>
+    <div class="tw"><table>
+      <tr><th><span class="stars">★</span> GET</th><th>POST</th></tr>
+      <tr><td>data <b>in the URL</b> (less secure)</td><td>data <b>not in the URL</b> (more secure)</td></tr>
+      <tr><td>amount limited</td><td>no limit</td></tr>
+      <tr><td>bookmarkable, in history, cached</td><td>none of those. <b>Forms use POST.</b></td></tr>
+    </table></div>
+    <div class="fig">
+      <span class="cap"><span class="stars">★</span> Form round trip</span>
+      <div class="flow">
+        <div class="step"><b>@GetMapping("/showForm")</b>model.addAttribute("user", new User())</div><span class="arr">→</span>
+        <div class="step"><b>form.jsp</b>&lt;form:form modelAttribute="user"&gt;</div><span class="arr">→</span>
+        <div class="step"><b>@PostMapping</b>@Valid @ModelAttribute User user, BindingResult result</div>
+      </div>
+      <div class="flow">
+        <div class="step err"><b>result.hasErrors()</b>return "form" (typed data kept)</div>
+        <span class="muted" style="font-size:.82rem">or</span>
+        <div class="step ok"><b>valid</b>save, show next page</div>
+      </div>
+      <p class="muted" style="font-size:.85rem">The string <code>"user"</code> must match in addAttribute, modelAttribute and the POST object.</p>
+    </div>
+    <p>A validated form has <b>five pieces</b>. Learn them in this order and the code reads like a story: the User class (Week 2), then:</p>
+    <ol style="margin:0;padding-left:1.3em;display:grid;gap:4px">
+      <li><b>GET method</b>: puts an empty User in the Model and shows the form</li>
+      <li><b>Form JSP</b>: Spring form tags bound to that User</li>
+      <li><b>Validator class</b>: your rules</li>
+      <li><b>@InitBinder</b>: plugs the rules into the controller</li>
+      <li><b>POST method</b>: builds the User, runs the rules, decides what to show</li>
+    </ol>
+
+    <h3 class="stepn"><i>1</i> GET: show an empty form</h3>
+<pre><code><span class="a">@GetMapping</span>("/showForm")
+public String showForm(Model model) {
+  model.addAttribute(<span class="h">"user"</span>, new User());        <span class="c">// empty object for the form to bind to</span>
+  model.addAttribute("consoles", consoleList);    <span class="c">// anything else the page needs</span>
+  return "form";                                  <span class="c">// → form.jsp</span>
+}</code></pre>
+    <div class="ex"><span class="exh">Line by line</span>
+      <div><span>@GetMapping("/showForm")</span><span>Runs when the browser <b>visits</b> /showForm. GET = "show me the page".</span></div>
+      <div><span>new User()</span><span>A blank User (name is empty). The form needs an object to bind to, or the JSP throws an error.</span></div>
+      <div><span>addAttribute("user", …)</span><span>The label <code>"user"</code> must match <code>modelAttribute="user"</code> in the JSP.</span></div>
+      <div><span>addAttribute("consoles", …)</span><span>Extra data the page uses, e.g. to fill a dropdown.</span></div>
+    </div>
+
+    <h3 class="stepn"><i>2</i> The form JSP</h3>
+<pre><code>&lt;%@ taglib prefix="form" uri="http://www.springframework.org/tags/form" %&gt;
+&lt;form:form action="/showGreeting" modelAttribute=<span class="h">"user"</span>&gt;
+  &lt;form:label path="name"&gt;Enter name:&lt;/form:label&gt;
+  &lt;form:input path=<span class="h">"name"</span>/&gt;
+  &lt;form:errors path="name"/&gt;
+  &lt;input type="submit" value="Send"/&gt;
+&lt;/form:form&gt;</code></pre>
+    <div class="ex"><span class="exh">Line by line</span>
+      <div><span>taglib prefix="form"</span><span>Loads Spring's form tags, written as <code>form:…</code>.</span></div>
+      <div><span>&lt;form:form action="/showGreeting"</span><span>Where the data goes when submitted. Spring forms send <b>POST</b> by default.</span></div>
+      <div><span>modelAttribute="user"</span><span>"Bind this form to the object labelled <code>user</code> in the Model." Must match the controller's label exactly.</span></div>
+      <div><span>&lt;form:label path="name"&gt;</span><span>The text shown next to the box.</span></div>
+      <div><span>&lt;form:input path="name"/&gt;</span><span>A text box for the <code>name</code> field. Shows <code>getName()</code> when the page loads, and sends <code>name=…</code> on submit, which becomes <code>setName(…)</code>.</span></div>
+      <div><span>&lt;form:errors path="name"/&gt;</span><span>Shows the error message for <code>name</code>, if there is one. Empty if there isn't.</span></div>
+      <div><span>&lt;input type="submit"/&gt;</span><span>A plain HTML button that sends the form.</span></div>
+    </div>
+
+    <h3 class="stepn"><i>3</i> The Validator: your rules</h3>
+<pre><code>public class UserValidator implements <span class="a">Validator</span> {
+
+  public boolean <span class="h">supports</span>(Class&lt;?&gt; clazz) {
+    return User.class.equals(clazz);
+  }
+
+  public void <span class="h">validate</span>(Object target, Errors errors) {
+    ValidationUtils.rejectIfEmptyOrWhitespace(errors, "name", "", "Needs a name!");
+    User user = (User) target;
+    if (user.getName().equals("Bob")) {
+      errors.rejectValue("name", "", "No Bobs allowed");
+    }
+  }
+}</code></pre>
+    <div class="ex"><span class="exh">Line by line</span>
+      <div><span>implements Validator</span><span>A promise to write the two methods Spring expects: <b>supports</b> and <b>validate</b>. Lives in the controller folder.</span></div>
+      <div><span>supports(Class&lt;?&gt; clazz)</span><span>"Which class do I check?" Spring asks this first. <code>User.class.equals(clazz)</code> = "only User objects".</span></div>
+      <div><span>validate(Object target, Errors errors)</span><span>Where the rules go. <code>target</code> = the object being checked. <code>errors</code> = the list you add problems to.</span></div>
+      <div><span>rejectIfEmptyOrWhitespace(errors, "name", "", "Needs a name!")</span><span>Shortcut rule. Arguments: the error list, the <b>field</b> to check, an error code (left blank), and the <b>message</b> to show.</span></div>
+      <div><span>User user = (User) target;</span><span><b>Type casting.</b> <code>target</code> arrives as a plain Object, which has no getName(). Casting tells Java "this is really a User".</span></div>
+      <div><span>errors.rejectValue("name", "", "No Bobs allowed")</span><span>Your own custom rule: mark the <code>name</code> field as wrong with this message.</span></div>
+    </div>
+
+    <h3 class="stepn"><i>4</i> @InitBinder: plug the rules in</h3>
+<pre><code><span class="a">@InitBinder</span>
+protected void initBinder(WebDataBinder binder) {
+  binder.addValidators(new UserValidator());
+}</code></pre>
+    <div class="ex"><span class="exh">Line by line</span>
+      <div><span>@InitBinder</span><span>Runs before Spring copies form data into objects in this controller. Without this method, <b>your rules never run</b>.</span></div>
+      <div><span>WebDataBinder binder</span><span>The part of Spring that copies form fields into the object (the setters bit).</span></div>
+      <div><span>binder.addValidators(new UserValidator())</span><span>"Also check objects with my validator." In Week 9 this becomes <code>new BakeryValidator(repo)</code>.</span></div>
+    </div>
+
+    <h3 class="stepn"><i>5</i> POST: build, check, decide</h3>
+<pre><code><span class="a">@PostMapping</span>("/showGreeting")
+public String showGreeting(<span class="a">@Valid @ModelAttribute</span> User user,
+                           <span class="h">BindingResult result</span>,
+                           Model model) {
+  if (result.hasErrors()) {
+    model.addAttribute("consoles", consoleList);   <span class="c">// re-add the OTHER data</span>
+    return "form";                                 <span class="c">// show the same form again</span>
+  }
+  model.addAttribute("message", "Hello " + user.getName());
+  return "greeting";
+}</code></pre>
+    <div class="ex"><span class="exh">Line by line</span>
+      <div><span>@PostMapping("/showGreeting")</span><span>Runs when the form is <b>submitted</b> (matches the form's action).</span></div>
+      <div><span>@ModelAttribute User user</span><span>Spring builds the User from the form fields (new User() + setters).</span></div>
+      <div><span>@Valid</span><span>"Run the validators on this object." It doesn't contain rules itself. It triggers yours.</span></div>
+      <div><span>BindingResult result</span><span>Catches every error the validator added. <b>Must be the very next parameter</b> after the validated object, or Spring throws an error instead.</span></div>
+      <div><span>result.hasErrors()</span><span>True if any rule failed.</span></div>
+      <div><span>model.addAttribute("consoles", …)</span><span>The user object is already back in the Model automatically, but <b>other</b> data isn't, so re-add it or the dropdown comes back empty.</span></div>
+      <div><span>return "form"</span><span>Show the same form. The boxes keep what was typed (from the user object), and form:errors shows the messages.</span></div>
+      <div><span>return "greeting"</span><span>All rules passed, so carry on to the next page.</span></div>
+    </div>
+
+    <div class="fig">
+      <span class="cap">What happens for each input</span>
+      <div class="tw"><table>
+        <tr><th>User types</th><th>Which rule fires</th><th>hasErrors()</th><th>Page shown</th></tr>
+        <tr><td>(nothing)</td><td>rejectIfEmptyOrWhitespace</td><td>true</td><td>form, with "Needs a name!" next to the box</td></tr>
+        <tr><td>Bob</td><td>rejectValue (custom rule)</td><td>true</td><td>form, with "No Bobs allowed", "Bob" still in the box</td></tr>
+        <tr><td>Lakira</td><td>none</td><td>false</td><td>greeting: "Hello Lakira"</td></tr>
+      </table></div>
+    </div>
+
+    <h3>A field that isn't in the User class</h3>
+<pre><code>&lt;input name="emailConfirmation"/&gt;     <span class="c">&lt;%-- plain HTML input, not form:input --%&gt;</span>
+
+public String showGreeting(@Valid @ModelAttribute User user, BindingResult result,
+                           <span class="a">@RequestParam</span> String emailConfirmation, Model model)</code></pre>
+    <p class="muted" style="font-size:.9rem">User has no emailConfirmation field, so form:input can't bind it. Read it as a single value with @RequestParam instead.</p>
+
+    <p><b>Frontend validation</b> (HTML/JS) is fast but the user can bypass it. <b>Backend validation</b> (Java) is mandatory before storing anything. Dependency: <code>spring-boot-starter-validation</code>. Advantages: stops invalid data being stored, keeps data consistent, improves security, gives meaningful error messages.</p>
+
+    <div class="trap"><b>Common mistakes the test loves</b>
+      <ul style="margin-top:4px">
+        <li>BindingResult not <b>directly after</b> the @Valid object.</li>
+        <li>Thinking <b>@Valid</b> registers the validator. It's <b>@InitBinder</b>.</li>
+        <li><code>modelAttribute="customer"</code> but <code>addAttribute("user", …)</code> → page error.</li>
+        <li>Forgetting to re-add other attributes on error → an empty dropdown.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- PROCESS MODELS -->
+  <section class="wk" id="wp" data-title="Process models">
+    <span class="eyebrow">Extra · came up in the mock (Q5)</span>
+    <h2>Software process models: Waterfall and Spiral</h2>
+    <p>A <b>process model</b> is the order a team does its work in: requirements, design, build, test. The mock asked you to compare two of them for a medical records system. <span class="muted">This section is written from general knowledge, not from your slides, so check it against the lecture that covers it.</span></p>
+    <div class="fig">
+      <span class="cap">Waterfall: one straight pass</span>
+      <div class="flow">
+        <div class="step"><b>Requirements</b>fixed at the start</div><span class="arr">→</span>
+        <div class="step"><b>Design</b></div><span class="arr">→</span>
+        <div class="step"><b>Implementation</b></div><span class="arr">→</span>
+        <div class="step"><b>Testing</b>near the end</div><span class="arr">→</span>
+        <div class="step"><b>Maintenance</b></div>
+      </div>
+      <p class="muted" style="font-size:.85rem">Each stage finishes before the next starts. Going back is expensive.</p>
+    </div>
+    <div class="fig">
+      <span class="cap">Spiral: the same four steps, repeated in loops</span>
+      <div class="flow">
+        <div class="step"><b>1 Plan</b>objectives for this loop</div><span class="arr">→</span>
+        <div class="step"><b>2 Risk analysis</b>every loop</div><span class="arr">→</span>
+        <div class="step"><b>3 Build and test</b>a prototype or version</div><span class="arr">→</span>
+        <div class="step"><b>4 Review</b>then loop again</div><span class="arr">↺</span>
+      </div>
+      <p class="muted" style="font-size:.85rem">Each loop produces a bigger version. A new risk can send the team back to earlier work.</p>
+    </div>
+    <div class="tw"><table>
+      <tr><th></th><th>Waterfall</th><th>Spiral</th></tr>
+      <tr><td><b>Shape</b></td><td>One pass, stages in order</td><td>Repeated loops (iterations)</td></tr>
+      <tr><td><b>Requirements change late</b></td><td>Handles it badly: costly rework</td><td>Handles it: next loop revisits earlier phases</td></tr>
+      <tr><td><b>Risk analysis</b></td><td>No dedicated step</td><td>In <b>every</b> iteration (its defining feature)</td></tr>
+      <tr><td><b>Testing</b></td><td>Yes, one stage near the end</td><td>Yes, in every loop</td></tr>
+      <tr><td><b>Good for</b></td><td>Stable, well-understood requirements; heavy documentation</td><td>Large, high-risk projects</td></tr>
+      <tr><td><b>Weakness</b></td><td>Problems found late; inflexible</td><td>Expensive, complex to manage, needs risk expertise</td></tr>
+    </table></div>
+    <div class="fig">
+      <span class="cap">Mock Q5, statement by statement</span>
+      <ul>
+        <li>"Waterfall adapts easily to late-changing requirements" → <b>false</b>. It is the opposite.</li>
+        <li>"Both models include testing stages" → <b>true</b>.</li>
+        <li>"Spiral incorporates risk analysis during every iteration" → <b>true</b>.</li>
+        <li>"Spiral allows revisiting earlier phases as risks emerge" → <b>true</b>.</li>
+      </ul>
+    </div>
+  </section>
+
+  <!-- WEEK 7 -->
+  <section class="wk" id="w7" data-title="W7 Databases & JPA">
+    <span class="eyebrow">Week 7 <span class="stars">★★</span></span>
+    <h2>Databases, UML and JPA</h2>
+    <p>A static list is <b>lost on restart</b>; a database <b>persists</b> data. App ↔ DB via <b>JDBC</b>. <b>Horizontal scaling</b> = more app instances sharing a DB. <b>Microservices</b> = separate apps per responsibility (scalability, flexibility, resilience, independent deployment, faster development, cloud-friendly).</p>
+    <div class="two">
+      <div><h3><span class="stars">★</span> SQL parts</h3><ul><li><b>DDL</b> structure: CREATE, DROP</li><li><b>DML</b> data: INSERT, SELECT, UPDATE</li><li><b>DCL</b> admin: GRANT, DENY, REVOKE</li><li>SQL is <b>declarative</b></li></ul></div>
+      <div><h3>Database types</h3><ul><li><b>Relational</b> (tables, Codd 1970): MySQL, PostgreSQL, Oracle</li><li><b>NoSQL</b>: document, key-value, column-family, graph</li></ul></div>
+    </div>
+    <div class="fig">
+      <span class="cap"><span class="stars">★</span> UML relationship symbols</span>
+      <div class="diag" id="uml"></div>
+      <p class="muted" style="font-size:.85rem">Visibility: <b>+</b> public · <b>-</b> private · <b>#</b> protected · <b>~</b> package. Underlined = static. <code>/age</code> = derived. Multiplicity: <code>1</code>, <code>0..1</code>, <code>*</code> / <code>0..*</code>, <code>1..*</code>, <code>2..4</code>.</p>
+    </div>
+    <div class="fig" id="umlread">
+      <span class="cap"><span class="stars">★</span> How to read the numbers on a UML line (mock Q8)</span>
+      <p><b>The rule:</b> the number sits next to the class it counts. To describe "A to B", read the number at <b>B's end</b>: "one A is linked to [that number] Bs".</p>
+      <div class="flow">
+        <div class="step"><b>Customer</b></div><span class="arr">1 ———— 0..*</span>
+        <div class="step"><b>Order</b></div><span class="arr">———— 1..*</span>
+        <div class="step"><b>Item</b></div>
+      </div>
+      <div class="tw"><table>
+        <tr><th>Asked</th><th>Look at</th><th>Say</th></tr>
+        <tr><td>Customer to Order</td><td><code>0..*</code> at the Order end</td><td>One Customer has <b>zero or more</b> Orders</td></tr>
+        <tr><td>Order to Customer</td><td><code>1</code> at the Customer end</td><td>One Order belongs to <b>exactly one</b> Customer</td></tr>
+        <tr><td>Order to Item</td><td><code>1..*</code> at the Item end</td><td>One Order is composed of <b>one or more</b> Items</td></tr>
+      </table></div>
+      <div class="tw"><table>
+        <tr><th>Written</th><th>Means</th></tr>
+        <tr><td><code>1</code></td><td>exactly one</td></tr>
+        <tr><td><code>0..1</code></td><td>zero or one (optional)</td></tr>
+        <tr><td><code>*</code> or <code>0..*</code></td><td>zero or more (can be none)</td></tr>
+        <tr><td><code>1..*</code></td><td>one or more (at least one)</td></tr>
+        <tr><td><code>2..4</code></td><td>between two and four</td></tr>
+      </table></div>
+      <p class="muted" style="font-size:.85rem">A line with no number at one end (the Order end of Order to Item here) gives you nothing to read for that direction, so the question only asks about the end that has one.</p>
+    </div>
+    <div class="tw"><table>
+      <tr><th>UML</th><th>Java</th><th>Database</th></tr>
+      <tr><td>Class</td><td>Class</td><td><b>Table</b></td></tr>
+      <tr><td>Attribute</td><td>Field</td><td><b>Column</b></td></tr>
+      <tr><td>Association</td><td>Field</td><td><b>Foreign key</b> (sometimes a join table)</td></tr>
+      <tr><td>Object</td><td>Object</td><td><b>Row (tuple)</b></td></tr>
+    </table></div>
+    <div class="fig">
+      <span class="cap"><span class="stars">★</span> The persistence stack: what happens on save()</span>
+      <div class="stack">
+        <div class="layer"><b>Your app</b><span>calls <code>hotelRepository.save(hotel)</code></span></div>
+        <div class="layer"><b>Spring Data JPA</b><span>provides the repository <b>implementations</b> (the manager)</span></div>
+        <div class="layer"><b>JPA / Jakarta</b><span>the <b>specification</b>: annotations and rules (the rulebook)</span></div>
+        <div class="layer"><b>Hibernate</b><span><b>implements</b> JPA, writes the SQL (the worker)</span></div>
+        <div class="layer"><b>JDBC → MySQL</b><span>driver sends the SQL; rows stored on disk</span></div>
+      </div>
+    </div>
+<pre><code><span class="a">@Entity</span>                    <span class="c">// class → table</span>
+public class Hotel {
+  <span class="a">@Id @GeneratedValue</span>      <span class="c">// primary key, the DB picks the value</span>
+  private int id;
+  private String name;      <span class="c">// field → column</span>
+}</code></pre>
+    <div class="ex"><span class="exh">Line by line</span>
+      <div><span>@Entity</span><span>"Store objects of this class in the database." Hibernate makes a <code>hotel</code> table for it.</span></div>
+      <div><span>@Id</span><span>This field is the <b>primary key</b>: unique for every row.</span></div>
+      <div><span>@GeneratedValue</span><span>You never set the id yourself. The database hands out 1, 2, 3… when you save.</span></div>
+      <div><span>private String name;</span><span>A normal field becomes a normal column.</span></div>
+    </div>
+    <h3><span class="stars">★</span> Relationships → tables</h3>
+    <p class="muted" style="font-size:.88rem">Arrows go from a foreign key to the primary key it points at. Default FK column = <b>field name + _id</b>.</p>
+    <div class="fig"><span class="cap">@OneToOne · <code>private Address address;</code> in Hotel</span><div class="diag" data-d="oneToOne"></div></div>
+    <div class="fig"><span class="cap">@ManyToOne · <code>private Hotel hotel;</code> in Room · FK on the many side</span><div class="diag" data-d="manyToOne"></div></div>
+    <div class="fig"><span class="cap">@OneToMany alone (no @JoinColumn) · join table</span><div class="diag" data-d="oneToManyJoin"></div></div>
+    <div class="fig"><span class="cap">@OneToMany + @JoinColumn(name = "hotel_id") · FK in room, no join table</span><div class="diag" data-d="oneToManyCol"></div></div>
+    <div class="fig"><span class="cap">@ManyToMany · always a join table with two FKs</span><div class="diag" data-d="manyToMany"></div></div>
+    <div class="two">
+<pre><code><span class="a">@Entity</span> class Room {   <span class="c">// OWNING (has the FK)</span>
+  <span class="a">@ManyToOne</span>
+  private Hotel <span class="h">belongsTo</span>;
+}</code></pre>
+<pre><code><span class="a">@Entity</span> class Hotel {  <span class="c">// INVERSE</span>
+  <span class="a">@OneToMany</span>(mappedBy = <span class="h">"belongsTo"</span>)
+  private List&lt;Room&gt; rooms;
+}</code></pre>
+    </div>
+    <div class="fig"><span class="cap">Bidirectional: still only ONE foreign key</span><div class="diag" data-d="bidi"></div></div>
+    <p class="trap"><b>mappedBy = the owning side's Java field name</b>, never a column. <b><code>@JoinColumn(name=…)</code> = a DB column.</b> Forgetting mappedBy maps both directions separately, so you get an extra join table.</p>
+    <div class="ex"><span class="exh">Line by line: the bidirectional pair</span>
+      <div><span>@ManyToOne private Hotel belongsTo;</span><span>In Room. Each room points at one hotel, so the room table gets a <code>belongs_to_id</code> column. Room is the <b>owning side</b>.</span></div>
+      <div><span>@OneToMany(mappedBy = "belongsTo")</span><span>In Hotel. "Don't make anything new. This link is already stored by Room's <code>belongsTo</code> field."</span></div>
+      <div><span>private List&lt;Room&gt; rooms;</span><span>A Java-only convenience so you can write <code>hotel.getRooms()</code>. It adds <b>no column</b> to the hotel table.</span></div>
+    </div>
+
+    <h3>@OneToOne vs @ManyToOne: look at the rows, not the boxes</h3>
+    <p>The table diagrams look identical: one FK pointing at a PK. The difference is whether the <b>FK column can repeat</b>. Ask: "can two of these share the same one of those?"</p>
+    <div class="rows">
+      <div class="fig"><span class="cap">@OneToOne · no repeats</span><div class="tw"><table>
+        <tr><th>hotel.id</th><th>name</th><th>address_id</th></tr>
+        <tr><td>1</td><td>Ritz</td><td>10</td></tr>
+        <tr><td>2</td><td>Ibis</td><td>11</td></tr>
+      </table></div><p class="muted" style="font-size:.84rem">Two hotels can't share address 10.</p></div>
+      <div class="fig"><span class="cap">@ManyToOne · repeats are normal</span><div class="tw"><table>
+        <tr><th>room.id</th><th>number</th><th>hotel_id</th></tr>
+        <tr><td>1</td><td>101</td><td class="dup">1</td></tr>
+        <tr><td>2</td><td>102</td><td class="dup">1</td></tr>
+        <tr><td>3</td><td>103</td><td class="dup">1</td></tr>
+        <tr><td>4</td><td>201</td><td>2</td></tr>
+      </table></div><p class="muted" style="font-size:.84rem">Rooms 1–3 all share hotel 1.</p></div>
+    </div>
+    <p class="muted" style="font-size:.9rem">Clue in the Java: if the other class has a <b>List</b> pointing back, it's many. A single object on both ends means one-to-one.</p>
+
+    <h3>Why isn't @OneToMany just the reverse of @ManyToOne?</h3>
+    <p>The FK always has to live in the <b>room</b> table. But if you write <code>@OneToMany</code> only in Hotel, Room's class knows nothing about it. JPA won't quietly add a column to another entity's table, so by default it builds a <b>join table</b>. Three ways to write it:</p>
+    <div class="tw"><table>
+      <tr><th>You write (in Hotel)</th><th>Result</th></tr>
+      <tr><td><code>@OneToMany</code> on its own</td><td><b>join table</b> (default)</td></tr>
+      <tr><td><code>@OneToMany</code> + <code>@JoinColumn(name="hotel_id")</code></td><td>FK in room, no join table: "yes, put the column in room"</td></tr>
+      <tr><td><code>@OneToMany(mappedBy="hotel")</code> + <code>@ManyToOne Hotel hotel</code> in Room</td><td>exactly the reverse of @ManyToOne, FK in room</td></tr>
+    </table></div>
+    <p class="trap"><b>@OneToMany is the reverse of @ManyToOne only when it says mappedBy.</b></p>
+  </section>
+
+  <!-- WEEK 8 -->
+  <section class="wk" id="w8" data-title="W8 Repositories">
+    <span class="eyebrow">Week 8 <span class="stars">★★</span></span>
+    <h2>Repositories, cascade and fetching</h2>
+<pre><code>public interface HotelRepository extends <span class="a">CrudRepository</span>&lt;<span class="h">Hotel, Integer</span>&gt; { }
+<span class="c">// &lt;Entity, type of its @Id&gt;. Room with @Id String name → CrudRepository&lt;Room, String&gt;</span>
+<span class="c">// Empty because Spring Data JPA supplies the implementation at runtime.</span>
+
+<span class="a">@Autowired</span> private HotelRepository repo;   <span class="c">// dependency injection: Spring plugs it in</span></code></pre>
+    <div class="ex"><span class="exh">Line by line</span>
+      <div><span>public interface HotelRepository</span><span>An <b>interface</b>, not a class: no method bodies.</span></div>
+      <div><span>extends CrudRepository&lt;Hotel, Integer&gt;</span><span>Inherit save/findById/findAll/deleteById. <code>Hotel</code> = the entity it manages. <code>Integer</code> = the type of Hotel's @Id (generics need <code>Integer</code>, not <code>int</code>).</span></div>
+      <div><span>{ }</span><span>Empty on purpose. Spring Data JPA writes the real code at runtime. Declaring it saves nothing to the DB.</span></div>
+      <div><span>@Autowired private HotelRepository repo;</span><span>You never write <code>new HotelRepository()</code> (you can't, it's an interface). Spring creates one and plugs it into this field.</span></div>
+    </div>
+<pre><code>Hotel h = new Hotel();
+h.setName("Leicester Grand");                <span class="c">// only in memory so far</span>
+h = repo.save(h);                            <span class="c">// INSERT → h now has id 1</span>
+
+h.setName("The Grand");
+h = repo.save(h);                            <span class="c">// same id → UPDATE row 1</span>
+
+Optional&lt;Hotel&gt; found = repo.findById(1);
+if (found.isPresent()) {
+  Hotel x = found.get();                      <span class="c">// unwrap the Optional</span>
+}
+
+for (Hotel each : repo.findAll()) { ... }    <span class="c">// Iterable works in for-each</span>
+
+repo.deleteById(1);                          <span class="c">// returns nothing</span></code></pre>
+    <div class="ex"><span class="exh">Line by line</span>
+      <div><span>new Hotel()</span><span>Exists <b>only in memory</b>. The database knows nothing until you save.</span></div>
+      <div><span>h = repo.save(h)</span><span>First save → INSERT, the id is generated. Keep the returned object, because it may be a different instance.</span></div>
+      <div><span>save again after setName</span><span>Same id → UPDATE of the same row, not a new row.</span></div>
+      <div><span>Optional&lt;Hotel&gt;</span><span>A box that might be empty (no hotel 1). <code>isPresent()</code> checks, <code>get()</code> takes it out.</span></div>
+      <div><span>repo.findAll()</span><span>Returns an <b>Iterable</b>: something you can loop over, or put straight into the Model for c:forEach.</span></div>
+    </div>
+    <div class="tw"><table>
+      <tr><th>Call</th><th>Returns</th><th>In the DB</th></tr>
+      <tr><td><code>save(h)</code> new</td><td>the saved Hotel</td><td>INSERT, id generated</td></tr>
+      <tr><td><code>save(h)</code> existing</td><td>the saved Hotel</td><td>UPDATE same row</td></tr>
+      <tr><td><code>findById(id)</code></td><td><b>Optional&lt;Hotel&gt;</b></td><td>use isPresent() / get()</td></tr>
+      <tr><td><code>findAll()</code></td><td><b>Iterable&lt;Hotel&gt;</b></td><td></td></tr>
+      <tr><td><code>deleteById(id)</code></td><td>nothing (void)</td><td>DELETE by PK</td></tr>
+    </table></div>
+    <ul>
+      <li>save may return a <b>different instance</b>, so keep it: <code>h = repo.save(h);</code></li>
+      <li>JDBC = you write the SQL. JPA = you work with entities, Hibernate writes the SQL. CRUD = Create, Read, Update, Delete.</li>
+      <li><b>ApplicationRunner</b>'s <code>run()</code> executes after start-up; the repository is already available.</li>
+    </ul>
+    <p class="trap"><b>Overload trap:</b> inherited <code>Optional&lt;Hotel&gt; findById(Integer id)</code> plus your own <code>Hotel findById(int id)</code> = <b>overload, not override</b>. <code>findById(1)</code> calls yours; <code>findById(Integer.valueOf(1))</code> calls the inherited one.</p>
+    <h3><span class="stars">★</span> Cascade vs orphanRemoval</h3>
+    <div class="tw"><table>
+      <tr><th>CascadeType</th><th>Propagates</th></tr>
+      <tr><td>PERSIST</td><td>saving new entities</td></tr>
+      <tr><td>MERGE</td><td>merging state</td></tr>
+      <tr><td>REMOVE</td><td>deleting</td></tr>
+      <tr><td>REFRESH</td><td>reloading from the DB</td></tr>
+      <tr><td>DETACH</td><td>detaching from the persistence context</td></tr>
+      <tr><td><b>ALL</b></td><td>all five</td></tr>
+    </table></div>
+<pre><code><span class="a">@OneToMany</span>(cascade = CascadeType.ALL, orphanRemoval = true)
+<span class="a">@JoinColumn</span>(name = "hotel_id")
+private List&lt;Room&gt; rooms = new ArrayList&lt;&gt;();</code></pre>
+    <div class="ex"><span class="exh">Line by line</span>
+      <div><span>cascade = CascadeType.ALL</span><span>Whatever you do to the hotel (save, delete…) also happens to its rooms. One <code>repo.save(hotel)</code> saves every room in the list.</span></div>
+      <div><span>orphanRemoval = true</span><span>If a room is taken out of this list, its row is deleted, not just unlinked.</span></div>
+      <div><span>@JoinColumn(name = "hotel_id")</span><span>Put the FK in the room table (no join table).</span></div>
+      <div><span>= new ArrayList&lt;&gt;()</span><span>Starts as an empty list rather than null, so <code>getRooms().add(…)</code> never crashes.</span></div>
+    </div>
+    <div class="fig">
+      <span class="cap">Hotel 1 has Room 1 and Room 2 · cascade = ALL, orphanRemoval = true</span>
+      <div class="tw"><table>
+        <tr><th>You do</th><th>Hotels left</th><th>Rooms left</th><th>Why</th></tr>
+        <tr><td>rename hotel, save</td><td>Hotel 1</td><td>Room 1, Room 2</td><td>UPDATE only</td></tr>
+        <tr><td>remove Room 1 from the list, save</td><td>Hotel 1</td><td>Room 2</td><td><b>orphanRemoval</b></td></tr>
+        <tr><td>same, but <b>no</b> orphanRemoval</td><td>Hotel 1</td><td>Room 1 (unlinked), Room 2</td><td>only the link goes</td></tr>
+        <tr><td>delete Hotel 1</td><td>none</td><td>none</td><td><b>cascade REMOVE</b> (in ALL)</td></tr>
+      </table></div>
+    </div>
+    <p class="trap"><b>Cascade REMOVE = deleting the parent. orphanRemoval = unlinking a child.</b> Cascade only goes one way: Hotel → Room, not back.</p>
+    <h3><span class="stars">★</span> Fetching</h3>
+    <ul>
+      <li><b>LAZY</b> (default for @OneToMany): rooms load when you touch them. <b>EAGER</b>: rooms load with the hotel.</li>
+      <li>Listing 50 hotel names × 200 rooms = 10,000 rooms you don't need → LAZY. Pick the fetch plan for the task.</li>
+    </ul>
+    <div class="fig">
+      <span class="cap"><span class="stars">★</span> How LazyInitializationException happens</span>
+      <div class="flow">
+        <div class="step"><b>findById</b>hotel loaded, rooms not</div><span class="arr">→</span>
+        <div class="step"><b>context closes</b>session over</div><span class="arr">→</span>
+        <div class="step"><b>toString()</b>touches rooms</div><span class="arr">→</span>
+        <div class="step err"><b>LazyInitializationException</b>can't load now</div>
+      </div>
+      <p class="muted" style="font-size:.85rem">Fixes: EAGER, print only id/name, or fetch the rooms in the query. Persistence context = what tracks the entities JPA manages.</p>
+    </div>
+    <h3><span class="stars">★</span> Shared data: hotels ↔ bookings</h3>
+    <ul>
+      <li>One booking shared by two hotels. Deleting one hotel must <b>not</b> delete the booking → <code>cascade = {PERSIST, MERGE}</code>, <b>not ALL</b> (ALL includes REMOVE).</li>
+      <li>Owning: <code>Hotel.bookings</code> (@ManyToMany). Inverse: <code>Booking.hotels</code> (@ManyToMany(mappedBy = "bookings")).</li>
+      <li>A change made <b>only on the inverse side</b> isn't written to the DB. The owning side writes the link.</li>
+    </ul>
+<pre><code><span class="c">// in Hotel</span>
+<span class="a">@ManyToMany</span>(cascade = {CascadeType.PERSIST, CascadeType.MERGE})
+private List&lt;Booking&gt; bookings = new ArrayList&lt;&gt;();
+
+public void addBooking(Booking b) {
+  bookings.add(b);              <span class="c">// owning side: this is what gets saved</span>
+  b.getHotels().add(this);      <span class="c">// inverse side: keeps Java consistent</span>
+}
+<span class="c">// in Booking</span>
+<span class="a">@ManyToMany</span>(mappedBy = "bookings")
+private List&lt;Hotel&gt; hotels = new ArrayList&lt;&gt;();</code></pre>
+    <div class="ex"><span class="exh">Line by line</span>
+      <div><span>{PERSIST, MERGE}</span><span>Saving a hotel saves new bookings too, but <b>deleting</b> a hotel doesn't delete them (no REMOVE), because other hotels share them.</span></div>
+      <div><span>bookings.add(b)</span><span>Updates the <b>owning</b> side. This is the change that writes the link row into the join table.</span></div>
+      <div><span>b.getHotels().add(this)</span><span>Updates the other side, so <code>b.getHotels()</code> also shows this hotel in Java. Without it, <code>contains</code> would be false.</span></div>
+      <div><span>mappedBy = "bookings"</span><span>Booking is the inverse side and points at Hotel's <code>bookings</code> field. One shared join table.</span></div>
+    </div>
+    <p>Owner example: Hotel has <code>@ManyToOne @JoinColumn(name="owner_name") Owner owner</code>, and Owner has <code>@OneToMany(mappedBy="owner")</code>. <b>Hotel is the owning side</b> (it has the FK), even though the class is called Owner. No cascade → save the owner first: <code>owner = ownerRepo.save(owner);</code></p>
+    <div class="fig">
+      <span class="cap"><span class="stars">★</span> Reading a derived query</span>
+      <div class="url"><span class="seg s4">List&lt;Hotel&gt;</span> <span class="seg s1">findBy</span><span class="seg s2">Rooms</span><span class="seg s3">Name</span><span class="seg s4">Contains</span>(String text)</div>
+      <div class="keyrow"><span><span class="seg s1">findBy</span> start</span><span><span class="seg s2">Rooms</span> = Hotel.rooms</span><span><span class="seg s3">Name</span> = Room.name</span><span><span class="seg s4">Contains</span> = keyword</span></div>
+      <p class="muted" style="font-size:.85rem">Returns <b>whole hotels</b> that have a matching room. Their rooms lists are <b>not</b> trimmed.</p>
+    </div>
+    <div class="two">
+      <div class="tw"><table>
+        <tr><th>Keyword</th><th>Meaning</th></tr>
+        <tr><td>Contains</td><td>contains text</td></tr><tr><td>IgnoreCase</td><td>ignore case</td></tr>
+        <tr><td>And / Or</td><td>combine</td></tr><tr><td>GreaterThan</td><td>&gt; value</td></tr>
+        <tr><td>OrderByNameAsc</td><td>sort A→Z</td></tr><tr><td>findDistinctBy</td><td>no duplicates</td></tr>
+      </table></div>
+      <div class="tw"><table>
+        <tr><th>Matches</th><th>Return type</th></tr>
+        <tr><td>0 or 1</td><td><b>Optional&lt;T&gt;</b> (empty)</td></tr>
+        <tr><td>0 or more</td><td><b>List&lt;T&gt;</b> (empty list)</td></tr>
+        <tr><td>single T</td><td><b>null</b> if none</td></tr>
+        <tr><td colspan="2" class="muted">findByOwner(Owner owner): pass the <b>object</b>, not its id</td></tr>
+      </table></div>
+    </div>
+    <div class="tw"><table>
+      <tr><th>Symptom</th><th>Check</th></tr>
+      <tr><td>entity not recognised</td><td>@Entity, @Id, entity package</td></tr>
+      <tr><td>"No property … found"</td><td>exact Java property names in the method</td></tr>
+      <tr><td>printing fails / repeats</td><td>toString() hitting lazy or cyclic links</td></tr>
+      <tr><td>no records after restart</td><td>ddl-auto=create-drop</td></tr>
+    </table></div>
+  </section>
+
+  <!-- WEEK 9 -->
+  <section class="wk" id="w9" data-title="W9 Migration">
+    <span class="eyebrow">Week 9 <span class="stars">★★</span></span>
+    <h2>Migration: static list → MySQL</h2>
+    <p>Change <b>where</b> records are stored without changing <b>what the user can do</b>: same pages, forms and rules.</p>
+    <div class="tw"><table>
+      <tr><th>Action</th><th>Before (list)</th><th>After (database)</th></tr>
+      <tr><td>open app</td><td>read the list</td><td><code>repo.findAll()</code></td></tr>
+      <tr><td>register</td><td>add to list</td><td><code>repo.save(bakery)</code></td></tr>
+      <tr><td>remove</td><td>remove from list</td><td>findById → delete</td></tr>
+    </table></div>
+<pre><code>implementation 'org.springframework.boot:<span class="h">spring-boot-starter-data-jpa</span>'
+runtimeOnly    'com.mysql:<span class="h">mysql-connector-j</span>'
+
+spring.datasource.url=jdbc:mysql://localhost:3306/bakery
+spring.jpa.hibernate.ddl-auto=<span class="h">create-drop</span>   <span class="c"># tables dropped on shutdown → data gone</span></code></pre>
+    <div class="ex"><span class="exh">Line by line</span>
+      <div><span>implementation …data-jpa</span><span>Brings in repositories, JPA and Hibernate.</span></div>
+      <div><span>runtimeOnly …mysql-connector-j</span><span>The JDBC driver that talks to MySQL. Only needed when the app runs.</span></div>
+      <div><span>jdbc:mysql://localhost:3306/bakery</span><span>Where the database is: MySQL on this machine, port 3306, database "bakery". Username and password go on the next lines.</span></div>
+      <div><span>ddl-auto=create-drop</span><span>Create the tables at start-up and drop them at shutdown, so records are gone after a restart.</span></div>
+    </div>
+    <div class="two">
+      <div><h3>Natural key</h3><p><code>@Id private String registrationCode;</code>: staff type it (B101). Repo: <code>CrudRepository&lt;Bakery, String&gt;</code>.</p></div>
+      <div><h3>Generated key</h3><p><code>@Id @GeneratedValue private Long id;</code>: two bakeries can both sell "Rye", each row still unique.</p></div>
+    </div>
+<pre><code><span class="a">@OneToMany</span>(cascade = CascadeType.ALL, orphanRemoval = true, fetch = FetchType.EAGER)
+<span class="a">@JoinColumn</span>(name = "bakery_code")       <span class="c">// FK lives in the BREAD table</span>
+private List&lt;Bread&gt; menu = new ArrayList&lt;&gt;();</code></pre>
+    <div class="ex"><span class="exh">Line by line</span>
+      <div><span>cascade = CascadeType.ALL</span><span>One <code>repo.save(bakery)</code> also saves every bread. Deleting the bakery deletes its breads.</span></div>
+      <div><span>orphanRemoval = true</span><span>Taking a bread off the menu deletes its row.</span></div>
+      <div><span>fetch = FetchType.EAGER</span><span>Load the menu together with the bakery, so the JSP can show it without a LazyInitializationException.</span></div>
+      <div><span>@JoinColumn(name = "bakery_code")</span><span>The FK column goes in the <b>bread</b> table and holds the bakery's registrationCode.</span></div>
+    </div>
+    <div class="fig">
+      <span class="cap"><span class="stars">★</span> Two-tabs problem: safe delete</span>
+      <div class="flow">
+        <div class="step"><b>Tab A</b>deletes B103</div><span class="arr">→</span>
+        <div class="step"><b>Tab B (stale)</b>clicks remove B103</div><span class="arr">→</span>
+        <div class="step"><b>findById</b>empty Optional</div><span class="arr">→</span>
+        <div class="step ok"><b>skip</b>no crash</div>
+      </div>
+<pre><code>Optional&lt;Bakery&gt; found = repo.findById(code);
+if (found.isPresent()) repo.delete(found.get());</code></pre>
+      <div class="ex"><span class="exh">Line by line</span>
+        <div><span>repo.findById(code)</span><span>Look the bakery up first. It might already be gone (deleted in another tab).</span></div>
+        <div><span>found.isPresent()</span><span>Only continue if it's really there.</span></div>
+        <div><span>repo.delete(found.get())</span><span>Delete the actual object. If it wasn't found, nothing happens: no crash, and nothing else gets removed.</span></div>
+      </div>
+    </div>
+<pre><code><span class="c">// validator needs saved records to check "code already used" → pass the repo in</span>
+<span class="a">@InitBinder</span>("bakery")
+protected void initBinder(WebDataBinder binder) { binder.addValidators(new BakeryValidator(<span class="h">repo</span>)); }
+
+public BakeryValidator(BakeryRepository repo) { this.repo = repo; }   <span class="c">// constructor</span>
+if (repo.findById(code).isPresent()) errors.rejectValue("registrationCode", "", "Code already in use");</code></pre>
+    <div class="ex"><span class="exh">Line by line</span>
+      <div><span>@InitBinder("bakery")</span><span>Only applies to the model attribute named "bakery".</span></div>
+      <div><span>new BakeryValidator(repo)</span><span>Hands the controller's repository to the validator. A form alone can't tell you whether a code is already taken. That needs the saved records.</span></div>
+      <div><span>this.repo = repo;</span><span>The constructor keeps it in a field so validate() can use it. It only <b>reads</b>, it never saves.</span></div>
+      <div><span>findById(code).isPresent()</span><span>A bakery with this code already exists → reject the field with a message.</span></div>
+    </div>
+    <ul>
+      <li>Adding bread: form carries the parent (<code>addBread?bakery=B101</code>). POST: findById; if empty → <code>redirect:/bakeries</code>; else <code>bakery.getMenu().add(bread); repo.save(bakery);</code> Saving the <b>parent</b> saves the bread (<b>cascade</b>).</li>
+      <li>Passing the repo gives the validator <b>access</b>; it doesn't save anything.</li>
+      <li>Testing: an error message alone <b>doesn't prove</b> the original row survived. Re-read it.</li>
+    </ul>
+  </section>
+</main>
+
+<!-- ================= FLASHCARDS ================= -->
+<main id="v-cards" hidden>
+  <header style="display:grid;gap:8px">
+    <h1>Flashcards</h1>
+    <p class="muted">Tap the card to flip it. Rate it honestly. Keys: <b>Space</b> flip, <b>1</b> don't know, <b>2</b> not sure, <b>3</b> know, <b>←/→</b> move.</p>
+  </header>
+  <div class="ctl">
+    <select id="cTopic" aria-label="Topic"></select>
+    <div class="toc" id="cFilter"></div>
+    <button class="btn" id="cShuffle">Shuffle</button>
+  </div>
+  <div class="statline" id="cStats"></div>
+  <div class="deck">
+    <button class="card" id="card" aria-live="polite"></button>
+    <div class="rate">
+      <button class="btn" id="cPrev" aria-label="Previous">←</button>
+      <button class="btn bad" id="r1">Don't know</button>
+      <button class="btn" id="r2">Not sure</button>
+      <button class="btn good" id="r3">Know</button>
+      <button class="btn" id="cNext" aria-label="Next">→</button>
+    </div>
+    <button class="btn" id="cReset" style="font-size:.78rem">Reset my ratings</button>
+  </div>
+</main>
+
+<!-- ================= QUIZ ================= -->
+<main id="v-quiz" hidden>
+  <header style="display:grid;gap:8px">
+    <h1>Quiz</h1>
+    <p class="muted">Blackboard style: single answer and "select all". Wrong answers are saved as weak spots so you can retry just those.</p>
+  </header>
+  <div class="ctl" id="qSetup">
+    <select id="qTopic" aria-label="Topic"></select>
+    <select id="qCount" aria-label="Number of questions"><option value="10">10 questions</option><option value="20" selected>20 questions</option><option value="999">All questions</option></select>
+    <button class="btn primary" id="qStart">Start</button>
+    <button class="btn" id="qWeak">Retry weak spots</button>
+  </div>
+  <div id="qArea"></div>
+</main>
+
+<!-- ================= MIND MAP ================= -->
+<main id="v-map" hidden>
+  <header style="display:grid;gap:8px">
+    <h1>Mind map</h1>
+    <p class="muted">Tap a topic to open or close it. The small "notes" pill jumps to that week's notes. Scroll sideways when it gets wide.</p>
+  </header>
+  <div class="ctl"><button class="btn" id="mOpen">Expand all</button><button class="btn" id="mClose">Collapse all</button></div>
+  <div class="mmwrap"><svg id="mmsvg" role="img" aria-label="Mind map of the module"></svg></div>
+</main>
+
+<!-- ================= ARCADE ================= -->
+<main id="v-game" hidden>
+  <div class="arena" id="arena"></div>
+</main>
+
+<!-- ================= BIG PICTURE ================= -->
+<main id="v-links" hidden>
+  <header style="display:grid;gap:8px">
+    <h1>How it all connects</h1>
+    <p class="muted">Every piece of the module on one map. Tap a box to see what it connects to and why. Or press <b>Play the journey</b> to follow one form submission from the browser to MySQL and back.</p>
+  </header>
+  <div class="ctl">
+    <button class="btn primary" id="gPlay">Play the journey</button>
+    <button class="btn" id="gPrev" hidden>← Back</button>
+    <button class="btn" id="gNext" hidden>Next →</button>
+    <button class="btn" id="gStop" hidden>Exit journey</button>
+  </div>
+  <div class="gwrap"><svg id="gsvg" viewBox="0 0 1000 690" role="img" aria-label="Architecture map"></svg></div>
+  <div class="qbox" id="gPanel" aria-live="polite"></div>
+</main>
+
+<script>
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+const fmt=s=>esc(s).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
+const store={get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const TOPICS={w1:"W1 MVC & Spring Boot",w2:"W2 Controllers",w3:"W3 Views",w4:"W4 Forms & validation",wp:"Process models",w7:"W7 Databases & JPA",w8:"W8 Repositories",w9:"W9 Migration"};
+
+/* ---------- views ---------- */
+const VIEWS=["notes","cards","quiz","map","links","game"];
+function show(v){if(!VIEWS.includes(v))v="notes";VIEWS.forEach(x=>{$("#v-"+x).hidden=x!==v});$$(".tab").forEach(t=>t.setAttribute("aria-selected",t.dataset.view===v));}
+$$(".tab").forEach(t=>t.onclick=()=>{location.hash=t.dataset.view;});
+window.addEventListener("hashchange",()=>show(location.hash.slice(1)));
+show(location.hash.slice(1));
+function goto(id){location.hash="notes";show("notes");setTimeout(()=>document.getElementById(id).scrollIntoView(),30);}
+$("#toc").innerHTML=Object.entries(TOPICS).map(([k,v])=>`<button class="chip" data-go="${k}">${v}</button>`).join("");
+$$("#toc .chip").forEach(b=>b.onclick=()=>document.getElementById(b.dataset.go).scrollIntoView());
+
+/* ---------- table diagrams ---------- */
+const T=(x,y,name,rows)=>({x,y,name,rows});
+const D={
+ oneToOne:{w:420,tables:[T(10,10,"hotel",[["id","pk"],["name"],["address_id","fk"]]),T(250,10,"address",[["id","pk"],["street"]])],links:[[0,2,1,0]]},
+ manyToOne:{w:420,tables:[T(10,10,"room",[["id","pk"],["number"],["hotel_id","fk"]]),T(250,10,"hotel",[["id","pk"],["name"]])],links:[[0,2,1,0]]},
+ oneToManyJoin:{w:600,tables:[T(10,10,"hotel",[["id","pk"],["name"]]),T(220,10,"join table",[["hotel_id","fk"],["rooms_id","fk"]]),T(430,10,"room",[["id","pk"],["number"]])],links:[[1,0,0,0],[1,1,2,0]]},
+ oneToManyCol:{w:420,tables:[T(10,10,"hotel",[["id","pk"],["name"]]),T(250,10,"room",[["id","pk"],["number"],["hotel_id","fk"]])],links:[[1,2,0,0]]},
+ manyToMany:{w:600,tables:[T(10,10,"hotel",[["id","pk"],["name"]]),T(220,10,"join table",[["hotel_id","fk"],["bookings_id","fk"]]),T(430,10,"booking",[["id","pk"],["date"]])],links:[[1,0,0,0],[1,1,2,0]]},
+ bidi:{w:420,tables:[T(10,10,"room",[["id","pk"],["number"],["belongs_to_id","fk"]]),T(250,10,"hotel",[["id","pk"],["name"]])],links:[[0,2,1,0]]}
+};
+const W=160,H=26,R=24;
+$$("[data-d]").forEach(el=>{const d=D[el.dataset.d];let s="",h=0;
+ d.tables.forEach(t=>{h=Math.max(h,t.y+H+t.rows.length*R+10);
+  s+=`<rect class="head" x="${t.x}" y="${t.y}" width="${W}" height="${H}" rx="4"/><text class="tn" x="${t.x+10}" y="${t.y+17}">${t.name}</text>`;
+  t.rows.forEach(([c,k],i)=>{const y=t.y+H+i*R;s+=`<rect class="box" x="${t.x}" y="${y}" width="${W}" height="${R}"/><text class="col" x="${t.x+10}" y="${y+16}">${c}</text>`;
+   if(k)s+=`<text class="k k${k}" x="${t.x+W-10}" y="${y+16}" text-anchor="end">${k.toUpperCase()}</text>`;});});
+ d.links.forEach(([a,ar,b,br])=>{const A=d.tables[a],B=d.tables[b],y1=A.y+H+ar*R+R/2,y2=B.y+H+br*R+R/2,r=A.x<B.x;
+  const x1=r?A.x+W:A.x,x2=r?B.x-7:B.x+W+7,m=(x1+x2)/2,dir=r?1:-1;
+  s+=`<path class="lnk" d="M${x1} ${y1}C${m} ${y1},${m} ${y2},${x2} ${y2}"/><path class="arw" d="M${x2+7*dir} ${y2}L${x2} ${y2-5}L${x2} ${y2+5}Z"/>`;});
+ el.innerHTML=`<svg viewBox="0 0 ${d.w} ${h}" style="max-width:${d.w}px" role="img" aria-label="${el.dataset.d} tables">${s}</svg>`;});
+
+/* ---------- UML symbols ---------- */
+(()=>{const rows=[["Association","solid line","link between instances","plain"],["Generalisation","hollow triangle at the superclass","inheritance, \"is a kind of\"","tri"],["Aggregation","hollow diamond at the whole","parts exist independently","hdia"],["Composition","filled diamond at the whole","part dies with the whole","fdia"],["Dependency","dashed arrow to the supplier","uses / relies on","dash"]];
+ let s="";rows.forEach(([n,sym,m,k],i)=>{const y=22+i*46,x1=10,x2=150;
+  s+=`<line class="ln ${k==="dash"?"dash":""}" x1="${x1}" y1="${y}" x2="${k==="plain"?x2:x2-14}" y2="${y}"/>`;
+  if(k==="tri")s+=`<path class="hol" d="M${x2} ${y}L${x2-14} ${y-8}L${x2-14} ${y+8}Z"/>`;
+  if(k==="hdia")s+=`<path class="hol" d="M${x2} ${y}L${x2-7} ${y-6}L${x2-14} ${y}L${x2-7} ${y+6}Z"/>`;
+  if(k==="fdia")s+=`<path class="sol" d="M${x2} ${y}L${x2-7} ${y-6}L${x2-14} ${y}L${x2-7} ${y+6}Z"/>`;
+  if(k==="dash")s+=`<path class="ln" d="M${x2-12} ${y-6}L${x2} ${y}L${x2-12} ${y+6}"/>`;
+  s+=`<text class="lbl" x="170" y="${y-2}">${n}</text><text class="sub" x="170" y="${y+13}">${sym} · ${m}</text>`;});
+ $("#uml").innerHTML=`<svg viewBox="0 0 480 240" style="max-width:480px" role="img" aria-label="UML relationship symbols">${s}</svg>`;})();
+
+/* ---------- flashcards ---------- */
+const CARDS=[
+["wp","Waterfall in one line","One straight pass: requirements → design → implementation → testing → maintenance. Each stage finishes before the next; going back is expensive."],
+["wp","Spiral in one line","Repeated loops; each loop = plan → **risk analysis** → build and test → review. Each loop produces a bigger version."],
+["wp","Which model has risk analysis in every iteration?","**Spiral**. It is its defining feature."],
+["wp","Requirements change late. Which model copes, and why?","**Spiral**: the next loop revisits earlier phases. **Waterfall** copes badly: late change means costly rework."],
+["wp","Do Waterfall and Spiral both include testing?","**Yes.** Waterfall has one testing stage near the end; Spiral tests in every loop."],
+["w1","What does each part of MVC do?","**Model** = data (uses the DB). **View** = UI: shows data, takes input. **Controller** = knows every URL, passes messages between Model and View."],
+["w1","4 advantages of MVC","Simultaneous development · easy to modify/maintain · code reusability · easy to debug/test each part."],
+["w1","3 disadvantages of MVC","Overkill for small apps · learning curve · consistency (names must match across M, V, C)."],
+["w1","Spring Boot = ?","Spring framework **+ auto-configuration**, with a built-in Tomcat server."],
+["w1","Which dependency gives MVC + embedded Tomcat?","**Spring Web**."],
+["w1","What does Jasper do?","Converts JSP → Java → HTML."],
+["w1","Where do JSPs live and which properties point there?","`/WEB-INF/jsp/`, set by `spring.mvc.view.prefix` and `spring.mvc.view.suffix=.jsp`."],
+["w1","@Controller goes above the ___; @RequestMapping above the ___","Class; method."],
+["w1","Which HTTP methods does @RequestMapping(\"/\") match?","All of them, including GET and POST. @GetMapping / @PostMapping are specific."],
+["w1","What does a controller method's String return value mean?","The **name of the JSP view** to render (e.g. \"homepage\" → homepage.jsp)."],
+["w2","`/orders/555`: which annotation gets 555?","`@PathVariable` (part of the path, identifies a resource)."],
+["w2","`/products?category=laptop`: which annotation?","`@RequestParam` (after the ?, for searches/filters/optional data)."],
+["w2","Name-matching rule for `@PathVariable int age`","The mapping must contain `{age}`, with the same name as the parameter."],
+["w2","How do you give @RequestParam a default?","`@RequestParam(defaultValue = \"anonymous user\") String name`"],
+["w2","How do you receive `?name=A&name=B`?","`@RequestParam Collection<String> name`"],
+["w2","What must a class have for @ModelAttribute to build it?","A no-arg constructor and **setters** (Spring calls setName/setAge). Getters let the JSP read it."],
+["w2","Printing an object with no toString() gives?","Class name + hash, e.g. `User@2f92e0f4`."],
+["w2","List vs Set vs Map","List: ordered, duplicates OK. Set: no duplicates. Map: key → value."],
+["w3","JSP lifecycle on first request","JSP → servlet `.java` → compiled `.class` → runs on Tomcat → HTML. Later requests **skip** convert + compile."],
+["w3","`${user}` vs `${user.name}`","`${user}` calls **toString()**. `${user.name}` calls **getName()**."],
+["w3","JSTL core taglib directive","`<%@ taglib prefix=\"c\" uri=\"jakarta.tags.core\" %>`"],
+["w3","How do you loop in JSTL?","`<c:forEach items=\"${list}\" var=\"x\"> … </c:forEach>`"],
+["w3","The 5 JSTL tag groups","Core (used in CO2123), Formatting, SQL, XML, Functions."],
+["w3","4 JSTL advantages","Less complex code · consistent data handling · more efficient (fewer errors) · reduces costs."],
+["w3","Static ArrayList cons","No persistence · lots of data = lots of memory · not shared between apps."],
+["w3","CommandLineRunner","Interface with a `run` method that runs **when the app starts**. Used to add starting data."],
+["w3","Where do images/CSS go?","`src/main/webapp/` (outside WEB-INF)."],
+["w4","GET vs POST","GET: in the URL, limited, bookmarkable/cached. POST: hidden, unlimited, not bookmarkable. **Forms use POST.**"],
+["w4","Why Spring form tags over plain HTML forms?","They **bind form fields to a Java object** (modelAttribute)."],
+["w4","`<form:input path=\"name\"/>` maps to?","The `name` field, through getName()/setName()."],
+["w4","Frontend vs backend validation","Frontend: fast but the user can bypass it. Backend: mandatory before storing data."],
+["w4","The Validator interface's two methods","`supports(Class<?> clazz)` and `validate(Object target, Errors errors)`."],
+["w4","How do you register a validator?","An `@InitBinder` method: `binder.addValidators(new UserValidator())`."],
+["w4","Where must BindingResult go?","**Directly after** the `@Valid @ModelAttribute` parameter."],
+["w4","On a validation error, what do you return?","The form view again. Re-add any **other** attributes the JSP needs (not the user object)."],
+["w4","Why cast `(User) target`?","validate() receives an Object, so you cast it to call getName()."],
+["w4","A form field not in User (emailConfirmation)?","Plain `<input name=\"emailConfirmation\">` + `@RequestParam String emailConfirmation`."],
+["w4","Validation dependency","`spring-boot-starter-validation`"],
+["w7","DDL vs DML vs DCL","DDL: CREATE/DROP. DML: INSERT/SELECT/UPDATE. DCL: GRANT/DENY/REVOKE."],
+["w7","UML visibility symbols","+ public · - private · # protected · ~ package. Underlined = static. /age = derived."],
+["w7","Multiplicity `1..*`","One or more."],
+["w7","UML line: Customer `1` —— `0..*` Order. Describe Customer to Order.","Read the number at the **Order** end: one Customer has **zero or more** Orders. (The `1` describes Order to Customer: each Order has exactly one Customer.)"],
+["w7","Hollow vs filled diamond","Hollow = **aggregation** (parts independent). Filled = **composition** (part dies with the whole)."],
+["w7","Hollow triangle / dashed arrow","Triangle = generalisation (inheritance). Dashed arrow = dependency."],
+["w7","Class / attribute / association / object in a DB","Table / column / foreign key / row (tuple)."],
+["w7","JPA vs Hibernate vs Spring Data JPA","JPA = specification. Hibernate = implementation, writes the SQL. Spring Data JPA = repositories."],
+["w7","@Entity, @Id, @GeneratedValue","Class → table. Primary key. The DB generates the id."],
+["w7","Default FK column name","Field name + `_id` (e.g. `address_id`). @JoinColumn(name=…) renames it."],
+["w7","Unidirectional @OneToMany without @JoinColumn creates?","A **join table**."],
+["w7","Where does the FK go for @ManyToOne?","The **many** side's table (Room gets hotel_id)."],
+["w7","What does mappedBy refer to?","The owning side's **Java field name**, never a column."],
+["w7","Which side is the owning side?","The side that holds the **foreign key** (@ManyToOne / @JoinColumn)."],
+["w7","@ManyToMany creates?","A join table with **two** foreign keys."],
+["w7","4 NoSQL types","Document, key-value, column-family, graph."],
+["w7","Horizontal scaling","Running more instances of the app, sharing a database."],
+["w8","CrudRepository's two type arguments","`<Entity, type of its @Id>` e.g. `CrudRepository<Room, String>`."],
+["w8","Why is the repository interface empty?","Spring Data JPA supplies the implementation at runtime."],
+["w8","save() returns?","The saved entity, possibly a different instance, so do `h = repo.save(h)`."],
+["w8","findById() returns?","`Optional<T>`"],
+["w8","findAll() returns?","`Iterable<T>`"],
+["w8","save() on an entity that already exists?","UPDATE of the same row; the id stays."],
+["w8","@Autowired","Spring injects a bean (e.g. the repository) for you: dependency injection."],
+["w8","The findById overload trap","Your `findById(int)` + inherited `findById(Integer)` = overload. `findById(1)` → yours. `findById(Integer.valueOf(1))` → inherited."],
+["w8","The 5 CascadeTypes","PERSIST, MERGE, REMOVE, REFRESH, DETACH. ALL = all five."],
+["w8","orphanRemoval = true does?","Removing a child from the collection **deletes its row**."],
+["w8","Cascade REMOVE vs orphanRemoval","Cascade REMOVE: delete the **parent** → children go. orphanRemoval: **unlink** a child → it's deleted."],
+["w8","LAZY vs EAGER, and the @OneToMany default","LAZY: loaded when accessed (default). EAGER: loaded with the parent."],
+["w8","What causes LazyInitializationException?","Touching a lazy collection (e.g. in toString) **after the persistence context closed**."],
+["w8","Why not cascade ALL on shared bookings?","ALL includes REMOVE, so deleting one hotel would delete a shared booking. Use PERSIST + MERGE."],
+["w8","What are helper methods for?","Keeping both sides of a bidirectional link consistent (add to both lists)."],
+["w8","A change made only on the inverse side?","Not written to the DB. The **owning** side writes the link."],
+["w8","Break down `findByRoomsNameContains`","Hotel.rooms → Room.name → contains. Returns whole hotels; rooms not trimmed."],
+["w8","Derived query return types","0–1 → Optional (empty). 0+ → List (empty). Single T → null if none."],
+["w8","\"No property … found\" means?","The method name doesn't match the exact Java property names."],
+["w9","Migration means?","Changing **where** records are stored without changing what the user can do."],
+["w9","The two dependencies for MySQL","`spring-boot-starter-data-jpa` and `mysql-connector-j`."],
+["w9","`ddl-auto=create-drop`","Creates tables at start, **drops them on shutdown**, so the data is gone after a restart."],
+["w9","Natural vs generated ID","Natural: staff type it (String registrationCode). Generated: @GeneratedValue Long id."],
+["w9","Safe delete (two-tabs problem)","`Optional found = repo.findById(code); if (found.isPresent()) repo.delete(found.get());`"],
+["w9","How does the validator get the repository?","Through its **constructor**: `new BakeryValidator(repo)`."],
+["w9","Why does saving the bakery also save its bread?","**Cascade** (ALL) on the menu."],
+["w9","Does an error message prove the original row survived?","No. Re-read the record."]
+];
+let cs=store.get("co2123-cards",{}),cTopic="all",cFilt="all",cOrder=[],ci=0,flipped=false;
+$("#cTopic").innerHTML=`<option value="all">All weeks</option>`+Object.entries(TOPICS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+const FL=[["all","All"],["new","New"],["0","Don't know"],["1","Not sure"],["2","Know"]];
+function cBuild(){cOrder=CARDS.map((c,i)=>i).filter(i=>(cTopic==="all"||CARDS[i][0]===cTopic)&&(cFilt==="all"||(cFilt==="new"?cs[i]===undefined:String(cs[i])===cFilt)));ci=Math.min(ci,Math.max(0,cOrder.length-1));cDraw();}
+function cDraw(){
+ const pool=CARDS.map((c,i)=>i).filter(i=>cTopic==="all"||CARDS[i][0]===cTopic),cnt=v=>pool.filter(i=>v==="new"?cs[i]===undefined:v==="all"||String(cs[i])===v).length;
+ $("#cFilter").innerHTML=FL.map(([v,l])=>`<button class="chip" data-f="${v}" aria-pressed="${cFilt===v}">${l} (${cnt(v)})</button>`).join("");
+ $$("#cFilter .chip").forEach(b=>b.onclick=()=>{cFilt=b.dataset.f;ci=0;cBuild();});
+ $("#cStats").innerHTML=`<span class="g">Know ${cnt("2")}</span><span class="w">Not sure ${cnt("1")}</span><span class="b">Don't know ${cnt("0")}</span><span>New ${cnt("new")}</span>`;
+ const card=$("#card");
+ if(!cOrder.length){card.innerHTML=`<div class="meta"><span>Nothing here</span></div><div class="q">No cards in this pile. Pick another filter.</div><div></div>`;return;}
+ const [t,q,a]=CARDS[cOrder[ci]],st=cs[cOrder[ci]],lab=st===undefined?"new":["don't know","not sure","know"][st];
+ card.innerHTML=`<div class="meta"><span>${ci+1} / ${cOrder.length} · ${TOPICS[t]}</span><span>${lab}</span></div><div class="q">${fmt(q)}</div>${flipped?`<div class="ans">${fmt(a)}</div>`:`<div class="hint">Tap to see the answer</div>`}`;
+}
+function cMove(d){if(!cOrder.length)return;ci=(ci+d+cOrder.length)%cOrder.length;flipped=false;cDraw();}
+function cRate(v){if(!cOrder.length)return;const idx=cOrder[ci];cs[idx]=v;store.set("co2123-cards",cs);flipped=false;
+ if(cFilt!=="all"&&cFilt!==String(v)){cOrder.splice(ci,1);if(ci>=cOrder.length)ci=0;cDraw();}else cMove(1);}
+$("#card").onclick=()=>{flipped=!flipped;cDraw();};
+$("#cPrev").onclick=()=>cMove(-1);$("#cNext").onclick=()=>cMove(1);
+$("#r1").onclick=()=>cRate(0);$("#r2").onclick=()=>cRate(1);$("#r3").onclick=()=>cRate(2);
+$("#cTopic").onchange=e=>{cTopic=e.target.value;ci=0;cBuild();};
+$("#cShuffle").onclick=()=>{for(let i=cOrder.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[cOrder[i],cOrder[j]]=[cOrder[j],cOrder[i]];}ci=0;flipped=false;cDraw();};
+$("#cReset").onclick=()=>{cs={};store.set("co2123-cards",cs);cBuild();};
+document.addEventListener("keydown",e=>{if($("#v-cards").hidden||e.target.tagName==="SELECT")return;
+ if(e.key===" "){e.preventDefault();flipped=!flipped;cDraw();}else if(e.key==="ArrowRight")cMove(1);else if(e.key==="ArrowLeft")cMove(-1);else if("123".includes(e.key)&&e.key.length===1)cRate(+e.key-1);});
+cBuild();
+
+/* ---------- quiz ---------- */
+// a = index or array of indices (select all)
+const Q=[
+{t:"wp",q:"Select ALL that are true of Waterfall and Spiral.",o:["Waterfall adapts easily to late-changing requirements","Both models include testing stages","Spiral incorporates risk analysis during every iteration","Spiral allows revisiting earlier phases as risks emerge"],a:[1,2,3],w:"Waterfall is one straight pass, so late change is costly. The other three are true."},
+{t:"wp",q:"A project has stable, well-understood requirements and needs heavy documentation. Which model fits best?",o:["Spiral","Waterfall","Neither has a design stage","Both are identical here"],a:1,w:"**Waterfall** suits fixed requirements. Spiral is for large, high-risk projects."},
+{t:"wp",q:"What is the defining feature of the Spiral model?",o:["No testing until the end","Risk analysis in every iteration","Requirements are frozen at the start","It has no iterations"],a:1,w:"Each loop of Spiral includes **risk analysis**."},
+{t:"wp",q:"In Waterfall, when are most problems discovered?",o:["During requirements","Late, in the testing stage","In every iteration","Never"],a:1,w:"Testing is one stage near the end, so problems surface **late** and are costly to fix."},
+{t:"w1",q:"Which is NOT an advantage of MVC?",o:["Simultaneous development","Code reusability","Faster load times for small apps","Easier testing of each part"],a:2,w:"MVC is **overkill** for small apps: extra dependencies make them slower."},
+{t:"w1",q:"Spring Boot is best described as…",o:["A Java database","Spring framework + auto-configuration","A JSP compiler","A front-end JavaScript framework"],a:1,w:"Spring Boot = Spring + auto-configuration, with built-in Tomcat."},
+{t:"w1",q:"`@RequestMapping(\"/\")` on a method handles…",o:["Only GET","Only POST","GET and POST","Only the first request"],a:2,w:"@RequestMapping matches all HTTP methods. Use @GetMapping/@PostMapping to be specific."},
+{t:"w1",q:"A controller method returns `\"homepage\"`. What happens?",o:["Redirects to the URL /homepage","Renders homepage.jsp via the prefix/suffix settings","Prints \"homepage\" in the browser","Throws an error"],a:1,w:"The String is a **view name**: prefix + name + suffix → /WEB-INF/jsp/homepage.jsp."},
+{t:"w1",q:"Select all correct uses of Spring annotations:",o:["@Entity marks a class that maps to a database table","@Controller exposes handler methods for HTTP requests","@ModelAttribute binds form input or adds attributes to the model","@Autowired injects a bean into another bean"],a:[0,1,2,3],w:"All four are correct. @Autowired is how a controller gets its repository."},
+{t:"w1",q:"Where does `application.properties` live?",o:["src/main/java/app/","src/main/resources/","src/main/webapp/WEB-INF/views/","src/main/java/app/model/"],a:1,w:"Settings files aren't Java code, so they go in **resources**. JSPs go under webapp/WEB-INF, Java classes under src/main/java."},
+{t:"w1",q:"Where does the main class `AppApplication.java` go?",o:["src/main/java/app/controller/","src/main/resources/","src/main/java/app/","src/main/webapp/"],a:2,w:"At the **top** of the Java packages. Spring scans that folder and everything below it, which is why controller/ and model/ sit inside it."},
+{t:"w1",q:"`Cinema.java` is a data class with fields and getters. Which folder?",o:["src/main/java/app/model/","src/main/java/app/controller/","src/main/webapp/WEB-INF/views/","src/main/resources/"],a:0,w:"Data classes are the **Model** in MVC. CinemaController.java would go in controller/, schedule.jsp under WEB-INF."},
+{t:"w2",q:"`/students/123/modules`: which annotation reads 123?",o:["@RequestParam","@PathVariable","@ModelAttribute","@RequestBody"],a:1,w:"It's part of the **path** and identifies a resource → @PathVariable."},
+{t:"w2",q:"`/products?category=laptop`: which annotation reads laptop?",o:["@PathVariable","@RequestParam","@InitBinder","@Valid"],a:1,w:"After the `?` is a query parameter → @RequestParam (searches/filters)."},
+{t:"w2",q:"Complete: you want the list available in the JSP as `${cinemas}`.",code:"List<Cinema> list = AppApplication.cinemaList;\nmodel.addAttribute( ___ , ___ );",o:["(list, \"cinemas\")","(\"cinemas\", list)","(\"list\", cinemas)","(cinemas, list)"],a:1,w:"addAttribute(**\"key the JSP uses\"**, **javaVariable**). Key in quotes first, object second."},
+{t:"w2",q:"@ModelAttribute builds a User by calling…",o:["the getters","the setters","toString()","the repository"],a:1,w:"Spring does `new User()` then `setName(...)`, `setAge(...)`. Getters are what the JSP uses to read."},
+{t:"w2",q:"You print a User object that has no toString(). Output?",o:["The user's name","null","Something like User@2f92e0f4","A compile error"],a:2,w:"Default Object.toString() = class name + hash code."},
+{t:"w3",q:"Second request for the same JSP. What happens?",o:["It's converted and compiled again","Conversion and compilation are skipped","The browser compiles it","Tomcat restarts"],a:1,w:"The servlet already exists, so the engine **skips** convert + compile."},
+{t:"w3",q:"`${user.name}` in a JSP calls…",o:["user.toString()","user.getName()","user.setName()","the name field directly"],a:1,w:"EL property access goes through the **getter**. `${user}` alone uses toString()."},
+{t:"w3",q:"Which JSTL group gives you `c:forEach` and `c:if`?",o:["Formatting","Functions","Core","XML"],a:2,w:"Core: loops and conditionals. It's the only group used in CO2123."},
+{t:"w3",q:"Main drawback of storing data in a static ArrayList?",o:["Needs a DB server","No persistence: lost on restart","Too much configuration","Can't hold objects"],a:1,w:"A static list lives in memory, so it's gone when the app restarts."},
+{t:"w4",q:"Which is TRUE about GET?",o:["Data is hidden from the URL","No size limit","Can be bookmarked and cached","Used for submitting forms"],a:2,w:"GET puts data in the URL: bookmarkable, cached, limited. Forms use POST."},
+{t:"w4",q:"What's wrong with this signature?",code:"@PostMapping(\"/add\")\npublic String add(@Valid @ModelAttribute User user,\n                  Model model, BindingResult result)",o:["@Valid must come after @ModelAttribute","BindingResult must come directly after the validated object","Model can't be used with POST","Nothing"],a:1,w:"BindingResult must be the **very next** parameter after `@Valid @ModelAttribute User user`."},
+{t:"w4",q:"Which annotation registers a custom Validator with the controller?",o:["@Valid","@InitBinder","@Autowired","@ModelAttribute"],a:1,w:"`@InitBinder` method → `binder.addValidators(new UserValidator())`. @Valid only marks which object to validate."},
+{t:"w4",q:"A correct supports() for UserValidator:",o:["return true;","return User.class.equals(clazz);","return clazz != null;","return target instanceof User;"],a:1,w:"supports() says which class this validator checks."},
+{t:"w4",q:"Why is backend validation still needed if HTML/JS validates?",o:["It's faster","The user can bypass front-end validation","HTML can't validate","Spring requires it to start"],a:1,w:"Front-end checks can be bypassed. Validate in Java before storing anything."},
+{t:"w7",q:"Select all correct statements about Hibernate:",o:["Provides repository implementations that use JPA","Implements JPA","Translates persistence work into SQL","Defines entity mappings and persistence APIs"],a:[1,2],w:"A = Spring Data JPA. D = the JPA spec. Hibernate **implements** JPA and **writes the SQL**."},
+{t:"w7",q:"`GRANT` belongs to which part of SQL?",o:["DDL","DML","DCL","DQL"],a:2,w:"DCL = admin/permissions: GRANT, DENY, REVOKE."},
+{t:"w7",q:"A hollow diamond on a UML line means…",o:["Composition","Aggregation","Generalisation","Dependency"],a:1,w:"Hollow = aggregation (parts independent). Filled = composition."},
+{t:"w7",q:"In Room: `@ManyToOne private Hotel hotel;` Where's the FK and what's it called?",o:["hotel table, room_id","room table, hotel_id","a join table","both tables"],a:1,w:"FK goes on the **many** side, named field + _id."},
+{t:"w7",q:"Unidirectional `@OneToMany List<Room> rooms` with NO @JoinColumn creates…",o:["an FK in hotel","an FK in room","a join table","nothing"],a:2,w:"The hotel row can't hold many ids, so JPA makes a join table. Add @JoinColumn to put the FK in room."},
+{t:"w7",q:"Room has `private Hotel belongsTo;` (@ManyToOne). Correct inverse side in Hotel:",o:["@OneToMany(mappedBy = \"hotel_id\")","@OneToMany(mappedBy = \"hotel\")","@OneToMany(mappedBy = \"belongsTo\")","@OneToMany(mappedBy = \"belongs_to\")"],a:2,w:"mappedBy = the **Java field name** on the owning side."},
+{t:"w7",q:"Hotel has `@ManyToOne @JoinColumn(name=\"owner_name\") Owner owner`; Owner has `@OneToMany(mappedBy=\"owner\")`. The owning side is…",o:["Owner","Hotel","both","neither"],a:1,w:"The owning side holds the FK. Hotel's table has owner_name, so **Hotel** owns, despite the class name."},
+{t:"w7",q:"In a database, a UML association usually becomes…",o:["a table","a column","a foreign key","a row"],a:2,w:"Class → table, attribute → column, association → foreign key (sometimes a join table), object → row."},
+{t:"w8",q:"Room's id is `@Id private String name;`. The repository is…",o:["CrudRepository<Room, Integer>","CrudRepository<String, Room>","CrudRepository<Room, String>","CrudRepository<Room>"],a:2,w:"<Entity, type of its @Id>."},
+{t:"w8",q:"`repo.findById(5)` returns…",o:["Hotel","Optional<Hotel>","List<Hotel>","Iterable<Hotel>"],a:1,w:"findById → Optional (might be empty). findAll → Iterable."},
+{t:"w8",q:"`repo.findAll()` returns…",o:["List<Hotel>","Optional<Hotel>","Iterable<Hotel>","Hotel[]"],a:2,w:"CrudRepository.findAll() returns **Iterable**."},
+{t:"w8",q:"You load a saved hotel, call setName(\"New\"), then save(h). In the DB…",o:["a new row is inserted","the same row is updated","nothing changes","the hotel is deleted"],a:1,w:"Same entity, same id → UPDATE."},
+{t:"w8",q:"Your repo declares `Hotel findById(int id)`. Which runs for `repo.findById(1)`?",o:["The inherited Optional findById(Integer)","Your Hotel findById(int)","Compile error","Both"],a:1,w:"Different parameter types = **overload**. Literal `1` is an int, so yours runs. `Integer.valueOf(1)` → inherited."},
+{t:"w8",q:"No orphanRemoval. You remove Room 1 from hotel.getRooms() and save. Result?",o:["Room 1 row deleted","Link removed, Room 1 row stays","Hotel deleted","Error"],a:1,w:"Without orphanRemoval only the **link** goes. With it, the row is deleted too."},
+{t:"w8",q:"Hotel 1 (Room 1, Room 2), cascade ALL + orphanRemoval. Delete Hotel 1. What's left?",o:["Rooms 1 and 2","Room 2 only","Nothing","Hotel 1 only"],a:2,w:"ALL includes REMOVE, so deleting the parent deletes the children."},
+{t:"w8",q:"A booking is shared by two hotels. Which cascade on Hotel.bookings?",o:["CascadeType.ALL","{PERSIST, MERGE}","REMOVE","none possible"],a:1,w:"ALL includes REMOVE: deleting one hotel would delete the shared booking."},
+{t:"w8",q:"LazyInitializationException is thrown when…",o:["the DB is offline","a lazy collection is touched after the persistence context closed","EAGER loads too much","save() is called twice"],a:1,w:"Classic case: toString() touches `rooms` after the session closed. Fix: EAGER, print id/name only, or fetch in the query."},
+{t:"w8",q:"Default fetch type for @OneToMany?",o:["EAGER","LAZY","NONE","JOIN"],a:1,w:"Collections are LAZY by default."},
+{t:"w8",q:"`hotelRepo.findByRoomsNameContains(\"Suite\")` returns…",o:["Only the rooms called Suite","Whole hotels with a room containing \"Suite\"; rooms lists not trimmed","Hotels named Suite","A count"],a:1,w:"Property path Hotel.rooms → Room.name. You get **hotels**, untouched."},
+{t:"w8",q:"A derived query can match 0 or 1 result. Best return type?",o:["Hotel","List<Hotel>","Optional<Hotel>","Iterable<Hotel>"],a:2,w:"0–1 → Optional. 0+ → List. Bare Hotel returns null when none."},
+{t:"w8",q:"You only add the hotel to booking.getHotels() (inverse side) and save. Link in DB?",o:["Saved","Not saved: the owning side writes the link","Saved twice","Throws"],a:1,w:"Only the **owning** side's changes are written. Use helper methods to update both sides."},
+{t:"w9",q:"With `ddl-auto=create-drop`, after a restart your records are…",o:["kept","gone","duplicated","read-only"],a:1,w:"create-drop drops the tables on shutdown."},
+{t:"w9",q:"The two Gradle dependencies added for MySQL:",o:["spring-web + jasper","spring-boot-starter-data-jpa + mysql-connector-j","jstl + devtools","validation + thymeleaf"],a:1,w:"data-jpa = repositories. mysql-connector-j = the driver."},
+{t:"w9",q:"Safest remove when two tabs might delete the same bakery:",o:["repo.deleteById(code) and hope","Optional found = repo.findById(code); if (found.isPresent()) repo.delete(found.get());","bakeries.remove(code)","repo.findAll().clear()"],a:1,w:"Check first. The stale tab finds nothing and skips."},
+{t:"w9",q:"The validator must check \"code already in use\". How does it get the repository?",o:["@Entity","Passed in through its constructor","It creates new BakeryRepository()","It reads the static list"],a:1,w:"`new BakeryValidator(repo)` in @InitBinder; the constructor stores it."},
+{t:"w9",q:"You add a bread to bakery.getMenu() and call repo.save(bakery). The bread is saved because…",o:["of @Autowired","of cascade on the menu","of @GeneratedValue","it isn't saved"],a:1,w:"cascade = ALL on the @OneToMany menu propagates the save to the bread."},
+{t:"w9",q:"Migration (list → DB) means…",o:["changing what users can do","changing where records are stored, same behaviour","rewriting the JSPs","switching to NoSQL"],a:1,w:"Same pages, forms and rules. Only the storage changes."}
+];
+const qWeakStore=()=>store.get("co2123-weak",[]);
+$("#qTopic").innerHTML=`<option value="all">All weeks</option>`+Object.entries(TOPICS).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
+let qs=[],qi=0,score=0,sel=new Set(),checked=false,wrong=[];
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]];}return a;};
+function qBegin(list){qs=list;qi=0;score=0;wrong=[];sel=new Set();checked=false;qDraw();}
+$("#qStart").onclick=()=>{const t=$("#qTopic").value;qBegin(shuffle(Q.map((q,i)=>i).filter(i=>t==="all"||Q[i].t===t)).slice(0,+$("#qCount").value));};
+$("#qWeak").onclick=()=>{const w=qWeakStore();if(!w.length){$("#qArea").innerHTML=`<div class="qbox"><p>No weak spots saved yet. Take a quiz first.</p></div>`;return;}qBegin(shuffle([...w]));};
+function qDraw(){
+ const area=$("#qArea");
+ if(qi>=qs.length){const pct=Math.round(score/qs.length*100);
+  area.innerHTML=`<div class="qbox"><span class="eyebrow">Finished</span><div class="score">${score} / ${qs.length} · ${pct}%</div>
+  ${wrong.length?`<h3>Review these</h3><ul>${wrong.map(i=>`<li>${fmt(Q[i].q)}<br><span class="muted">${fmt(Q[i].w)}</span></li>`).join("")}</ul>`:`<p>Clean sweep.</p>`}
+  <div class="ctl"><button class="btn primary" id="qAgain">New quiz</button>${wrong.length?`<button class="btn" id="qRetry">Retry the ${wrong.length} I got wrong</button>`:""}</div></div>`;
+  $("#qAgain").onclick=()=>$("#qStart").click();if(wrong.length)$("#qRetry").onclick=()=>qBegin(shuffle([...wrong]));return;}
+ const q=Q[qs[qi]],multi=Array.isArray(q.a),ans=multi?q.a:[q.a];
+ area.innerHTML=`<div class="qbox">
+  <div class="progress"><i style="width:${qi/qs.length*100}%"></i></div>
+  <div class="statline"><span>Question ${qi+1} of ${qs.length}</span><span>${TOPICS[q.t]}</span><span class="g">Score ${score}</span></div>
+  <h3 style="font-size:1.08rem">${fmt(q.q)}</h3>${multi?`<p class="muted" style="font-size:.85rem">Select all that apply.</p>`:""}
+  ${q.code?`<pre><code>${esc(q.code)}</code></pre>`:""}
+  <div class="opts">${q.o.map((o,i)=>{let cls="";if(checked){if(ans.includes(i))cls="right";else if(sel.has(i))cls="wrong";}
+   return `<button class="opt ${cls}" data-i="${i}" aria-pressed="${sel.has(i)}" ${checked?"disabled":""}><span class="l">${"ABCD"[i]}</span><span>${fmt(o)}</span></button>`}).join("")}</div>
+  ${checked?`<p class="verdict ${isRight(q)?"ok":"no"}">${isRight(q)?"Correct":"Not quite"}</p><p class="why">${fmt(q.w)}</p>`:""}
+  <div class="ctl">${checked?`<button class="btn primary" id="qNext">${qi+1<qs.length?"Next":"See results"}</button>`:`<button class="btn primary" id="qCheck" ${sel.size?"":"disabled"}>Check</button>`}</div></div>`;
+ $$(".opt").forEach(b=>b.onclick=()=>{if(checked)return;const i=+b.dataset.i;if(multi){sel.has(i)?sel.delete(i):sel.add(i);}else{sel=new Set([i]);}qDraw();});
+ if(checked)$("#qNext").onclick=()=>{qi++;sel=new Set();checked=false;qDraw();};
+ else $("#qCheck").onclick=()=>{checked=true;const ok=isRight(q),id=qs[qi];let w=qWeakStore();
+  if(ok){score++;w=w.filter(x=>x!==id);}else{wrong.push(id);if(!w.includes(id))w.push(id);}store.set("co2123-weak",w);qDraw();};
+}
+function isRight(q){const ans=Array.isArray(q.a)?q.a:[q.a];return ans.length===sel.size&&ans.every(i=>sel.has(i));}
+$("#qArea").innerHTML=`<div class="qbox"><p>${Q.length} questions across all weeks. Pick a week or "All weeks", then Start.</p><p class="muted" style="font-size:.88rem">Weak spots saved: ${qWeakStore().length}</p></div>`;
+
+/* ---------- mind map ---------- */
+const MM=["Spring Boot MVC + JPA",[
+ ["MVC & Spring Boot","w1",[["Model / View / Controller roles"],["Pros: parallel dev, maintainable, reusable, testable"],["Cons: overkill small apps, learning curve, consistency"],["Spring Boot = Spring + auto-config, Tomcat"],["Deps: Spring Web, Jasper, JSTL, DevTools"],["view prefix /WEB-INF/jsp/, suffix .jsp"]]],
+ ["Controllers","w2",[["@Controller on class, @RequestMapping on method"],["@PathVariable: /greet/{name}"],["@RequestParam: ?name=Bob, defaultValue, Collection"],["@ModelAttribute: form → one object via setters"],["model.addAttribute(\"key\", value)"]]],
+ ["Views","w3",[["JSP lifecycle: jsp → .java → .class → HTML"],["EL: ${user} toString, ${user.name} getName"],["JSTL core: c:forEach, c:if"],["Static list vs MySQL"],["CommandLineRunner: runs at start-up"]]],
+ ["Forms & validation","w4",[["GET vs POST"],["form:form modelAttribute, form:input path, form:errors"],["Validator: supports + validate"],["@InitBinder registers it"],["@Valid + BindingResult directly after"]]],
+ ["Databases & JPA","w7",[["DDL / DML / DCL"],["UML: visibility, multiplicity, diamonds, triangle"],["Stack: Spring Data JPA → JPA → Hibernate → JDBC"],["@Entity, @Id, @GeneratedValue"],["@OneToOne / @ManyToOne / @OneToMany / @ManyToMany"],["Owning side has the FK; mappedBy = Java field"]]],
+ ["Repositories","w8",[["CrudRepository<Entity, IdType>"],["save → entity, findById → Optional, findAll → Iterable"],["Cascade types, ALL = 5"],["orphanRemoval vs cascade REMOVE"],["LAZY vs EAGER, LazyInitializationException"],["Shared bookings: PERSIST + MERGE, helper methods"],["Derived queries & return types"]]],
+ ["Migration","w9",[["list → MySQL, same behaviour"],["data-jpa + mysql-connector-j, create-drop"],["Natural vs generated @Id"],["Two-tabs safe delete with Optional"],["Validator gets repo via constructor"],["Save parent → cascade saves child"]]]
+]];
+const MT={n:MM[0],open:true,root:true,kids:MM[1].map(([n,go,kids],c)=>({n,go,c,open:false,kids:kids.map(([k])=>({n:k,c}))}))};
+const mctx=document.createElement("canvas").getContext("2d");
+function mW(nd){mctx.font=nd.root?"600 14px Inter, system-ui, sans-serif":"600 13px Inter, system-ui, sans-serif";return Math.ceil(mctx.measureText(nd.n).width)+24+(nd.kids?22:0)+(nd.go?50:0);}
+function mmRender(){
+ const ROW=40,GAP=56,vis=[];let y=20;
+ (function lay(nd,d){nd.d=d;nd.w=mW(nd);vis.push(nd);
+  if(nd.open&&nd.kids){nd.kids.forEach(k=>lay(k,d+1));nd.y=(nd.kids[0].y+nd.kids[nd.kids.length-1].y)/2;}else{nd.y=y;y+=ROW;}})(MT,0);
+ const colW=[];vis.forEach(n=>colW[n.d]=Math.max(colW[n.d]||0,n.w));
+ const colX=[10];for(let i=1;i<colW.length;i++)colX[i]=colX[i-1]+colW[i-1]+GAP;
+ vis.forEach(n=>n.x=colX[n.d]);
+ const W=colX[colX.length-1]+colW[colW.length-1]+20,H=y;
+ const col=n=>n.root?"var(--m0)":`var(--m${n.c%7})`;
+ let s="";
+ vis.forEach(n=>{if(n.open&&n.kids)n.kids.forEach(k=>{const x1=n.x+n.w,x2=k.x,m=(x1+x2)/2;s+=`<path class="mlink" style="stroke:${col(k)}" d="M${x1} ${n.y}C${m} ${n.y},${m} ${k.y},${x2} ${k.y}"/>`;});});
+ vis.forEach((n,i)=>{const c=col(n),h=n.root?36:30,top=n.y-h/2;
+  const fill=n.root?c:`color-mix(in srgb, ${c} ${n.d===1?22:10}%, var(--surface))`;
+  s+=`<g class="mn${n.root?" root":""}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(n.n)}"><rect class="body" x="${n.x}" y="${top}" width="${n.w}" height="${h}" rx="${h/2}" style="fill:${fill};stroke:${c}"/>`+
+   `<text x="${n.x+12}" y="${n.y+4.5}">${esc(n.n)}</text>`;
+  if(n.go)s+=`<g class="mpill" data-go="${n.go}"><rect x="${n.x+n.w-(n.kids?22:0)-52}" y="${n.y-9}" width="44" height="18" rx="9" style="fill:var(--surface);stroke:${c}"/><text x="${n.x+n.w-(n.kids?22:0)-30}" y="${n.y+3.5}" text-anchor="middle" style="fill:${c}">notes</text></g>`;
+  if(n.kids)s+=`<text class="tog" x="${n.x+n.w-14}" y="${n.y+4.5}" text-anchor="middle" style="fill:${n.root?"var(--surface)":c}">${n.open?"−":"+"}</text>`;
+  s+=`</g>`;});
+ const svg=$("#mmsvg");svg.setAttribute("viewBox",`0 0 ${W} ${H}`);svg.setAttribute("width",W);svg.setAttribute("height",H);svg.innerHTML=s;
+ svg.querySelectorAll(".mn").forEach(g=>{const n=vis[+g.dataset.i];const act=e=>{if(e.target.closest(".mpill")){goto(e.target.closest(".mpill").dataset.go);return;}if(n.kids){n.open=!n.open;mmRender();}};
+  g.onclick=act;g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();act(e);}};});
+}
+const mAll=(nd,v)=>{if(nd.kids){nd.open=v||nd.root;nd.kids.forEach(k=>mAll(k,v));}};
+$("#mOpen").onclick=()=>{mAll(MT,true);mmRender();};
+$("#mClose").onclick=()=>{mAll(MT,false);mmRender();};
+mmRender();
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(mmRender);
+
+/* ---------- big picture ---------- */
+const GN={
+ browser:[100,95,150,"Browser","w4","Sends HTTP requests (GET to view a page, POST to submit a form) and shows the HTML that comes back."],
+ form:[100,250,150,"HTML form","w4","What the user types into. Submits with POST to the form's action URL. Each field name must match a setter on the object."],
+ url:[100,345,150,"URL /path?x=1","w2","Path segments are read with @PathVariable. Anything after ? is read with @RequestParam."],
+ controller:[340,70,220,"@Controller","w1","The class that knows every URL. Its methods return a view name. It gets the repository with @Autowired."],
+ mapping:[340,140,220,"@GetMapping / @PostMapping","w4","Maps a URL + HTTP method to a controller method. @RequestMapping matches every method."],
+ pathreq:[340,215,220,"@PathVariable / @RequestParam","w2","Pull single values out of the URL: path segments vs ?query parameters."],
+ modelattr:[340,290,220,"@ModelAttribute","w2","Builds ONE object from the form fields (new + setters) and puts it in the Model."],
+ validator:[340,370,220,"Validator + @InitBinder","w4","supports() + validate(). Registered with @InitBinder. In Week 9 it gets the repository through its constructor to check for duplicates."],
+ binding:[340,445,220,"@Valid + BindingResult","w4","@Valid runs the validator. Errors land in BindingResult, which must be the next parameter. hasErrors() → return the form view."],
+ model:[340,525,220,"Model","w1","The bag that carries data from controller to view: model.addAttribute(\"key\", value)."],
+ jsp:[590,95,170,"JSP view","w3","Turned into a servlet, compiled, run → HTML. Lives in /WEB-INF/jsp/ (set by the view prefix/suffix)."],
+ el:[590,180,170,"EL ${user.name}","w3","${x} prints a value. ${user.name} calls getName(). ${user} calls toString()."],
+ jstl:[590,260,170,"JSTL c:forEach","w3","Core tags: c:forEach loops over a list (e.g. the findAll() results), c:if for conditions."],
+ formtags:[590,345,170,"Spring form tags","w4","form:form modelAttribute, form:input path, form:errors. Binds the HTML form to the model object."],
+ props:[590,560,170,"application.properties","w9","View prefix/suffix (where JSPs are), datasource URL/user/password, ddl-auto=create-drop."],
+ list:[590,645,190,"static List (before W9)","w9","Before migration: a public static List in the Application class. Lost on restart. Migration swaps it for the repository."],
+ repo:[860,70,220,"Repository (CrudRepository)","w8","interface extends CrudRepository<Entity, IdType>: save, findById (Optional), findAll (Iterable), deleteById, derived queries."],
+ sdj:[860,140,190,"Spring Data JPA","w7","Supplies the repository's implementation at runtime. You never write it."],
+ jpa:[860,210,190,"JPA (the spec)","w7","The rulebook: annotations (@Entity, @Id, relationships) and rules. No working code of its own."],
+ hib:[860,280,190,"Hibernate","w7","Implements JPA: turns entity operations into SQL. Lazy loading (and LazyInitializationException) happens here."],
+ jdbc:[860,350,190,"JDBC driver","w9","mysql-connector-j: the low-level driver that sends SQL to MySQL."],
+ mysql:[860,420,190,"MySQL","w7","Stores rows persistently. Tables come from entities; FKs and join tables come from relationships."],
+ entity:[860,530,190,"@Entity class","w7","@Entity → table, @Id (+ @GeneratedValue) → primary key, fields → columns. The same class is used by forms, JSPs and the repository."],
+ rel:[860,620,250,"Relationships · cascade · fetch","w8","@OneToOne/@ManyToOne/@OneToMany/@ManyToMany. Owning side has the FK, mappedBy = Java field. cascade, orphanRemoval, LAZY/EAGER."]
+};
+const GE=[["browser","mapping","GET / POST request"],["url","pathreq","values from the URL"],["form","modelattr","POST form fields"],["mapping","controller","methods inside"],["pathreq","controller","method parameters"],
+["controller","model","addAttribute()"],["model","jsp","attributes → ${...}"],["jsp","el","prints with"],["jsp","jstl","loops with"],["jsp","formtags","contains"],["formtags","form","renders as"],
+["formtags","modelattr","modelAttribute=\"hotel\""],["modelattr","binding","@Valid triggers"],["validator","binding","errors go into"],["binding","jsp","hasErrors() → show form again"],
+["validator","repo","checks duplicates (W9)",1],["controller","repo","@Autowired · save / findAll"],["repo","sdj","implemented by"],["sdj","jpa","follows"],["jpa","hib","implemented by"],["hib","jdbc","SQL"],["jdbc","mysql","sends SQL"],
+["repo","entity","CrudRepository<Entity, Id>"],["entity","rel","fields annotated with"],["rel","mysql","FKs / join tables",1],["el","entity","calls getters",1],["modelattr","entity","new + setters"],
+["props","jsp","view prefix / suffix",1],["props","mysql","datasource · ddl-auto",1],["list","repo","migration replaces",1],["jsp","browser","HTML response"]];
+const STORY=[
+ ["GET /hotels/add",["browser>mapping","mapping>controller"],"The browser asks for the form page. A @GetMapping method in the @Controller matches the URL."],
+ ["Empty object into the Model",["controller>model","model>jsp"],"The controller puts a blank object in the bag, model.addAttribute(\"hotel\", new Hotel()), and returns the view name."],
+ ["JSP renders the form",["jsp>formtags","formtags>form","props>jsp","jsp>browser"],"The view prefix/suffix finds the JSP. Spring form tags become a normal HTML form, sent back as HTML."],
+ ["User submits (POST)",["form>modelattr","modelattr>entity"],"The form posts its fields. @ModelAttribute does new Hotel() and calls a setter for each field."],
+ ["Validation",["modelattr>binding","validator>binding","validator>repo"],"@Valid runs the Validator registered by @InitBinder. It can ask the repository whether the code is already used."],
+ ["Errors? Show the form again",["binding>jsp","jsp>formtags"],"result.hasErrors() → return the same view. The object is still in the Model, so the typed data and form:errors messages appear."],
+ ["Valid → save",["controller>repo","repo>entity"],"repo.save(hotel), using the repository injected with @Autowired."],
+ ["Down the stack to MySQL",["repo>sdj","sdj>jpa","jpa>hib","hib>jdbc","jdbc>mysql","entity>rel","rel>mysql"],"Spring Data JPA's implementation → JPA rules → Hibernate writes the INSERT (cascade saves the children too) → JDBC → a row in MySQL."],
+ ["Show the list",["controller>repo","controller>model","model>jsp","jsp>jstl","jsp>el","el>entity","jsp>browser"],"Redirect to the list page: repo.findAll() goes into the Model, c:forEach loops over it, ${hotel.name} calls getName(), and HTML goes back."]
+];
+const NH=34;
+function edgeGeom([a,b]){const A=GN[a],B=GN[b];const cx1=A[0],cy1=A[1],cx2=B[0],cy2=B[1],dx=cx2-cx1,dy=cy2-cy1;
+ const clip=(w,sx,sy)=>{const t=Math.min(Math.abs(dx)>0?(w/2)/Math.abs(dx):1e9,Math.abs(dy)>0?(NH/2)/Math.abs(dy):1e9);return[sx*t,sy*t];};
+ const [ox1,oy1]=clip(A[2],dx,dy),[ox2,oy2]=clip(B[2],dx,dy);return[cx1+ox1,cy1+oy1,cx2-ox2,cy2-oy2];}
+(function gDraw(){let s=`<rect class="gband" x="20" y="8" width="160" height="670" rx="10"/><rect class="gband" x="225" y="8" width="230" height="670" rx="10"/><rect class="gband" x="495" y="8" width="200" height="670" rx="10"/><rect class="gband" x="730" y="8" width="262" height="670" rx="10"/>`+
+ [["BROWSER",100],["CONTROLLER LAYER",340],["VIEW + CONFIG",590],["DATA LAYER",860]].map(([t,x])=>`<text class="gcol" x="${x}" y="32" text-anchor="middle">${t}</text>`).join("");
+ GE.forEach((e,i)=>{const [x1,y1,x2,y2]=edgeGeom(e),ang=Math.atan2(y2-y1,x2-x1),hx=x2-8*Math.cos(ang),hy=y2-8*Math.sin(ang),px=-Math.sin(ang)*4.5,py=Math.cos(ang)*4.5;
+  s+=`<g class="ge${e[3]?" dash":""}" data-k="${e[0]}>${e[1]}"><path class="l" d="M${x1} ${y1}L${hx} ${hy}"/><path class="h" d="M${x2} ${y2}L${hx+px} ${hy+py}L${hx-px} ${hy-py}Z"/><text x="${(x1+x2)/2}" y="${(y1+y2)/2-4}" text-anchor="middle">${esc(e[2])}</text></g>`;});
+ Object.entries(GN).forEach(([id,[x,y,w,l]])=>{s+=`<g class="gn" data-id="${id}" tabindex="0" role="button" aria-label="${esc(l)}"><rect x="${x-w/2}" y="${y-NH/2}" width="${w}" height="${NH}" rx="8"/><text x="${x}" y="${y+4.5}" text-anchor="middle">${esc(l)}</text></g>`;});
+ $("#gsvg").innerHTML=s;
+ $$("#gsvg .gn").forEach(g=>{g.onclick=()=>gSelect(g.dataset.id);g.onkeydown=e=>{if(e.key==="Enter"||e.key===" "){e.preventDefault();gSelect(g.dataset.id);}};});
+})();
+function gHighlight(edgeKeys,nodeIds){const on=new Set(edgeKeys),nodes=new Set(nodeIds);edgeKeys.forEach(k=>k.split(">").forEach(n=>nodes.add(n)));
+ $$("#gsvg .ge").forEach(g=>{g.classList.toggle("on",on.has(g.dataset.k));g.classList.toggle("dim",on.size>0&&!on.has(g.dataset.k));});
+ $$("#gsvg .gn").forEach(g=>{g.classList.toggle("on",nodeIds.includes(g.dataset.id));g.classList.toggle("dim",nodes.size>0&&!nodes.has(g.dataset.id));});}
+let gStep=-1;
+function gSelect(id){gStep=-1;gModeBtns();const n=GN[id],ks=GE.filter(e=>e[0]===id||e[1]===id);
+ gHighlight(ks.map(e=>e[0]+">"+e[1]),[id]);
+ $("#gPanel").innerHTML=`<span class="eyebrow">${TOPICS[n[4]]}</span><h2>${esc(n[3])}</h2><p>${esc(n[5])}</p>
+ <h3>Connects to</h3><ul>${ks.map(e=>{const out=e[0]===id,o=out?e[1]:e[0];return `<li>${out?"→":"←"} <b>${esc(GN[o][3])}</b>: ${esc(e[2])}</li>`;}).join("")}</ul>
+ <div class="ctl"><button class="btn" id="gNotes">Open the ${TOPICS[n[4]]} notes</button></div>`;
+ $("#gNotes").onclick=()=>goto(n[4]);}
+function gModeBtns(){const on=gStep>=0;$("#gPlay").hidden=on;["#gPrev","#gNext","#gStop"].forEach(s=>$(s).hidden=!on);if(on){$("#gPrev").disabled=gStep===0;$("#gNext").textContent=gStep===STORY.length-1?"Finish":"Next →";}}
+function gShow(i){gStep=i;gModeBtns();const [t,ks,d]=STORY[i];gHighlight(ks,[]);
+ $("#gPanel").innerHTML=`<span class="stepno">STEP ${i+1} OF ${STORY.length}</span><h2>${esc(t)}</h2><p>${esc(d)}</p>`;}
+function gIdle(){gStep=-1;gModeBtns();gHighlight([],[]);$("#gPanel").innerHTML=`<p>Tap any box on the map, or press <b>Play the journey</b>.</p><p class="muted" style="font-size:.88rem">Solid arrows = data or calls flowing. Dashed = configuration or "used by" links.</p>`;}
+/* ---------- arcade: Annotation Rush ---------- */
+const P={
+ ann:["@Controller","@GetMapping","@PostMapping","@RequestMapping","@PathVariable","@RequestParam","@ModelAttribute","@Valid","@InitBinder","@Entity","@Id","@GeneratedValue","@OneToOne","@ManyToOne","@OneToMany","@ManyToMany","@JoinColumn","@Autowired","mappedBy"],
+ ret:["Optional<Hotel>","Iterable<Hotel>","List<Hotel>","Hotel","void","String"],
+ con:["orphanRemoval","cascade REMOVE","LAZY","EAGER","PERSIST + MERGE","create-drop","BindingResult","Hibernate","Spring Data JPA","JPA","JDBC","DDL","DML","DCL","Jasper","JSTL","toString()","getName()","setName()"]
+};
+// [prompt, answer, pool, distractors to avoid]
+const RUSH=[
+["Grab 555 from /orders/555","@PathVariable","ann"],["Read laptop from ?category=laptop","@RequestParam","ann"],
+["Turn a whole form into one User object","@ModelAttribute","ann"],["Mark a class that handles web requests","@Controller","ann"],
+["Run this method only when a form is submitted","@PostMapping","ann",["@RequestMapping"]],["Run this method when someone visits the page","@GetMapping","ann",["@RequestMapping"]],
+["Match a URL for every HTTP method","@RequestMapping","ann"],["Plug your Validator into the controller","@InitBinder","ann"],
+["Trigger validation on the form object","@Valid","ann"],["Store this class as a database table","@Entity","ann"],
+["Mark the primary key","@Id","ann"],["Let the database pick the id","@GeneratedValue","ann"],
+["In Room: many rooms belong to one hotel","@ManyToOne","ann"],["In Hotel: one hotel has a list of rooms","@OneToMany","ann"],
+["Students take many modules; modules have many students","@ManyToMany","ann"],["Each hotel has exactly one address","@OneToOne","ann"],
+["Choose the name of the FK column","@JoinColumn","ann"],["Spring hands you the repository","@Autowired","ann"],
+["Inverse side: \"the link lives in that field over there\"","mappedBy","ann"],["Always creates a join table with two FKs","@ManyToMany","ann",["@OneToMany"]],
+["repo.findById(5) returns…","Optional<Hotel>","ret"],["repo.findAll() returns…","Iterable<Hotel>","ret"],
+["repo.save(h) returns…","Hotel","ret"],["repo.deleteById(5) returns…","void","ret"],
+["A controller method returns a view name as…","String","ret"],["Derived query, 0 or more results","List<Hotel>","ret",["Iterable<Hotel>"]],
+["Derived query, 0 or 1 result","Optional<Hotel>","ret"],
+["Remove a room from the list → its row is deleted","orphanRemoval","con"],["Delete the hotel → its rooms are deleted too","cascade REMOVE","con",["orphanRemoval"]],
+["Load rooms only when you touch them","LAZY","con"],["Load rooms together with the hotel","EAGER","con"],
+["Bookings shared by many hotels: which cascade?","PERSIST + MERGE","con",["cascade REMOVE"]],["Tables wiped when the app shuts down","create-drop","con"],
+["Catches the validation errors","BindingResult","con"],["Actually writes the SQL","Hibernate","con"],
+["Supplies the repository code at runtime","Spring Data JPA","con"],["The specification, the rulebook","JPA","con"],
+["The driver that talks to MySQL","JDBC","con"],["CREATE TABLE belongs to…","DDL","con"],["INSERT and SELECT belong to…","DML","con"],
+["GRANT and REVOKE belong to…","DCL","con"],["Converts JSP → Java → HTML","Jasper","con"],
+["${user} calls…","toString()","con"],["${user.name} calls…","getName()","con"],
+["@ModelAttribute fills the object using…","setName()","con"],["Adds loops and ifs to JSP","JSTL","con"]
+];
+let G=null,gT=0,gRAF=0;
+const best=()=>store.get("co2123-rush-best",0);
+function rushHome(){cancelAnimationFrame(gRAF);G=null;
+ $("#arena").innerHTML=`<span class="eyebrow">Arcade</span><div class="title">Annotation Rush</div>
+ <p>A situation flashes up. Hit the right annotation, return type or concept before the bar runs out. <b>3 lives.</b> Every 3 in a row raises your multiplier. It speeds up as you go.</p>
+ <p class="muted">Keys 1–4 or tap. Best score: <b>${best()}</b></p>
+ <div class="ctl"><button class="btn primary" id="rStart">Start</button></div>`;
+ $("#rStart").onclick=rushStart;}
+function rushStart(){G={score:0,lives:3,streak:0,n:0,miss:[],deck:shuffle(RUSH.map((r,i)=>i)),lock:false};rushNext();}
+function rushNext(){
+ if(!G)return;if(!G.deck.length)G.deck=shuffle(RUSH.map((r,i)=>i));
+ const [p,a,pool,avoid=[]]=RUSH[G.deck.pop()];
+ const opts=shuffle([a,...shuffle(P[pool].filter(x=>x!==a&&!avoid.includes(x))).slice(0,3)]);
+ G.cur={p,a,opts};G.lock=false;G.limit=Math.max(4,9-Math.floor(G.n/5))*1000;G.t0=performance.now();
+ const mult=1+Math.floor(G.streak/3);
+ $("#arena").innerHTML=`<div class="hud"><span class="lives" aria-label="${G.lives} lives">${"♥".repeat(G.lives)}${"♡".repeat(3-G.lives)}</span><span class="streak">×${mult}</span><span>${G.score} pts</span></div>
+ <div class="tbar"><i id="tb"></i></div><div class="prompt">${esc(p)}</div>
+ <div class="picks">${opts.map((o,i)=>`<button class="pick" data-o="${esc(o)}"><kbd>${i+1}</kbd>${esc(o)}</button>`).join("")}</div><div class="pop" id="pop"></div>`;
+ $$(".pick").forEach(b=>b.onclick=()=>rushAnswer(b.dataset.o));
+ const tick=now=>{if(!G||G.lock)return;const left=1-(now-G.t0)/G.limit,tb=$("#tb");if(!tb)return;
+  tb.style.width=Math.max(0,left*100)+"%";tb.classList.toggle("low",left<.3);
+  if(left<=0)rushAnswer(null);else gRAF=requestAnimationFrame(tick);};
+ gRAF=requestAnimationFrame(tick);}
+function rushAnswer(o){
+ if(!G||G.lock)return;G.lock=true;cancelAnimationFrame(gRAF);
+ const {a,p}=G.cur,ok=o===a;G.n++;
+ $$(".pick").forEach(b=>{if(b.dataset.o===a)b.classList.add("right");else if(b.dataset.o===o)b.classList.add("wrong");b.disabled=true;});
+ const pop=$("#pop");
+ if(ok){const mult=1+Math.floor(G.streak/3),speed=Math.max(0,1-(performance.now()-G.t0)/G.limit);G.score+=Math.round((10+10*speed)*mult);G.streak++;
+  pop.className="pop ok";pop.textContent=`+${Math.round((10+10*speed)*mult)}${G.streak%3===0?"  · multiplier up":""}`;}
+ else{G.lives--;G.streak=0;G.miss.push([p,a]);pop.className="pop no";pop.textContent=o===null?`Too slow. It was ${a}`:`It was ${a}`;}
+ setTimeout(()=>G&&(G.lives>0?rushNext():rushOver()),ok?650:1500);}
+function rushOver(){const b=best(),nb=G.score>b;if(nb)store.set("co2123-rush-best",G.score);
+ $("#arena").innerHTML=`<span class="eyebrow">Game over</span><div class="big">${G.score} pts</div>
+ <p>${nb?"<b>New best.</b>":`Best: ${b}`} · ${G.n} answered</p>
+ <h3>The ones that got you</h3><ul>${G.miss.map(([p,a])=>`<li>${esc(p)} → <code>${esc(a)}</code></li>`).join("")}</ul>
+ <div class="ctl"><button class="btn primary" id="rAgain">Play again</button><button class="btn" id="rHome">Menu</button></div>`;
+ $("#rAgain").onclick=rushStart;$("#rHome").onclick=rushHome;G=null;}
+document.addEventListener("keydown",e=>{if($("#v-game").hidden||!G||G.lock)return;const k=+e.key;if(k>=1&&k<=4&&G.cur.opts[k-1])rushAnswer(G.cur.opts[k-1]);});
+window.addEventListener("hashchange",()=>{if(location.hash!=="#game"&&G)rushHome();});
+rushHome();
+
+$("#gPlay").onclick=()=>gShow(0);$("#gPrev").onclick=()=>gShow(Math.max(0,gStep-1));
+$("#gNext").onclick=()=>gStep<STORY.length-1?gShow(gStep+1):gIdle();$("#gStop").onclick=gIdle;
+gIdle();
+</script>
