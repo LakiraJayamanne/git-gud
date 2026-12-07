@@ -16,6 +16,23 @@ const norm=s=>s.trim().replace(/\s+/g,' ').replace(/;$/,'').toLowerCase();
 const sum=a=>a.reduce((x,y)=>x+y,0);
 const FORMATS={mc:'Multiple choice',multi:'Multiple answer',fill:'Fill in the blank',match:'Matching'};
 
+/* ---------- shared with the marking server (supabase/functions/mock): nothing in this block may touch the page ---------- */
+const bankKey=q=>q.q+'|'+(q.sql||q.code||'');
+// one answer marked from 0 to 1. `st` is what a question widget's state() returns.
+function mark(q,st){
+  if(!st) return 0;
+  if(q.t==='mc'||q.t==='multi'){ const right=new Set(q.t==='mc'?[q.a]:q.a), sel=st.sel||[]; return sel.length===right.size&&sel.every(x=>right.has(x))?1:0 }
+  if(q.t==='fill') return q.a.every((ok,i)=>ok.includes(norm(String(st.vals?.[i]??''))))?1:0;
+  return q.pairs.filter((p,i)=>st.vals?.[i]===p[1]).length/q.pairs.length;
+}
+// A mock paper. A kit can lay out its own with KIT.mock; otherwise it is generated questions (if the kit has any) plus a random draw from the bank.
+function buildPaper(full){
+  const take=(t,n)=>shuf(BANK.filter(q=>q.t===t)).slice(0,n), gens=n=>Array.from({length:n},()=>gen()), N=full?50:20, G=full?14:8;
+  return shuf(KIT.mock?KIT.mock(full,{take,gens}):typeof gen==='function'?[...gens(G),...shuf(BANK).slice(0,N-G)]:shuf(BANK).slice(0,N));
+}
+// the same question with its answer removed, for sending to someone who is about to sit it
+function strip(q){ const {a,why,key,...rest}=q; if(q.t==='match'){rest.rights=shuf(q.pairs.map(p=>p[1])); rest.pairs=q.pairs.map(p=>[p[0]])} return rest }
+
 const TABS_HTML=`<main id="v-cards" hidden>
   <div class="ctl">
     <select id="ctopic" aria-label="Topic"></select>
@@ -82,7 +99,7 @@ function widget(q,st){
       wrap.append(b); return b });
     box.append(wrap);
     api={state:()=>({order,sel:[...sel]}),
-      score:()=>sel.size===correct.size&&[...sel].every(x=>correct.has(x))?1:0,
+      score:()=>mark(q,api.state()),
       reveal(){btns.forEach((b,i)=>{const oi=order[i]; if(correct.has(oi)) b.classList.add('right'); else if(sel.has(oi)) b.classList.add('wrong')});
         if(q.t==='multi'){ // all-or-nothing marks hide partial knowledge, so say which options were judged right
           const L=i=>'ABCDEF'[i], missed=order.map((oi,i)=>correct.has(oi)&&!sel.has(oi)?L(i):'').filter(Boolean), extra=order.map((oi,i)=>!correct.has(oi)&&sel.has(oi)?L(i):'').filter(Boolean);
@@ -94,18 +111,18 @@ function widget(q,st){
     box.append(line, el('p','muted small','Type the missing keyword. Capitals do not matter; spelling does.'));
     const ok=i=>q.a[i].includes(norm(inputs[i].value));
     api={state:()=>({vals:inputs.map(i=>i.value)}),
-      score:()=>inputs.every((_,i)=>ok(i))?1:0,
+      score:()=>mark(q,api.state()),
       reveal(){inputs.forEach((inp,i)=>{inp.classList.add(ok(i)?'right':'wrong'); inp.readOnly=true});
         box.append(el('p','small','Answer: <code>'+q.a.map(x=>x[0].toUpperCase()).join('</code> and <code>')+'</code>'))}};
   } else {
-    const rights=st?.rights||shuf(q.pairs.map(p=>p[1])), sels=[];
+    const rights=st?.rights||q.rights||shuf(q.pairs.map(p=>p[1])), sels=[];
     const wrap=el('div');
     q.pairs.forEach((p,i)=>{ const row=el('div','mrow'); row.append(el('b',null,esc(p[0])));
       const s=el('select'); s.setAttribute('aria-label','Match for '+p[0]); s.append(new Option('Choose…',''));
       rights.forEach(r=>s.append(new Option(r,r))); s.value=st?.vals?.[i]||''; sels.push(s); row.append(s); wrap.append(row) });
     box.append(wrap);
     api={state:()=>({rights,vals:sels.map(s=>s.value)}),
-      score:()=>sels.filter((s,i)=>s.value===q.pairs[i][1]).length/q.pairs.length,
+      score:()=>mark(q,api.state()),
       reveal(){sels.forEach((s,i)=>{const good=s.value===q.pairs[i][1]; s.classList.add(good?'right':'wrong'); s.disabled=true;
         if(!good) s.parentNode.append(el('span','fix','Correct: '+esc(q.pairs[i][1])))})}};
   }
@@ -163,7 +180,7 @@ $('#creset').onclick=dealCards; $('#ctopic').onchange=dealCards; dealCards();
 /* ---------- spaced review of missed questions (successive relearning) ---------- */
 // A bank question answered wrong comes back after 10 minutes, then after 1, 3 and 7 days of being answered right.
 // ponytail: only the written bank is scheduled; generated questions are never the same twice, so they are logged by topic only.
-BANK.forEach(q=>q.key=q.q+'|'+(q.sql||q.code||''));
+BANK.forEach(q=>q.key=bankKey(q));
 const DUE_KEY='sk.due.'+KIT.id, STEPS=[10*60e3,864e5,3*864e5,7*864e5];
 const due=(()=>{try{return JSON.parse(localStorage.getItem(DUE_KEY))||{}}catch{return {}}})();
 const dueNow=()=>BANK.filter(q=>due[q.key]&&due[q.key].at<=Date.now());
@@ -250,12 +267,16 @@ function accountBox(){
 }
 addEventListener('sk-auth',()=>{ if($('#mbox h2')?.textContent==='Timed mock test') mockIntro() });
 addEventListener('sk-sync',()=>{ for(const k in due) delete due[k]; try{Object.assign(due,JSON.parse(localStorage.getItem(DUE_KEY))||{})}catch{} });
-function mockStart(full){
-  const take=(t,n)=>shuf(BANK.filter(q=>q.t===t)).slice(0,n), gens=n=>Array.from({length:n},()=>gen()), N=full?50:20, G=full?14:8;
-  // A kit can lay out its own paper with KIT.mock; otherwise it is generated questions (if the kit has any) plus a random draw from the bank.
-  const qs=shuf(KIT.mock?KIT.mock(full,{take,gens}):HAS_GEN?[...gens(G),...shuf(BANK).slice(0,N-G)]:shuf(BANK).slice(0,N));
-  const MOCK_N=qs.length, states=qs.map(()=>undefined); let i=0, w, left=(full?60:25)*60;
-  const b=$('#mbox');
+async function mockStart(full){
+  const b=$('#mbox'), K=window.studyKit, ranked=!!(K?.sb&&K.profile);
+  // Signed in: the server sets the paper and marks it, so a leaderboard score cannot be posted by hand.
+  // Guests, or anyone whose connection to the server fails, sit a paper set on their own device, unranked.
+  let qs=null, ticket=null;
+  if(ranked){ b.innerHTML=''; b.append(el('p','muted','Setting your paper…'));
+    const r=await K.sb.functions.invoke('mock',{body:{action:'start',kit:KIT.id,full}}).catch(()=>({}));
+    if(r.data?.qs){ qs=r.data.qs; ticket=r.data.ticket } }
+  if(!qs) qs=buildPaper(full);
+  const MOCK_N=qs.length, states=qs.map(()=>undefined); let i=0, w, left=(full?60:25)*60, ended=false;
   const timer=el('span','timer');
   const tick=()=>{timer.textContent=`${String(left/60|0).padStart(2,'0')}:${String(left%60).padStart(2,'0')} left`; timer.classList.toggle('low',left<180)};
   const clock=setInterval(()=>{left--; tick(); if(left<=0) finish()},1000);
@@ -268,18 +289,22 @@ function mockStart(full){
     next.onclick=()=>{save(); if(i<MOCK_N-1){i++; paint()} else finish()};
     nav.append(back,next); b.append(head,w.node,nav); window.scrollTo(0,0);
   }
-  function finish(){
-    clearInterval(clock); save(); b.innerHTML='';
+  async function finish(){
+    if(ended) return; ended=true; clearInterval(clock); save(); w=null; b.innerHTML='';
+    let note=ranked?'This paper was set on your device because the marking server could not be reached, so it is not on the leaderboard.':'Sign in from the top bar to put your mock scores on the leaderboard.';
+    if(ticket){ // the paper on this device has no answers in it: the server marks it and sends the answers back
+      b.append(el('p','muted','Marking…'));
+      const r=await K.sb.functions.invoke('mock',{body:{action:'submit',ticket,states}}).catch(()=>({}));
+      b.innerHTML='';
+      if(!r.data?.qs){ const again=el('button','btn primary','Try marking again'); again.onclick=()=>{ended=false; finish()};
+        b.append(el('h2',null,'Not marked yet'),el('p',null,'The marking server could not be reached. Your answers are still here.'),again); return }
+      qs=r.data.qs; note=r.data.saved?'Score saved to the leaderboard.':'Score not saved: '+r.data.reason+'.';
+    }
     const ws=qs.map((q,k)=>widget(q,states[k])), total=sum(ws.map(x=>x.score()));
     ws.forEach((x,k)=>record(qs[k],x.score()));
     const again=el('button','btn primary','Take another mock'); again.onclick=mockIntro;
     b.append(el('h2',null,'Result'), el('p','score',`${Math.round(total*10)/10} / ${MOCK_N}`),
-      el('p','muted',left<=0?'Time ran out.':`Finished with ${left/60|0} min ${left%60} s to spare.`), again);
-    const K=window.studyKit;
-    if(K?.sb&&K.profile){ const note=el('p','muted','Saving score…'); b.append(note);
-      K.sb.from('scores').insert({kit:KIT.id,name:K.profile.name,full_len:full,score:Math.round(total*10)/10,n:MOCK_N,secs_left:Math.max(left,0),
-        wrong:ws.map((x,k)=>x.score()<1?label(qs[k])+' · '+qs[k].q:null).filter(Boolean)})
-        .then(({error})=>note.textContent=error?'Score not saved: '+error.message:'Score saved to the leaderboard.') }
+      el('p','muted',left<=0?'Time ran out.':`Finished with ${left/60|0} min ${left%60} s to spare.`), again, el('p','muted',note));
     ws.forEach((x,k)=>{x.reveal(); const s=el('div','wk'); s.append(el('span','eyebrow',`Question ${k+1} · ${label(qs[k])}`),x.node); b.append(s)});
     window.scrollTo(0,0);
   }

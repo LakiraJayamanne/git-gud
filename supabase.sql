@@ -17,6 +17,9 @@ create table if not exists scores (
   wrong jsonb not null default '[]',
   created_at timestamptz not null default now()
 );
+-- Scores are written by the marking server (supabase/functions/mock). Each mock paper carries a ticket,
+-- and a ticket can become a score once.
+alter table scores add column if not exists ticket text unique;
 
 -- One display name per account, unique whatever the capitals.
 create table if not exists profiles (
@@ -53,11 +56,7 @@ alter table reports enable row level security;
 drop policy if exists "anyone reads" on scores;
 drop policy if exists "own inserts" on scores;
 create policy "anyone reads" on scores for select using (true);
--- A score must be posted under the poster's own registered name, and must be a possible score.
-create policy "own inserts" on scores for insert to authenticated with check (
-  user_id = auth.uid()
-  and name = (select p.name from profiles p where p.id = auth.uid())
-  and score <= n and n in (20, 50));
+-- No insert rule: browsers cannot write scores. Only the marking server can, with the service key.
 -- The list of questions someone got wrong is not public: only these columns can be read.
 revoke select on scores from anon, authenticated;
 grant select (id, kit, name, full_len, score, n, secs_left, created_at) on scores to anon, authenticated;
