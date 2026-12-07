@@ -149,6 +149,7 @@ th{font-size:.76rem}
   .qw:has(>.tbls)>:not(.tbls){grid-column:2}
 }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../theme.js"></script>
 </head>
 <body>
@@ -682,7 +683,6 @@ cursor.execute(query, (user, pwd))</pre></div>
   <div class="qbox" id="mbox"></div>
 </main>
 
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script>
 const $=(s,r=document)=>r.querySelector(s);
 const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
@@ -1218,7 +1218,13 @@ function widget(q,st){
   const reveal=api.reveal;
   api.reveal=()=>{ if(done) return; done=true; reveal();
     const s=api.score(); box.append(el('p','verdict '+(s===1?'ok':'no'),s===1?'Correct':s>0?'Partly correct':'Incorrect'));
-    if(q.why) box.append(el('p','why',q.why)) };
+    if(q.why) box.append(el('p','why',q.why));
+    // ponytail: a native prompt for the note; swap for an inline field if people use this a lot
+    const rep=el('button','chip','Report a problem with this question'); rep.style.justifySelf='start';
+    rep.onclick=async()=>{ const note=prompt('What is wrong with this question?'); if(note===null) return;
+      const ok=await window.studyKit?.report('co2102',q.q+(q.sql?' | '+q.sql:q.code?' | '+q.code:''),note);
+      rep.textContent=ok?'Reported, thank you':'Could not send the report'; rep.disabled=true };
+    box.append(rep) };
   api.node=box; return api;
 }
 const label=q=>`${q.review?'Review · ':''}${TOPICS[q.topic]} · ${FORMATS[q.t]}`;
@@ -1319,43 +1325,32 @@ function mockIntro(){
     el('p',null,'The four formats of the real paper: multiple choice, multiple answer, fill in the blank and matching. The full-length one follows what classmates report for the real test: 50 questions in an hour, over half on queries, with many "complete the query" fill-ins.'),
     el('p','muted','Nothing is marked until the end. Then you get a score and every question explained.'), row);
   full.onclick=()=>mockStart(true); go.onclick=()=>mockStart(false);
-  if(sb) b.append(accountBox());
+  if(window.studyKit) b.append(accountBox());
 }
 
-/* ---------- accounts and leaderboard (Supabase; table and row rules in supabase.sql) ---------- */
-const KIT='co2102', SB_URL='https://mcfqkyifphesuggfzohy.supabase.co', SB_KEY='sb_publishable_8r2ajOFbQt7j4tFpnckWWw_19r3EERt';  // both are public by design. Empty = the kit runs without accounts.
-const sb=SB_URL&&window.supabase?supabase.createClient(SB_URL,SB_KEY):null;
-let me=null;
+/* ---------- leaderboard and score saving. Signing in itself lives in the top bar (theme.js). ---------- */
+const KIT='co2102';
 function accountBox(){
-  const box=el('div','wk');
-  async function draw(){
-    box.innerHTML='';
-    if(me){
-      const out=el('button','btn','Sign out'), r=el('div','ctl'); out.onclick=async()=>{await sb.auth.signOut(); me=null; draw()};
-      r.append(el('span',null,`Signed in as <b>${esc(me.user_metadata.name)}</b>. Finished mocks are saved to the leaderboard.`),out); box.append(r);
-    } else {
-      const f=el('form','ctl'), msg=el('p','muted','Sign in to save your mock scores and appear on the leaderboard. The name is what others see.');
-      const inp=(type,ph,ac)=>{const i=el('input'); i.type=type; i.placeholder=ph; i.setAttribute('aria-label',ph); i.autocomplete=ac; i.required=type!=='text'; i.style.cssText='font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg)'; return i};
-      const name=inp('text','Display name','nickname'), email=inp('email','Email','email'), pass=inp('password','Password, 6 or more','current-password');
-      const inB=el('button','btn primary','Sign in'), upB=el('button','btn','Create account'); upB.type='button'; name.maxLength=24; pass.minLength=6;
-      const done=({data,error})=>{ if(error){msg.textContent=error.message; return} me=data.user; draw() };
-      f.onsubmit=e=>{e.preventDefault(); sb.auth.signInWithPassword({email:email.value,password:pass.value}).then(done)};
-      upB.onclick=()=>{ if(!name.value.trim()||!f.reportValidity()){msg.textContent='Creating an account needs a display name, an email and a password.'; return}
-        sb.auth.signUp({email:email.value,password:pass.value,options:{data:{name:name.value.trim()}}}).then(done)};
-      f.append(name,email,pass,inB,upB); box.append(msg,f);
-    }
+  const box=el('div','wk'), K=window.studyKit;
+  (async()=>{
+    const r=el('div','ctl');
+    if(K.profile) r.append(el('span',null,`Signed in as <b>${esc(K.profile.name)}</b>. Finished mocks are saved to the leaderboard.`));
+    else { const b=el('button','btn','Sign in'); b.onclick=()=>K.account(); r.append(el('span','muted','Sign in to save your mock scores and appear on the leaderboard.'),b) }
+    box.append(r);
+    if(!K.sb) return;
     // ponytail: best-per-name worked out in the browser from the top 500 rows; move to a SQL view if the table outgrows that
-    const {data}=await sb.from('scores').select('name,score,n,full_len').eq('kit',KIT).order('score',{ascending:false}).limit(500);
+    const {data}=await K.sb.from('scores').select('name,score,n,full_len').eq('kit',KIT).order('score',{ascending:false}).limit(500);
     [[true,'Full length (50)'],[false,'Short (20)']].forEach(([full,title])=>{
       const seen=new Set(), top=(data||[]).filter(r=>r.full_len===full&&!seen.has(r.name)&&seen.add(r.name)).slice(0,10);
       box.append(el('h3',null,'Leaderboard · '+title), top.length
         ?el('table',null,'<tr><th>#</th><th>Name</th><th>Best</th></tr>'+top.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.name)}</td><td>${r.score} / ${r.n}</td></tr>`).join(''))
         :el('p','muted','No scores yet.'));
     });
-  }
-  draw(); return box;
+  })();
+  return box;
 }
-if(sb) sb.auth.getSession().then(({data})=>{ me=data.session?.user||null; if(me&&$('#mbox h2')?.textContent==='Timed mock test') mockIntro() });
+addEventListener('sk-auth',()=>{ if($('#mbox h2')?.textContent==='Timed mock test') mockIntro() });
+addEventListener('sk-sync',()=>{ for(const k in due) delete due[k]; try{Object.assign(due,JSON.parse(localStorage.getItem(DUE_KEY))||{})}catch{} });
 function mockStart(full){
   const take=(t,n)=>shuf(BANK.filter(q=>q.t===t)).slice(0,n), gens=n=>Array.from({length:n},()=>gen());
   const qs=shuf(full
@@ -1382,8 +1377,9 @@ function mockStart(full){
     const again=el('button','btn primary','Take another mock'); again.onclick=mockIntro;
     b.append(el('h2',null,'Result'), el('p','score',`${Math.round(total*10)/10} / ${MOCK_N}`),
       el('p','muted',left<=0?'Time ran out.':`Finished with ${left/60|0} min ${left%60} s to spare.`), again);
-    if(sb&&me){ const note=el('p','muted','Saving score…'); b.append(note);
-      sb.from('scores').insert({kit:KIT,name:me.user_metadata.name,full_len:full,score:Math.round(total*10)/10,n:MOCK_N,secs_left:Math.max(left,0),
+    const K=window.studyKit;
+    if(K?.sb&&K.profile){ const note=el('p','muted','Saving score…'); b.append(note);
+      K.sb.from('scores').insert({kit:KIT,name:K.profile.name,full_len:full,score:Math.round(total*10)/10,n:MOCK_N,secs_left:Math.max(left,0),
         wrong:ws.map((x,k)=>x.score()<1?label(qs[k])+' · '+qs[k].q:null).filter(Boolean)})
         .then(({error})=>note.textContent=error?'Score not saved: '+error.message:'Score saved to the leaderboard.') }
     ws.forEach((x,k)=>{x.reveal(); const s=el('div','wk'); s.append(el('span','eyebrow',`Question ${k+1} · ${label(qs[k])}`),x.node); b.append(s)});

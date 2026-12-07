@@ -1,0 +1,15 @@
+# Supabase pauses free projects after a week with no database activity. One small read every
+# three days keeps the leaderboard up between exams. The key is the public, read-only one.
+name: Keep the database awake
+on:
+  schedule:
+    - cron: "17 6 */3 * *"
+  workflow_dispatch:
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    steps:
+      - run: >
+          curl --fail --silent --show-error
+          -H "apikey: sb_publishable_8r2ajOFbQt7j4tFpnckWWw_19r3EERt"
+          "https://mcfqkyifphesuggfzohy.supabase.co/rest/v1/scores?select=id&limit=1"

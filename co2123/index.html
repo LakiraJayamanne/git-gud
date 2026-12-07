@@ -1289,6 +1289,7 @@ function qDraw(){
  $$(".opt").forEach(b=>b.onclick=()=>{if(checked)return;const i=+b.dataset.i;if(multi){sel.has(i)?sel.delete(i):sel.add(i);}else{sel=new Set([i]);}qDraw();});
  if(checked)$("#qNext").onclick=()=>{qi++;sel=new Set();checked=false;qDraw();};
  else $("#qCheck").onclick=()=>{checked=true;const ok=isRight(q),id=qs[qi];let w=qWeakStore();
+  window.studyKit?.log('co2123','quiz',ok?1:0);
   if(ok){score++;w=w.filter(x=>x!==id);}else{wrong.push(id);if(!w.includes(id))w.push(id);}store.set("co2123-weak",w);qDraw();};
 }
 function isRight(q){const ans=Array.isArray(q.a)?q.a:[q.a];return ans.length===sel.size&&ans.every(i=>sel.has(i));}
