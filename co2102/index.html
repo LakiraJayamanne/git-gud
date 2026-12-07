@@ -1243,7 +1243,7 @@ function mockIntro(){
 }
 
 /* ---------- accounts and leaderboard (Supabase; table and row rules in supabase.sql) ---------- */
-const KIT='co2102', SB_URL='', SB_KEY='';  // both are public by design. Empty = the kit runs without accounts.
+const KIT='co2102', SB_URL='https://mcfqkyifphesuggfzohy.supabase.co', SB_KEY='sb_publishable_8r2ajOFbQt7j4tFpnckWWw_19r3EERt';  // both are public by design. Empty = the kit runs without accounts.
 const sb=SB_URL&&window.supabase?supabase.createClient(SB_URL,SB_KEY):null;
 let me=null;
 function accountBox(){
