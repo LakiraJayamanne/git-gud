@@ -93,8 +93,19 @@ async function loadAccount(){
   if(st.data) mergeIn(st.data);
   await push(); dispatchEvent(new Event('sk-sync'));
 }
+// Visitor counting: at most one record per browser, per page, per day. It holds a random id made in this browser,
+// the page and the date: no account, no address, nothing about the device. Off when the browser asks not to be tracked.
+function countVisit(){
+  if(!/\.github\.io$/.test(location.hostname)||navigator.doNotTrack==='1'||navigator.webdriver) return;
+  const page=(location.pathname.split('/').filter(Boolean).slice(1).join('/').replace(/\/?index\.html$|\.html$|\/$/g,'')||'home').slice(0,20);
+  const today=dayKey(new Date()), seen=load('sk.seen',{}); if(seen[page]===today) return;
+  let visitor=load('sk.visitor',null); if(!visitor){visitor=crypto.randomUUID(); save('sk.visitor',visitor)}
+  // a second visit the same day is refused as a duplicate (23505), which is the count working, not a failure
+  sb.from('visits').insert({visitor,page}).then(({error})=>{ if(!error||error.code==='23505'){seen[page]=today; save('sk.seen',seen)} });
+}
 function initAuth(){
   sb=window.supabase.createClient(SB_URL,SB_KEY);
+  countVisit();
   // The callback must not call back into the client directly, hence the timeout.
   sb.auth.onAuthStateChange((ev,session)=>setTimeout(async()=>{
     const was=user?.id; user=session?.user||null;

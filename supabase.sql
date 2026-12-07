@@ -48,7 +48,18 @@ create table if not exists reports (
   created_at timestamptz not null default now()
 );
 
+-- Visitor counting: one row per browser per day per page. The id is a random one kept in that browser, not an
+-- account, and nothing else about the visitor is stored. Nobody can read the rows through the site; the totals
+-- per day and page are public through the view below.
+create table if not exists visits (
+  day date not null default (now() at time zone 'Europe/London')::date,
+  visitor uuid not null,
+  page text not null check (char_length(page) between 1 and 20),
+  primary key (day, visitor, page)
+);
+
 alter table scores enable row level security;
+alter table visits enable row level security;
 alter table profiles enable row level security;
 alter table user_state enable row level security;
 alter table reports enable row level security;
@@ -73,6 +84,11 @@ drop policy if exists "anyone reports" on reports;
 drop policy if exists "anyone reads reports" on reports;
 create policy "anyone reports" on reports for insert with check (true);
 create policy "anyone reads reports" on reports for select using (true);
+
+drop policy if exists "anyone records a visit" on visits;
+create policy "anyone records a visit" on visits for insert with check (true);
+create or replace view visit_counts as select day, page, count(*) as visitors from visits group by day, page;
+grant select on visit_counts to anon, authenticated;
 
 -- People who tick "share my progress" can be read by name: for a tutor or a study partner.
 create or replace view shared_scores as
