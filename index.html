@@ -1,15 +1,151 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
+<head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Study kits</title>
+<meta name="description" content="Notes, drills and timed mocks for each exam, made by students on the course.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,500;12..96,800&family=Instrument+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
-body{font:16px/1.5 system-ui,sans-serif;max-width:640px;margin:10vh auto;padding:0 20px;background:#14161d;color:#e8eaf0}
-a{display:block;padding:16px 20px;margin:12px 0;border:1px solid #2c3040;border-radius:12px;color:inherit;text-decoration:none;background:#1b1e28}
-a:hover,a:focus-visible{border-color:#8aa2ff}
-small{color:#9aa0b4;display:block}
+/* Idea: a page someone has been over with three highlighters. Ink-blue ground, the kit's own
+   yellow / blue / red highlight colours as the only accents, one drawn-on moment at load. */
+:root{--bg:#f3f5fd;--surface:#fff;--fg:#14183a;--muted:#585e86;--line:#d3d8ef;--ink:#10122b;
+--y:#ffd84d;--b:#7db1ff;--r:#ff8f98;--good:#1f8a4c;--bad:#c23b3b;
+--display:"Bricolage Grotesque",system-ui,sans-serif;--sans:"Instrument Sans",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#10122b;--surface:#191c3d;--fg:#eceefb;--muted:#a3a8cf;--line:#2e3364;--good:#4cc47f;--bad:#ff8f98;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.55 var(--sans)}
+.wrap{max-width:1120px;margin:0 auto;padding:0 24px}
+a{color:inherit}
+:focus-visible{outline:2px solid var(--b);outline-offset:3px;border-radius:4px}
+.top{display:flex;justify-content:space-between;align-items:baseline;padding:22px 0}
+.top b{font:800 1.15rem var(--display);letter-spacing:-.02em}
+.top a{font-weight:500;text-underline-offset:4px}
+
+.hero{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,.85fr);gap:56px;align-items:center;padding:7vh 0 9vh}
+h1{font:800 clamp(2.6rem,6.4vw,5rem)/.98 var(--display);letter-spacing:-.035em;margin:0 0 28px;text-wrap:balance}
+.hl{position:relative;display:inline-block;color:var(--ink);padding:0 .06em;white-space:nowrap;isolation:isolate}
+.hl i{position:absolute;inset:.1em -.03em .02em;z-index:-1;background:var(--c);border-radius:.14em .5em .2em .42em;transform:rotate(-1.2deg);transform-origin:0 50%}
+.lede{max-width:34em;margin:0;color:var(--muted)}
+
+.try{background:var(--surface);border:1px solid var(--line);border-radius:6px 22px 6px 22px;padding:26px;display:grid;gap:16px}
+.try h2{font:500 1.05rem/1.4 var(--sans);margin:0}
+.try pre{margin:0;font:400 .9rem/1.9 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.try input{font:600 .9rem var(--mono);width:9em;padding:3px 8px;border:0;border-bottom:2px solid var(--fg);border-radius:4px 4px 0 0;background:color-mix(in srgb,var(--fg) 9%,transparent);color:var(--fg);border-bottom-color:var(--y)}
+.try input.ok{background:var(--y);color:var(--ink);border-color:var(--y)}
+.try input.no{background:color-mix(in srgb,var(--r) 45%,transparent);border-color:var(--bad)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+button{font:600 .95rem var(--sans);padding:9px 16px;border-radius:999px;border:1px solid var(--fg);background:var(--fg);color:var(--bg);cursor:pointer}
+button.quiet{background:none;color:var(--fg);border-color:var(--line)}
+.say{margin:0;min-height:3.1em;font-size:.95rem;color:var(--muted)}
+.say b{color:var(--fg)}
+
+section{padding:0 0 9vh}
+section>h2{font:800 clamp(1.6rem,3vw,2.2rem)/1.1 var(--display);letter-spacing:-.025em;margin:0 0 18px}
+.kit{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 24px;align-items:center;padding:22px 0;border-top:2px solid var(--fg);text-decoration:none}
+.kit:last-of-type{border-bottom:2px solid var(--fg)}
+.kit strong{font:800 clamp(1.35rem,2.6vw,1.9rem)/1.15 var(--display);letter-spacing:-.02em;justify-self:start;background:linear-gradient(var(--y),var(--y)) 0 88%/0 .42em no-repeat;transition:background-size .35s ease}
+.kit:hover strong,.kit:focus-visible strong{background-size:100% .42em}
+.kit span{color:var(--muted);grid-column:1}
+.kit em{font-style:normal;font-weight:600;grid-row:1/span 2;grid-column:2}
+.soon{color:var(--muted);margin:16px 0 0}
+
+.board{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px}
+.board h3{font:600 1rem var(--sans);margin:0 0 8px}
+ol{margin:0;padding:0;list-style:none;counter-reset:n}
+ol li{counter-increment:n;display:flex;gap:14px;align-items:baseline;padding:9px 0;border-top:1px solid var(--line)}
+ol li::before{content:counter(n);font:800 1.1rem var(--display);width:1.4em;color:var(--muted)}
+ol li:first-child::before{color:var(--fg)}
+ol li span{margin-left:auto;font:600 .9rem var(--mono)}
+.none{color:var(--muted);margin:0;padding:9px 0;border-top:1px solid var(--line)}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--muted);font-size:.9rem}
+
+@media (max-width:820px){.hero{grid-template-columns:1fr;gap:36px;padding:3vh 0 7vh}.board{grid-template-columns:1fr;gap:28px}
+  .kit{grid-template-columns:1fr}.kit em{grid-row:auto;grid-column:1}}
+@media (prefers-reduced-motion:reduce){.kit strong{transition:none}}
 </style>
-<h1>Study kits</h1>
-<p>Notes, flashcards, quizzes and timed mocks, one kit per exam.</p>
-<a href="co2102/">CO2102 Databases<small>Notes, flashcards, quiz, query drill and mock test</small></a>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><b>Study kits</b><a href="#scores">Leaderboard</a></header>
+
+<main>
+<div class="hero">
+  <div>
+    <h1><span class="hl" style="--c:var(--y)"><i></i>Notes</span>, <span class="hl" style="--c:var(--b)"><i></i>drills</span> and <span class="hl" style="--c:var(--r)"><i></i>timed mocks</span> for the exam you sit next.</h1>
+    <p class="lede">Made by students on the course, from the lecture slides. Revising needs no account. Sign in only if you want your mock scores on the leaderboard.</p>
+  </div>
+  <form class="try" id="try" autocomplete="off">
+    <h2 id="tq"></h2>
+    <pre id="tc"></pre>
+    <div class="row"><button id="tgo">Check answer</button><button type="button" class="quiet" id="tnext">Another question</button></div>
+    <p class="say" id="tsay" aria-live="polite">Type the missing keyword. This one is from the CO2102 query drill.</p>
+  </form>
+</div>
+
+<section>
+  <h2>Kits</h2>
+  <a class="kit" href="co2102/"><strong>CO2102 Databases</strong><span>Week-by-week notes, flashcards, a quiz, an endless query drill, and 20 or 50 question timed mocks.</span><em>Open kit</em></a>
+  <p class="soon">A new kit goes up before each exam.</p>
+</section>
+
+<section id="scores">
+  <h2>CO2102 mock leaderboard</h2>
+  <div class="board">
+    <div><h3>Full length, 50 questions</h3><div id="lb-true"><p class="none">Loading scores…</p></div></div>
+    <div><h3>Short, 20 questions</h3><div id="lb-false"><p class="none">Loading scores…</p></div></div>
+  </div>
+</section>
+</main>
+
+<footer>Best score per person. Sign in on a kit's Mock test tab to appear here.</footer>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
+<script>
+const $=s=>document.querySelector(s), esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const still=matchMedia('(prefers-reduced-motion:reduce)').matches;
+
+// The one load moment: three highlighters go over the headline. Without GSAP the marks are simply there.
+if(window.gsap&&!still){
+  const fg=getComputedStyle(document.body).color;
+  gsap.timeline({delay:.25})
+    .from('.hl i',{scaleX:0,duration:.5,ease:'power2.inOut',stagger:.28})
+    .from('.hl',{color:fg,duration:.25,stagger:.28},.2);
+}
+
+// A real question to answer before reading anything else.
+const QS=[
+  ['List each city once, with no duplicates.','SELECT ___ City FROM Member;',['distinct'],'DISTINCT removes duplicate rows. It goes straight after SELECT.'],
+  ['Show only the tiers with more than 2 members.','SELECT Tier, COUNT(*) FROM Member\nGROUP BY Tier ___ COUNT(*) > 2;',['having'],'A condition on a group, with an aggregate in it, goes in HAVING. WHERE cannot hold COUNT(*).'],
+  ['Count each member\'s bookings, keeping members who have none.','SELECT Name, COUNT(BookingID) FROM Member\n___ JOIN Booking ON Member.MemberID = Booking.MemberID\nGROUP BY Name;',['left','left outer'],'LEFT JOIN keeps every member. INNER JOIN would drop the ones with no bookings.'],
+  ['Show the most expensive class first.','SELECT ClassName, PricePer FROM Booking\nORDER BY PricePer ___;',['desc','descending'],'DESC sorts highest first. ORDER BY on its own is ascending.'],
+  ['Find members with no city recorded.','SELECT Name FROM Member WHERE City ___;',['is null'],'Test for NULL with IS NULL, never = NULL.'],
+];
+let qi=Math.random()*QS.length|0, answered=false;
+function ask(){
+  const [q,code]=QS[qi]; answered=false;
+  $('#tq').textContent=q;
+  $('#tc').innerHTML=esc(code).replace('___','<input id="ta" aria-label="Missing keyword" spellcheck="false">');
+  $('#tsay').textContent='Type the missing keyword. This one is from the CO2102 query drill.';
+}
+$('#try').onsubmit=e=>{
+  e.preventDefault(); const a=$('#ta'), [, ,ans,why]=QS[qi]; if(answered||!a.value.trim()) return a.focus();
+  const ok=ans.includes(a.value.trim().toLowerCase().replace(/\s+/g,' ')); answered=true; a.readOnly=true; a.className=ok?'ok':'no';
+  $('#tsay').innerHTML=(ok?'<b>Correct.</b> ':`<b>Not quite: ${esc(ans[0].toUpperCase())}.</b> `)+esc(why);
+  if(ok&&window.gsap&&!still) gsap.from(a,{backgroundSize:'0% 100%',scale:1.12,duration:.35,ease:'back.out(2)'});
+};
+$('#tnext').onclick=()=>{qi=(qi+1)%QS.length; ask(); $('#ta').focus()};
+ask();
+
+// Leaderboard, read straight from the scores table (public key, read-only for signed-out visitors).
+const SB='https://mcfqkyifphesuggfzohy.supabase.co', KEY='sb_publishable_8r2ajOFbQt7j4tFpnckWWw_19r3EERt';
+fetch(SB+'/rest/v1/scores?kit=eq.co2102&select=name,score,n,full_len&order=score.desc&limit=500',{headers:{apikey:KEY}})
+  .then(r=>r.ok?r.json():Promise.reject()).then(rows=>[true,false].forEach(full=>{
+    const seen=new Set(), top=rows.filter(r=>r.full_len===full&&!seen.has(r.name)&&seen.add(r.name)).slice(0,5);
+    $('#lb-'+full).innerHTML=top.length?'<ol>'+top.map(r=>`<li>${esc(r.name)}<span>${r.score} / ${r.n}</span></li>`).join('')+'</ol>'
+      :'<p class="none">No scores yet. Finish a mock while signed in to be first.</p>';
+  })).catch(()=>['true','false'].forEach(k=>$('#lb-'+k).innerHTML='<p class="none">Scores could not be loaded. Refresh to try again.</p>'));
+</script>
+</body>
 </html>
