@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CO2102 Databases Study Kit</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 /* Layout: sticky tab bar (Notes / Flashcards / Quiz / Query drill / Mock test), one 820px reading column */
-:root{--bg:#f3f5fd;--surface:#fff;--sunk:#e9ecfa;--fg:#14183a;--muted:#585e86;--line:#d3d8ef;
---pk:#3a4fd8;--fk:#c2551b;--good:#1f8a4c;--bad:#c23b3b;
---sans:"Instrument Sans",system-ui,sans-serif;--display:"Bricolage Grotesque",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
-@media (prefers-color-scheme:dark){:root{--bg:#10122b;--surface:#191c3d;--sunk:#141735;--fg:#eceefb;--muted:#a3a8cf;--line:#2e3364;--pk:#8ea2ff;--fk:#f0904f;--good:#4cc47f;--bad:#f07070;color-scheme:dark}}
+:root{--bg:#f8f4ee;--surface:#fff;--sunk:#f1ebe2;--fg:#26211d;--muted:#6f655c;--line:#e3dad0;
+--pk:#0f8f76;--fk:#c2551b;--good:#1f8a4c;--bad:#c23b3b;
+--sans:"Figtree",system-ui,sans-serif;--display:"Bricolage Grotesque",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#1c1917;--surface:#282321;--sunk:#221e1c;--fg:#f1ebe4;--muted:#a89d92;--line:#3a332f;--pk:#57cdb0;--fk:#f0904f;--good:#4cc47f;--bad:#f07070;color-scheme:dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 var(--sans)}
@@ -95,6 +95,16 @@ mark{background:color-mix(in srgb,#ffd84d 60%,transparent);color:inherit;padding
 }
 mark.s{background:color-mix(in srgb,#5b9bff 50%,transparent)}
 mark.x{background:color-mix(in srgb,#f0605f 50%,transparent)}
+
+/* shared site theme: warm judge-site look, amber accent, soft panels */
+:root{--accent:#f0a030}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent:#ffb454}}
+:root[data-theme="dark"]{--accent:#ffb454}
+@view-transition{navigation:auto}
+.tab{border-radius:10px}
+.tab[aria-selected="true"],.btn.primary{background:var(--accent);border-color:var(--accent);color:#1c1917}
+.wk{border-radius:16px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline-color:var(--accent)}
 </style>
 </head>
 <body>
@@ -1256,7 +1266,7 @@ function accountBox(){
     } else {
       const f=el('form','ctl'), msg=el('p','muted','Sign in to save your mock scores and appear on the leaderboard. The name is what others see.');
       const inp=(type,ph,ac)=>{const i=el('input'); i.type=type; i.placeholder=ph; i.setAttribute('aria-label',ph); i.autocomplete=ac; i.required=type!=='text'; i.style.cssText='font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg)'; return i};
-      const name=inp('text','Display name','nickname'), email=inp('email','Email','email'), pass=inp('password','Password (6+ characters)','current-password');
+      const name=inp('text','Display name','nickname'), email=inp('email','Email','email'), pass=inp('password','Password, 6 or more','current-password');
       const inB=el('button','btn primary','Sign in'), upB=el('button','btn','Create account'); upB.type='button'; name.maxLength=24; pass.minLength=6;
       const done=({data,error})=>{ if(error){msg.textContent=error.message; return} me=data.user; draw() };
       f.onsubmit=e=>{e.preventDefault(); sb.auth.signInWithPassword({email:email.value,password:pass.value}).then(done)};

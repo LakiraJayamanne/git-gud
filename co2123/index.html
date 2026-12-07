@@ -4,14 +4,14 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CO2123 Test 2 Study Kit</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
 <style>
 /* Layout: sticky tab bar (Notes / Flashcards / Quiz / Mind map), one 820px reading column; diagrams are HTML/SVG built from tokens */
-:root{--bg:#f3f5fd;--surface:#fff;--sunk:#e9ecfa;--fg:#14183a;--muted:#585e86;--line:#d3d8ef;--hdr:#dfe4f8;
---pk:#3a4fd8;--fk:#c2551b;--good:#1f8a4c;--bad:#c23b3b;--warn:#b07a00;
---sans:"Instrument Sans",system-ui,sans-serif;--display:"Bricolage Grotesque",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10122b;--surface:#191c3d;--sunk:#141735;--fg:#eceefb;--muted:#a3a8cf;--line:#2e3364;--hdr:#232754;--pk:#8ea2ff;--fk:#f0904f;--good:#4cc47f;--bad:#f07070;--warn:#e3b341;color-scheme:dark}}
-:root[data-theme="dark"]{--bg:#10122b;--surface:#191c3d;--sunk:#141735;--fg:#eceefb;--muted:#a3a8cf;--line:#2e3364;--hdr:#232754;--pk:#8ea2ff;--fk:#f0904f;--good:#4cc47f;--bad:#f07070;--warn:#e3b341;color-scheme:dark}
+:root{--bg:#f8f4ee;--surface:#fff;--sunk:#f1ebe2;--fg:#26211d;--muted:#6f655c;--line:#e3dad0;--hdr:#ece4d9;
+--pk:#0f8f76;--fk:#c2551b;--good:#1f8a4c;--bad:#c23b3b;--warn:#b07a00;
+--sans:"Figtree",system-ui,sans-serif;--display:"Bricolage Grotesque",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1c1917;--surface:#282321;--sunk:#221e1c;--fg:#f1ebe4;--muted:#a89d92;--line:#3a332f;--hdr:#322c29;--pk:#57cdb0;--fk:#f0904f;--good:#4cc47f;--bad:#f07070;--warn:#e3b341;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#1c1917;--surface:#282321;--sunk:#221e1c;--fg:#f1ebe4;--muted:#a89d92;--line:#3a332f;--hdr:#322c29;--pk:#57cdb0;--fk:#f0904f;--good:#4cc47f;--bad:#f07070;--warn:#e3b341;color-scheme:dark}
 html{scroll-behavior:smooth}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{transition:none!important}}
 body{background:var(--bg);color:var(--fg);font:15px/1.6 var(--sans)}
@@ -178,6 +178,16 @@ svg .ge.dash path.l{stroke-dasharray:5 4}
 .stepno{font:700 .8rem var(--mono);color:var(--fk)}
 .statline{display:flex;gap:14px;flex-wrap:wrap;font:600 .8rem var(--mono);color:var(--muted)}
 .statline .g{color:var(--good)}.statline .b{color:var(--bad)}.statline .w{color:var(--warn)}
+
+/* shared site theme: warm judge-site look, amber accent, soft panels */
+:root{--accent:#f0a030}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--accent:#ffb454}}
+:root[data-theme="dark"]{--accent:#ffb454}
+@view-transition{navigation:auto}
+.tab{border-radius:10px}
+.tab[aria-selected="true"],.btn.primary{background:var(--accent);border-color:var(--accent);color:#1c1917}
+.wk{border-radius:16px}
+button:focus-visible,select:focus-visible,input:focus-visible{outline-color:var(--accent)}
 </style>
 
 <div class="bar"><div class="bar-in">
