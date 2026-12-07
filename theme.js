@@ -66,16 +66,18 @@ const SB_URL='https://mcfqkyifphesuggfzohy.supabase.co', SB_KEY='sb_publishable_
 let sb=null, user=null, profile=null, canSync=false, pushTimer=0;
 const allDue=()=>Object.fromEntries(Object.keys(localStorage).filter(k=>k.startsWith('sk.due.')).map(k=>[k.slice(7),load(k,{})]));
 const busier=(a,b)=>!a?b:!b?a:(b.n>a.n?b:a);
-function mergeIn(remote){
+function mergeIn(remote,withPrefs=true){
   for(const part of ['days','topics']) for(const [k,v] of Object.entries(remote.activity?.[part]||{})) act[part][k]=busier(act[part][k],v);
   save('sk.act',act);
   for(const [kitId,items] of Object.entries(remote.due||{})){ const mine=load('sk.due.'+kitId,{});
     // ponytail: a question cleared on one device can come back from another. Harmless for a review queue; needs tombstones to fix.
     for(const [k,v] of Object.entries(items)) if(!mine[k]||v.at>mine[k].at) mine[k]=v;
     save('sk.due.'+kitId,mine) }
-  if(Object.keys(remote.prefs||{}).length){Object.assign(prefs,remote.prefs); save('sk.prefs',prefs); apply()}
+  if(withPrefs&&Object.keys(remote.prefs||{}).length){Object.assign(prefs,remote.prefs); save('sk.prefs',prefs); apply()}
 }
-async function push(){ clearTimeout(pushTimer); if(!canSync||!user) return;
+async function push(){ clearTimeout(pushTimer); pushTimer=0; if(!canSync||!user) return;
+  // Read before writing, so a second device left open cannot overwrite newer counts with its stale copy.
+  const cur=await sb.from('user_state').select('activity,due').eq('id',user.id).maybeSingle(); if(cur.data) mergeIn(cur.data,false);
   await sb.from('user_state').upsert({id:user.id,prefs,activity:act,due:allDue(),updated_at:new Date().toISOString()}) }
 function touch(){ if(canSync){clearTimeout(pushTimer); pushTimer=setTimeout(push,4000)} }
 async function loadAccount(){
