@@ -4,12 +4,12 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CO2123 Test 2 Study Kit</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=JetBrains+Mono:wght@400..800&display=swap">
 <style>
 /* Layout: sticky tab bar (Notes / Flashcards / Quiz / Mind map), one 820px reading column; diagrams are HTML/SVG built from tokens */
 :root{--bg:#f7f3f9;--surface:#fff;--sunk:#efe9f5;--fg:#262033;--muted:#6b6480;--line:#e2dbec;--hdr:#e9e2f2;
 --pk:#0f8f76;--fk:#c2551b;--good:#1f8a4c;--bad:#c23b3b;--warn:#b07a00;
---sans:"JetBrains Mono",ui-monospace,Consolas,monospace;--display:"JetBrains Mono",ui-monospace,Consolas,monospace;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+--sans:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;--display:"JetBrains Mono",ui-monospace,Consolas,monospace;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1a2b;--surface:#28243a;--sunk:#221f33;--fg:#f2edf7;--muted:#aaa2c0;--line:#3a3552;--hdr:#322d47;--pk:#6fd6bd;--fk:#f0904f;--good:#4cc47f;--bad:#f07070;--warn:#e3b341;color-scheme:dark}}
 :root[data-theme="dark"]{--bg:#1d1a2b;--surface:#28243a;--sunk:#221f33;--fg:#f2edf7;--muted:#aaa2c0;--line:#3a3552;--hdr:#322d47;--pk:#6fd6bd;--fk:#f0904f;--good:#4cc47f;--bad:#f07070;--warn:#e3b341;color-scheme:dark}
 html{scroll-behavior:smooth}
@@ -206,6 +206,24 @@ select,input{border-radius:10px}
 .qbox>*{animation:rise .35s cubic-bezier(.2,.7,.2,1) backwards}
 button:focus-visible,select:focus-visible,input:focus-visible{outline-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){body::after,[id^="v-"]:not([hidden]),.qbox>*{animation:none}}
+/* readability, from the research: a proportional face designed for legibility on running text (monospace kept
+   for headings, labels and code), 17px with 1.65 leading, lines capped near 70 characters, opaque panels and a
+   still, faint background behind anything that has to be read. */
+:root{--glow:.4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glow:.28}}
+:root[data-theme="dark"]{--glow:.28}
+body{font-size:17px;line-height:1.65}
+body::after{animation:none}
+p,li,dd{max-width:70ch}
+h1,h2,h3,.brand,.tab,.btn,.chip,th{font-family:var(--mono)}
+h3{font-size:1.05rem;margin-top:.8rem}
+table{font-size:.93rem}
+th{font-size:.76rem}
+.small{font-size:.92rem}
+.wk,.qbox,.card{background:var(--surface)}
+.wk{gap:16px;padding:26px}
+.selftest{justify-self:start;margin-top:4px}
+@media (max-width:600px){.wk{padding:18px}}
 </style>
 
 <div class="bar"><div class="bar-in">

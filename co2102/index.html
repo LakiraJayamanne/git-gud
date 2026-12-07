@@ -4,12 +4,12 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>CO2102 Databases Study Kit</title>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..800&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=JetBrains+Mono:wght@400..800&display=swap">
 <style>
 /* Layout: sticky tab bar (Notes / Flashcards / Quiz / Query drill / Mock test), one 820px reading column */
 :root{--bg:#f7f3f9;--surface:#fff;--sunk:#efe9f5;--fg:#262033;--muted:#6b6480;--line:#e2dbec;
 --pk:#0f8f76;--fk:#c2551b;--good:#1f8a4c;--bad:#c23b3b;
---sans:"JetBrains Mono",ui-monospace,Consolas,monospace;--display:"JetBrains Mono",ui-monospace,Consolas,monospace;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+--sans:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;--display:"JetBrains Mono",ui-monospace,Consolas,monospace;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#1d1a2b;--surface:#28243a;--sunk:#221f33;--fg:#f2edf7;--muted:#aaa2c0;--line:#3a3552;--pk:#6fd6bd;--fk:#f0904f;--good:#4cc47f;--bad:#f07070;color-scheme:dark}}
 *{box-sizing:border-box}
 [hidden]{display:none!important}
@@ -123,6 +123,24 @@ select,input{border-radius:10px}
 .qbox>*{animation:rise .35s cubic-bezier(.2,.7,.2,1) backwards}
 button:focus-visible,select:focus-visible,input:focus-visible{outline-color:var(--accent)}
 @media (prefers-reduced-motion:reduce){body::after,[id^="v-"]:not([hidden]),.qbox>*{animation:none}}
+/* readability, from the research: a proportional face designed for legibility on running text (monospace kept
+   for headings, labels and code), 17px with 1.65 leading, lines capped near 70 characters, opaque panels and a
+   still, faint background behind anything that has to be read. */
+:root{--glow:.4}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--glow:.28}}
+:root[data-theme="dark"]{--glow:.28}
+body{font-size:17px;line-height:1.65}
+body::after{animation:none}
+p,li,dd{max-width:70ch}
+h1,h2,h3,.brand,.tab,.btn,.chip,th{font-family:var(--mono)}
+h3{font-size:1.05rem;margin-top:.8rem}
+table{font-size:.93rem}
+th{font-size:.76rem}
+.small{font-size:.92rem}
+.wk,.qbox,.card{background:var(--surface)}
+.wk{gap:16px;padding:26px}
+.selftest{justify-self:start;margin-top:4px}
+@media (max-width:600px){.wk{padding:18px}}
 </style>
 </head>
 <body>
@@ -1207,6 +1225,11 @@ addEventListener('hashchange',()=>show(location.hash.slice(1)));
 
 // notes: contents chips
 document.querySelectorAll('#v-notes .wk').forEach(s=>{const c=el('button','chip',s.querySelector('h2').textContent); c.onclick=()=>s.scrollIntoView({behavior:'smooth'}); $('#toc').append(c)});
+
+// notes: each numbered section ends with a button that opens the quiz on that section's topic
+const SECTION_TOPIC={1:'model',2:'er',3:'norm',4:'sql',5:'sql',6:'sub',7:'join',8:'keys',9:'alter',10:'grant',11:'trig',12:'sec'};
+document.querySelectorAll('#v-notes .wk').forEach(s=>{const t=SECTION_TOPIC[parseInt(s.querySelector('h2')?.textContent)]; if(!t) return;
+  const b=el('button','btn selftest','Quiz yourself on this section'); b.onclick=()=>{$('#qtopic').value=t; show('quiz'); askQuiz()}; s.append(b)});
 
 const topicSelect=s=>{s.append(new Option('All topics','all')); Object.entries(TOPICS).forEach(([k,v])=>s.append(new Option(v,k)))};
 
