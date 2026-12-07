@@ -2,6 +2,7 @@
 create table scores (
   id bigint generated always as identity primary key,
   user_id uuid not null default auth.uid() references auth.users on delete cascade,
+  kit text not null,  -- which study kit, e.g. 'co2102'
   name text not null check (char_length(name) between 1 and 24),
   full_len boolean not null,
   score numeric not null check (score between 0 and 50),

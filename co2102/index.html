@@ -1,0 +1,1317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CO2102 Databases Study Kit</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: sticky tab bar (Notes / Flashcards / Quiz / Query drill / Mock test), one 820px reading column */
+:root{--bg:#f4f6fb;--surface:#fff;--sunk:#eef1f8;--fg:#1b2233;--muted:#5b6478;--line:#d3d9e6;
+--pk:#2f5bd3;--fk:#c2551b;--good:#1f8a4c;--bad:#c23b3b;
+--sans:"Inter",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#11141c;--surface:#1a1f2b;--sunk:#151a24;--fg:#e6e9f2;--muted:#9aa3b8;--line:#2f3749;--pk:#86a3ff;--fk:#f0904f;--good:#4cc47f;--bad:#f07070;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.6 var(--sans)}
+.bar{position:sticky;top:0;z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar-in{max-width:820px;margin:0 auto;padding:10px 16px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.brand{font:700 .95rem var(--mono);margin-right:auto}
+.tab{font:600 .85rem var(--sans);border:1px solid var(--line);background:var(--sunk);color:var(--fg);padding:6px 12px;border-radius:999px;cursor:pointer}
+.tab[aria-selected="true"]{background:var(--pk);border-color:var(--pk);color:var(--surface)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--pk);outline-offset:2px}
+main{max-width:820px;margin:0 auto;padding:24px 16px 64px;display:grid;gap:22px}
+main>*{min-width:0}
+h1{font-size:1.55rem;line-height:1.25;margin:0}
+h2{font-size:1.25rem;margin:0}
+h3{font-size:1rem;margin:.4rem 0 0}
+p{margin:0}
+.muted{color:var(--muted)}
+.small{font-size:.86rem}
+.wk{display:grid;gap:12px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:20px;min-width:0;scroll-margin-top:70px}
+.wk>*{min-width:0}
+ul,ol{margin:0;padding-left:1.3em;display:grid;gap:4px}
+code{font-family:var(--mono);font-size:.86em;background:var(--sunk);padding:1px 4px;border-radius:4px}
+pre{margin:0;background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:10px 12px;font:12.5px/1.55 var(--mono);overflow-x:auto;white-space:pre-wrap}
+pre code{background:none;padding:0}
+table{border-collapse:collapse;font-size:.86rem;display:block;overflow-x:auto;max-width:100%}
+th,td{text-align:left;padding:6px 9px;border-bottom:1px solid var(--line);vertical-align:top}
+th{color:var(--muted);font-weight:600;font-size:.74rem;letter-spacing:.05em;text-transform:uppercase;white-space:nowrap}
+.trap{border-left:3px solid var(--bad);padding:2px 0 2px 12px;font-size:.93rem}
+.rule{border-left:3px solid var(--good);padding:2px 0 2px 12px;font-size:.93rem;display:grid;gap:8px}
+.toc,.ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.chip{font:600 .78rem var(--sans);border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:4px 10px;border-radius:999px;cursor:pointer}
+select{font:500 .85rem var(--sans);background:var(--surface);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:6px 8px}
+.btn{font:600 .88rem var(--sans);border:1px solid var(--line);background:var(--surface);color:var(--fg);padding:9px 16px;border-radius:999px;cursor:pointer}
+.btn.primary{background:var(--pk);border-color:var(--pk);color:var(--surface)}
+.btn.bad{border-color:var(--bad);color:var(--bad)}
+.btn.good{border-color:var(--good);color:var(--good)}
+.eyebrow{font:600 .72rem var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--pk)}
+/* questions */
+.qbox{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:20px;display:grid;gap:14px;min-width:0}
+.qbox>*,.qw>*{min-width:0}
+.qw{display:grid;gap:12px}
+.qt{font-weight:600;font-size:1.02rem}
+.tbls{display:grid;gap:10px;background:var(--sunk);border:1px solid var(--line);border-radius:10px;padding:12px}
+.tbls b{font:600 .78rem var(--mono)}
+.tbls td,.tbls th{padding:3px 8px;font-size:.8rem}
+.opts{display:grid;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;border:1px solid var(--line);background:var(--sunk);color:var(--fg);border-radius:10px;padding:10px 12px;font:inherit;font-size:.93rem;cursor:pointer}
+.opt .l{font:700 .8rem var(--mono);color:var(--muted);padding-top:2px}
+.opt[aria-pressed="true"]{border-color:var(--pk);background:color-mix(in srgb,var(--pk) 12%,var(--sunk))}
+.opt.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 16%,var(--sunk))}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,var(--sunk))}
+.fillc{font:13px/2.1 var(--mono);background:var(--sunk);border:1px solid var(--line);border-radius:8px;padding:10px 12px;overflow-wrap:anywhere}
+.fillc input{font:600 13px var(--mono);width:9.5em;padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--surface);color:var(--fg)}
+.fillc input.right{border-color:var(--good)}
+.fillc input.wrong{border-color:var(--bad)}
+.mrow{display:grid;grid-template-columns:minmax(0,34%) 1fr;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line)}
+.mrow select{width:100%;min-width:0}
+.mrow select.right{border-color:var(--good)}
+.mrow select.wrong{border-color:var(--bad)}
+.mrow .fix{grid-column:2;font-size:.84rem;color:var(--good)}
+@media (max-width:560px){.mrow{grid-template-columns:1fr}.mrow .fix{grid-column:1}}
+.why{border-left:3px solid var(--pk);padding-left:12px;font-size:.92rem;white-space:pre-line}
+.verdict{font-weight:700}.verdict.ok{color:var(--good)}.verdict.no{color:var(--bad)}
+.statline{display:flex;gap:14px;flex-wrap:wrap;font:600 .8rem var(--mono);color:var(--muted)}
+.score{font:700 2.2rem var(--mono)}
+.timer{font:700 1rem var(--mono)}
+.timer.low{color:var(--bad)}
+/* flashcards */
+.card{width:100%;min-height:220px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:22px;display:grid;grid-template-rows:auto 1fr auto;gap:12px;cursor:pointer;text-align:left;color:var(--fg);font:inherit}
+.card .meta{display:flex;justify-content:space-between;font:600 .75rem var(--mono);color:var(--muted)}
+.card .q{font-size:1.15rem;font-weight:600;line-height:1.4;align-self:center}
+.card .ans{font-size:1rem;line-height:1.55;align-self:center;border-top:1px dashed var(--line);padding-top:12px}
+.card .hint{font-size:.78rem;color:var(--muted);text-align:center}
+mark{background:color-mix(in srgb,#ffd84d 60%,transparent);color:inherit;padding:0 3px;border-radius:3px;font-weight:600}
+.mem{border-left:3px solid #d9a400;background:color-mix(in srgb,#ffd84d 16%,transparent);padding:8px 12px;border-radius:0 8px 8px 0;font-size:.93rem}
+/* wide screens: the two tables stay on the left while the notes scroll on the right */
+@media (min-width:1180px){
+#v-notes{max-width:1340px;grid-template-columns:480px minmax(0,1fr);align-items:start}
+#v-notes>*{grid-column:2}
+#v-notes>section:first-of-type{grid-column:1;grid-row:1/span 14;position:sticky;top:64px;max-height:calc(100vh - 76px);overflow:auto;padding:14px;gap:8px}
+#v-notes>section:first-of-type td,#v-notes>section:first-of-type th{padding:4px 5px;font-size:.76rem;white-space:nowrap}
+#v-notes>section:first-of-type th{font-size:.64rem}
+}
+mark.s{background:color-mix(in srgb,#5b9bff 50%,transparent)}
+mark.x{background:color-mix(in srgb,#f0605f 50%,transparent)}
+</style>
+</head>
+<body>
+
+<div class="bar"><div class="bar-in">
+  <span class="brand">CO2102 · Databases</span>
+  <button class="tab" data-view="notes" aria-selected="true">Notes</button>
+  <button class="tab" data-view="cards" aria-selected="false">Flashcards</button>
+  <button class="tab" data-view="quiz" aria-selected="false">Quiz</button>
+  <button class="tab" data-view="drill" aria-selected="false">Query drill</button>
+  <button class="tab" data-view="mock" aria-selected="false">Mock test</button>
+</div></div>
+
+<main id="v-notes">
+  <header style="display:grid;gap:10px">
+    <h1>Databases and Domain Modelling: class test revision</h1>
+    <p class="muted">Built from the Week 1 to 9 slides. Worked examples use the practice test's Member and Booking tables. Over half the marks are SQL querying, so spend the most time on sections 5 to 7 and on the Query drill tab.</p>
+    <div class="toc" id="toc"></div>
+  </header>
+<section class="wk">
+<h2 id="exam">The two tables used in these notes</h2>
+<p><b>Member</b></p>
+<table>
+<tr><th>MemberID</th><th>Name</th><th>Tier</th><th>MonthlyFee</th><th>JoinYear</th><th>City</th></tr>
+<tr><td>1</td><td>Grace Owusu</td><td>Premium</td><td>60</td><td>2021</td><td>Leicester</td></tr>
+<tr><td>2</td><td>Liam Walsh</td><td>Standard</td><td>35</td><td>2023</td><td>Derby</td></tr>
+<tr><td>3</td><td>Aisha Noor</td><td>Premium</td><td>60</td><td>2020</td><td>Leicester</td></tr>
+<tr><td>4</td><td>Tom Baker</td><td>Student</td><td>20</td><td>2024</td><td>Nottingham</td></tr>
+<tr><td>5</td><td>Fatima Said</td><td>Standard</td><td>35</td><td>2022</td><td>Derby</td></tr>
+<tr><td>6</td><td>Noah Clarke</td><td>Premium</td><td>60</td><td>2021</td><td>Leicester</td></tr>
+<tr><td>7</td><td>Ravi Kumar</td><td>Student</td><td>20</td><td>2024</td><td>Nottingham</td></tr>
+</table>
+<p><b>Booking</b></p>
+<table>
+<tr><th>BookingID</th><th>MemberID</th><th>ClassName</th><th>Spaces</th><th>PricePer</th><th>BookDate</th></tr>
+<tr><td>1</td><td>1</td><td>Yoga</td><td>2</td><td>8</td><td>2024-01-10</td></tr>
+<tr><td>2</td><td>1</td><td>Spin</td><td>1</td><td>12</td><td>2024-01-15</td></tr>
+<tr><td>3</td><td>2</td><td>Yoga</td><td>3</td><td>8</td><td>2024-02-02</td></tr>
+<tr><td>4</td><td>3</td><td>Spin</td><td>2</td><td>12</td><td>2024-02-20</td></tr>
+<tr><td>5</td><td>3</td><td>Boxing</td><td>1</td><td>15</td><td>2024-03-05</td></tr>
+<tr><td>6</td><td>4</td><td>Yoga</td><td>1</td><td>8</td><td>2024-03-11</td></tr>
+<tr><td>7</td><td>6</td><td>Boxing</td><td>4</td><td>15</td><td>2024-04-01</td></tr>
+<tr><td>8</td><td>6</td><td>Spin</td><td>2</td><td>12</td><td>2024-04-09</td></tr>
+</table>
+<p>Booking.MemberID is a foreign key to Member.MemberID. Members 5 and 7 have no bookings.</p>
+<p class="small">Highlights: <mark>what a term means</mark> <mark class="s">how SQL behaves</mark> <mark class="x">limits and traps</mark></p>
+</section>
+<section class="wk">
+<h2 id="model">1 The relational model (Week 1)</h2>
+<p>A relational database stores everything in tables. Three sets of words mean the same things:</p>
+<table>
+<tr><th>Everyday</th><th>Relational model</th><th>Programmer</th></tr>
+<tr><td>Table</td><td><mark>Relation</mark></td><td>File</td></tr>
+<tr><td>Row</td><td><mark>Tuple</mark></td><td>Record</td></tr>
+<tr><td>Column</td><td><mark>Attribute</mark></td><td>Field</td></tr>
+</table>
+<ul>
+<li><b>Degree</b> = number of <mark>columns</mark>. Member has degree 6.</li>
+<li><b>Cardinality</b> = number of <mark>rows</mark>. Member has cardinality 7.</li>
+<li><b>Domain</b> = the set of <mark>values a column is allowed to hold</mark>.</li>
+<li><b>Schema</b> = the table's name and its columns: <code>Member(MemberID, Name, Tier, ...)</code>.</li>
+</ul>
+
+<h3>The four keys</h3>
+<p>Think of them as one idea being narrowed down.</p>
+<table>
+<tr><th>Key</th><th>What it is</th><th>In Member</th></tr>
+<tr><td>Superkey</td><td>Any set of columns that <mark>uniquely identifies a row</mark>. <mark>Extra columns are allowed</mark>.</td><td>(MemberID), (MemberID, Name), (MemberID, Name, City), ...</td></tr>
+<tr><td>Candidate key</td><td>A superkey with <mark>nothing spare</mark>: remove any column and it stops being unique. A table can have several.</td><td>(MemberID)</td></tr>
+<tr><td>Primary key</td><td>The one candidate key <mark>chosen</mark> as the official identifier. One per table. <mark class="x">Unique and never NULL</mark>.</td><td>MemberID</td></tr>
+<tr><td>Foreign key</td><td>A column that <mark>refers to a key in another table</mark>.</td><td>Booking.MemberID points at Member.MemberID</td></tr>
+</table>
+<div class="rule">Superkey is the loose one ("any set that works"). Candidate key is the trimmed one ("a minimal superkey").</div>
+<p>A <b>composite key</b> is a key made of <mark>more than one column</mark>, unique only as a combination.</p>
+
+<h3>NULL and the two integrity rules</h3>
+<ul>
+<li><b>NULL</b> means <mark>unknown or not applicable</mark>. It is <mark class="x">not zero and not an empty string</mark>.</li>
+<li><b>Entity integrity:</b> <mark class="x">no part of a primary key may be NULL</mark>.</li>
+<li><b>Referential integrity:</b> a foreign key value must <mark>match an existing value</mark> in the table it refers to, or be NULL. A booking for MemberID 99 is not allowed, because there is no member 99.</li>
+</ul>
+
+<h3>Why databases (the file-based approach)</h3>
+<p>Before databases each program kept its own files. The problems: data is <mark>separated and duplicated</mark>, the same fact can disagree in two places, changing a file's structure breaks the programs, formats are incompatible, and only fixed queries are possible. A database is a <b>shared collection of logically related data, plus a description of that data</b>.</p>
+<p>Facts sometimes asked: the relational model was invented by <b>E.F. Codd at IBM in 1970</b>. SQL came from IBM's System R project.</p>
+</section>
+<section class="wk">
+<h2 id="er">2 ER modelling (Week 2)</h2>
+<ul>
+<li><b>Entity:</b> <mark>a thing you store data about</mark> (Member, Booking). Drawn as a <mark>rectangle</mark>.</li>
+<li><b>Strong entity:</b> <mark>exists on its own</mark> (Member). <b>Weak entity:</b> <mark>only exists because of another one</mark> and has no identifier of its own (next of kin, an order line).</li>
+<li><b>Relationship:</b> an association between entities (a member makes a booking). Drawn as a <mark>diamond</mark>.</li>
+</ul>
+<h3>Attribute types</h3>
+<table>
+<tr><th>Type</th><th>Meaning</th><th>Example</th></tr>
+<tr><td>Simple</td><td>One <mark>indivisible</mark> value</td><td>Surname</td></tr>
+<tr><td>Composite</td><td>Made of <mark>parts</mark></td><td>Address (street, town, postcode)</td></tr>
+<tr><td>Multi-valued</td><td>Can hold <mark>several values</mark></td><td>Phone numbers</td></tr>
+<tr><td>Derived</td><td><mark>Worked out</mark> from another attribute</td><td>Age, from date of birth</td></tr>
+</table>
+<h3>Degree and cardinality of a relationship</h3>
+<ul>
+<li><b>Degree</b> = <mark>how many entity types</mark> take part: unary (1, e.g. "married to"), binary (2), ternary (3).</li>
+<li><b>Maximum cardinality</b> = <mark>the most</mark> that can take part: 1:1, 1:N, N:M.</li>
+<li><b>Minimum cardinality</b> = whether taking part is <mark>required</mark>: <mark>0 is optional</mark> (drawn as an oval), <mark>1 is mandatory</mark> (drawn as a hash mark).</li>
+</ul>
+<p>Member to Booking is <b>1:N</b>: one member can have many bookings, each booking has one member. A member does not need a booking (minimum 0); a booking must have a member (minimum 1).</p>
+<div class="rule">A many-to-many relationship cannot be stored directly. It becomes a <mark>third "junction" table</mark> holding a foreign key to each side, and those two columns together are its <mark>composite primary key</mark>.</div>
+</section>
+<section class="wk">
+<h2 id="norm">3 Normalisation (Week 3)</h2>
+<p>Normalisation removes repeated data so the three anomalies cannot happen.</p>
+<table>
+<tr><th>Anomaly</th><th>What goes wrong</th></tr>
+<tr><td>Insertion</td><td>You <mark>cannot add one fact without also having another</mark> (cannot add a trainer until they have a visit).</td></tr>
+<tr><td>Update</td><td>The <mark>same fact is stored in many rows</mark>, so changing it in one place and missing another leaves the data inconsistent.</td></tr>
+<tr><td>Deletion</td><td>Deleting a row also <mark>destroys a different fact you wanted</mark> (delete the last visit and the trainer's phone number is gone).</td></tr>
+</table>
+<h3>Functional dependency</h3>
+<p><code>X → Y</code> ("X determines Y") means: if two rows have the <mark>same X, they must have the same Y</mark>. <code>MemberID → Name</code> is true. <code>Tier → Name</code> is false, because two Premium members have different names.</p>
+<h3>The three normal forms</h3>
+<table>
+<tr><th>Form</th><th>Rule</th><th>What it removes</th></tr>
+<tr><td>1NF</td><td>Every cell holds <mark>one atomic value</mark></td><td>Lists in a cell, repeating groups</td></tr>
+<tr><td>2NF</td><td>1NF, and every non-key column depends on the <mark><i>whole</i> primary key</mark></td><td><mark>Partial dependency</mark> (depending on part of a composite key)</td></tr>
+<tr><td>3NF</td><td>2NF, and <mark class="x">no non-key column depends on another non-key column</mark></td><td><mark>Transitive dependency</mark></td></tr>
+</table>
+<p>Each form includes the one before: a table cannot be in 3NF without being in 2NF and 1NF. A table with a <mark>single-column primary key is automatically in 2NF</mark>, because there is no "part of the key" to depend on.</p>
+<h3>Worked example: the exam's GymVisit table</h3>
+<pre>GymVisit(MemberID, VisitDate, ClassName, TrainerName, TrainerPhone)
+Primary key: (MemberID, VisitDate, ClassName)
+Each visit has one trainer. Each trainer has one phone number.</pre>
+<ul>
+<li>TrainerName depends on the whole key, which is fine.</li>
+<li>TrainerPhone depends on TrainerName, and TrainerName is not a key. That is a <b>transitive dependency</b>, so the table is <b>not in 3NF</b>.</li>
+<li>The same trainer's phone is repeated on every visit row, so there is an <b>update anomaly</b>.</li>
+<li>VisitDate alone is not a key: many visits happen on one date.</li>
+</ul>
+<p>The fix is to split it:</p>
+<pre>Visit(MemberID, VisitDate, ClassName, TrainerName)
+Trainer(TrainerName, TrainerPhone)</pre>
+</section>
+<section class="wk">
+<h2 id="sqlbasics">4 SQL basics (Week 3)</h2>
+<table>
+<tr><th>Group</th><th>Does</th><th>Commands</th></tr>
+<tr><td>D<mark class="s">D</mark>L, data definition</td><td>Builds and changes <mark class="s">structure</mark></td><td>CREATE, ALTER, DROP</td></tr>
+<tr><td>D<mark class="s">M</mark>L, data manipulation</td><td>Reads and changes <mark class="s">data</mark></td><td>SELECT, INSERT, UPDATE, DELETE</td></tr>
+<tr><td>D<mark class="s">C</mark>L, data control</td><td>Controls <mark class="s">access</mark></td><td>GRANT, REVOKE</td></tr>
+</table>
+<img src="jackpot.png" alt="Jackpot." style="width:260px;max-width:100%;border-radius:10px">
+<pre>CREATE TABLE Member (
+  MemberID   INT,
+  Name       VARCHAR(50),
+  MonthlyFee NUMERIC(5,2),
+  PRIMARY KEY (MemberID)
+);
+
+INSERT INTO Member VALUES (8, 'Sam Lee', 'Student', 20, 2025, 'Derby');
+INSERT INTO Member (MemberID, Name) VALUES (9, 'Jo Park');   -- other columns become NULL
+
+UPDATE Member SET Tier = 'Premium' WHERE MemberID = 4;       -- one row
+UPDATE Member SET Tier = 'Premium';                          -- EVERY row
+
+DELETE FROM Member WHERE MemberID = 9;                       -- one row
+DELETE FROM Member;                                          -- all rows, table stays
+DROP TABLE Member;                                           -- the table itself is gone</pre>
+<ul>
+<li><code>CHAR(n)</code> is <mark class="s">fixed length</mark>, <code>VARCHAR(n)</code> is <mark class="s">variable length</mark> up to n.</li>
+<li><code>NUMERIC(p,d)</code>: <mark class="s">p digits in total, d after the point</mark>. <code>NUMERIC(3,1)</code> holds 44.5 but not 444.5 or 0.32.</li>
+<li>Text goes in <mark class="s">single quotes</mark>. Statements end with a semicolon. <code>DESCRIBE Member;</code> shows a table's columns.</li>
+</ul>
+</section>
+<section class="wk">
+<h2 id="select">5 SELECT, clause by clause (Weeks 3 to 5)</h2>
+<p>You must <b>write</b> the clauses in this order:</p>
+<pre>SELECT   columns
+FROM     table
+WHERE    condition on rows
+GROUP BY columns
+HAVING   condition on groups
+ORDER BY columns
+LIMIT    n;</pre>
+<div class="rule">To work out what a query returns, <b>read</b> it in this order instead: FROM (which table), WHERE (cross out rows), GROUP BY (bundle what is left), HAVING (cross out bundles), SELECT (pick the columns), ORDER BY (sort), LIMIT (keep the first n).</div>
+
+<h3>WHERE: choosing rows</h3>
+<table>
+<tr><th>Operator</th><th>Example</th><th>Returns</th></tr>
+<tr><td><code>=</code> <code>&lt;&gt;</code> <code>&gt;</code> <code>&lt;</code> <code>&gt;=</code> <code>&lt;=</code></td><td><code>WHERE City = 'Leicester'</code></td><td>Grace, Aisha, Noah</td></tr>
+<tr><td><code>AND</code>, <code>OR</code></td><td><code>WHERE Tier = 'Student' AND JoinYear = 2024</code></td><td>Tom, Ravi</td></tr>
+<tr><td><code>BETWEEN</code> (<mark class="s">includes both ends</mark>)</td><td><code>WHERE MonthlyFee BETWEEN 30 AND 60</code></td><td>5 members (the 35s and the 60s)</td></tr>
+<tr><td><code>IN</code> (any value in a list)</td><td><code>WHERE City IN ('Derby', 'Nottingham')</code></td><td>Liam, Tom, Fatima, Ravi</td></tr>
+<tr><td><code>LIKE</code> (pattern)</td><td><code>WHERE Name LIKE '%ar%'</code></td><td>Noah Clarke, Ravi Kumar</td></tr>
+<tr><td><code>IS NULL</code></td><td><code>WHERE City IS NULL</code></td><td>rows with no city</td></tr>
+</table>
+<p><b>LIKE patterns:</b> <code>%</code> stands for <mark class="s">any run of characters, including none</mark>. <code>_</code> stands for <mark class="s">exactly one character</mark>.</p>
+<ul>
+<li><code>'A%'</code> starts with A: Aisha Noor.</li>
+<li><code>'%r'</code> ends with r: Aisha Noor, Tom Baker, Ravi Kumar.</li>
+<li><code>'_o%'</code> has o as the second letter: Tom Baker, Noah Clarke.</li>
+</ul>
+<div class="trap"><code>Name = '%an%'</code> looks for a name that is literally "%an%". <mark class="x">Patterns only work with <code>LIKE</code></mark>.</div>
+
+<h3>DISTINCT: no duplicates</h3>
+<pre>SELECT City FROM Member;           -- 7 rows, with repeats
+SELECT DISTINCT City FROM Member;  -- Leicester, Derby, Nottingham</pre>
+<p>DISTINCT <mark class="s">removes duplicates</mark>. It <mark class="x">does not sort</mark>.</p>
+
+<h3>Aggregate functions: one answer from many rows</h3>
+<table>
+<tr><th>Function</th><th>On Member.MonthlyFee</th></tr>
+<tr><td><code>COUNT(*)</code></td><td>7 (rows)</td></tr>
+<tr><td><code>SUM(MonthlyFee)</code></td><td>290</td></tr>
+<tr><td><code>AVG(MonthlyFee)</code></td><td>290 ÷ 7 ≈ 41.43</td></tr>
+<tr><td><code>MAX(MonthlyFee)</code></td><td>60</td></tr>
+<tr><td><code>MIN(MonthlyFee)</code></td><td>20</td></tr>
+</table>
+<p><code>AS</code> renames a column in the result: <code>SELECT COUNT(*) AS n</code>.</p>
+
+<h3>GROUP BY: one answer per group</h3>
+<p>GROUP BY bundles rows that share a value, and the aggregate is then worked out for each bundle. The words <mark class="s">"per", "each" or "for every" in a question mean GROUP BY</mark>.</p>
+<pre>SELECT Tier, COUNT(*) AS n
+FROM Member
+GROUP BY Tier;</pre>
+<table><tr><th>Tier</th><th>n</th></tr><tr><td>Premium</td><td>3</td></tr><tr><td>Standard</td><td>2</td></tr><tr><td>Student</td><td>2</td></tr></table>
+<pre>SELECT ClassName, SUM(Spaces) AS Total
+FROM Booking
+GROUP BY ClassName
+ORDER BY Total DESC;</pre>
+<table><tr><th>ClassName</th><th>Total</th><th>Working</th></tr><tr><td>Yoga</td><td>6</td><td>2 + 3 + 1</td></tr><tr><td>Spin</td><td>5</td><td>1 + 2 + 2</td></tr><tr><td>Boxing</td><td>5</td><td>1 + 4</td></tr></table>
+
+<h3>HAVING: choosing groups</h3>
+<pre>SELECT Tier, COUNT(*) AS n
+FROM Member
+GROUP BY Tier
+HAVING COUNT(*) &gt; 2;      -- only Premium, 3</pre>
+<div class="rule"><b>WHERE</b> filters rows <mark class="s"><i>before</i> grouping</mark> and <mark class="x">cannot contain an aggregate</mark>. <b>HAVING</b> filters groups <mark class="s"><i>after</i> grouping</mark> and is <mark class="s">where aggregates go</mark>. <b>GROUP BY</b> is the step in between that forms the groups.</div>
+
+<h3>ORDER BY and LIMIT</h3>
+<ul>
+<li><code>ORDER BY</code> sorts the final result. <mark class="s">Ascending is the default</mark>; <code>DESC</code> gives <mark class="s">highest first</mark>.</li>
+<li><code>LIMIT 1</code> keeps only the first row after sorting, so <code>ORDER BY Total DESC LIMIT 1</code> means <mark class="s">"the biggest"</mark>.</li>
+</ul>
+
+<h3>Worked example: all the clauses at once</h3>
+<pre>SELECT MemberID, SUM(Spaces * PricePer) AS Total
+FROM Booking
+GROUP BY MemberID
+ORDER BY Total DESC
+LIMIT 1;</pre>
+<ol>
+<li>FROM Booking: all 8 rows.</li>
+<li>No WHERE, so nothing is crossed out.</li>
+<li>GROUP BY MemberID: bundles for members 1, 2, 3, 4 and 6.</li>
+<li>For each bundle add up Spaces × PricePer: member 1 = 16 + 12 = 28; member 2 = 24; member 3 = 24 + 15 = 39; member 4 = 8; member 6 = 60 + 24 = 84.</li>
+<li>ORDER BY Total DESC: 84, 39, 28, 24, 8.</li>
+<li>LIMIT 1: member 6, total 84.</li>
+</ol>
+
+<h3>NULL in queries</h3>
+<ul>
+<li><mark class="s">Arithmetic with NULL gives NULL</mark>: <code>4 * NULL</code> is NULL.</li>
+<li><mark class="s">Comparing with NULL gives UNKNOWN</mark>, so the row is not selected. <code>WHERE Price &gt; 0</code> skips rows where Price is NULL.</li>
+<li>To test for it write <code>IS NULL</code> or <code>IS NOT NULL</code>, <mark class="x">never <code>= NULL</code></mark>.</li>
+</ul>
+</section>
+<section class="wk">
+<h2 id="sub">6 Subqueries (Week 4)</h2>
+<p>A subquery is a SELECT inside another query, in brackets, usually in the WHERE clause. <b>The inner query runs first</b>, once, and its result is handed to the outer query.</p>
+<pre>SELECT COUNT(*)
+FROM Member
+WHERE MonthlyFee &gt; (SELECT AVG(MonthlyFee) FROM Member);</pre>
+<ol>
+<li>Inner: the average fee is 290 ÷ 7 ≈ 41.43.</li>
+<li>Outer: how many members pay more than 41.43? The three paying 60. Answer: 3.</li>
+</ol>
+
+<h3>Single-row and multiple-row</h3>
+<ul>
+<li>A <b>single-row</b> subquery returns <mark class="s">one value</mark>. Use <code>=</code>, <code>&gt;</code>, <code>&lt;</code>, <code>&gt;=</code>, <code>&lt;=</code>, <code>&lt;&gt;</code> with it.</li>
+<li>A <b>multiple-row</b> subquery returns <mark class="s">a list</mark>. Use <code>IN</code>, <code>ANY</code> or <code>ALL</code> with it.</li>
+</ul>
+<div class="trap">Putting <code>=</code> or <code>&gt;</code> in front of a subquery that returns <mark class="x">several rows is an error</mark>. That was the slides' "earn more than the managers" example with three managers.</div>
+
+<h3>IN</h3>
+<pre>SELECT Name FROM Member
+WHERE MemberID IN (SELECT MemberID FROM Booking);</pre>
+<p>The inner query gives the member IDs that appear in Booking: 1, 2, 3, 4, 6. The result is Grace, Liam, Aisha, Tom and Noah. With <code>NOT IN</code> you would get the members with no bookings: Fatima and Ravi.</p>
+
+<h3>ANY and ALL</h3>
+<p>Suppose the subquery returns the list (8, 12), the prices of Yoga and Spin:</p>
+<pre>SELECT * FROM Booking
+WHERE PricePer &gt; ANY (SELECT PricePer FROM Booking
+                      WHERE ClassName IN ('Yoga', 'Spin'));</pre>
+<table>
+<tr><th>Operator</th><th>Means</th><th>With the list (8, 12)</th><th>Bookings returned</th></tr>
+<tr><td><code>&gt; ANY</code></td><td>more than at least one of them = more than the <b>minimum</b></td><td>&gt; 8</td><td>prices 12 and 15</td></tr>
+<tr><td><code>&lt; ANY</code></td><td>less than at least one = less than the <b>maximum</b></td><td>&lt; 12</td><td>price 8</td></tr>
+<tr><td><code>&gt; ALL</code></td><td>more than every one = more than the <b>maximum</b></td><td>&gt; 12</td><td>price 15 (Boxing)</td></tr>
+<tr><td><code>&lt; ALL</code></td><td>less than every one = less than the <b>minimum</b></td><td>&lt; 8</td><td>none</td></tr>
+<tr><td><code>= ANY</code></td><td>equal to one of them, the same as <code>IN</code></td><td>8 or 12</td><td>prices 8 and 12</td></tr>
+</table>
+<p><code>SOME</code> is another word for <code>ANY</code>.</p>
+</section>
+<section class="wk">
+<h2 id="joins">7 Joins (Week 4)</h2>
+<p>A join puts rows from two tables side by side where a column matches.</p>
+<pre>SELECT Name, ClassName
+FROM Member
+INNER JOIN Booking ON Member.MemberID = Booking.MemberID;</pre>
+<table>
+<tr><th>Join</th><th>Keeps</th><th>Member joined to Booking gives</th></tr>
+<tr><td><code>INNER JOIN</code></td><td>Only rows with a <mark class="s">match in both tables</mark></td><td>8 rows. Fatima and Ravi do not appear.</td></tr>
+<tr><td><code>LEFT JOIN</code></td><td><mark class="s">Every row of the left table</mark>; NULLs where the right has no match</td><td>10 rows: the 8, plus Fatima and Ravi with NULL booking columns.</td></tr>
+<tr><td><code>RIGHT JOIN</code></td><td><mark class="s">Every row of the right table</mark>; NULLs where the left has no match</td><td>8 rows: every booking has a member.</td></tr>
+<tr><td><code>FULL OUTER JOIN</code></td><td><mark class="s">Every row of both tables</mark></td><td>10 rows.</td></tr>
+<tr><td><code>NATURAL JOIN</code></td><td>Joins automatically on <mark class="s">columns with the same name</mark>, and shows that column once</td><td>Joins on MemberID; 8 rows.</td></tr>
+</table>
+<ul>
+<li>"Left" is the table written <mark class="s">before the word JOIN</mark>; "right" is the one after.</li>
+<li>An INNER JOIN never returns more rows than the LEFT JOIN of the same tables.</li>
+<li><b>MySQL has no FULL OUTER JOIN.</b> You build it: <code>LEFT JOIN ... UNION ... RIGHT JOIN</code>.</li>
+</ul>
+<h3>Join with GROUP BY</h3>
+<pre>SELECT Name, COUNT(BookingID) AS Bookings
+FROM Member
+LEFT JOIN Booking ON Member.MemberID = Booking.MemberID
+GROUP BY Name;</pre>
+<p>Grace 2, Liam 1, Aisha 2, Tom 1, Fatima 0, Noah 2, Ravi 0. The LEFT JOIN is what <mark class="s">keeps Fatima and Ravi in with a count of 0</mark>; an INNER JOIN would drop them.</p>
+</section>
+<section class="wk">
+<h2 id="keys">8 Keys in SQL (Week 4)</h2>
+<pre>CREATE TABLE Booking (
+  BookingID INT,
+  MemberID  INT,
+  PRIMARY KEY (BookingID),
+  FOREIGN KEY (MemberID) REFERENCES Member (MemberID)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
+);</pre>
+<ul>
+<li>A primary key is unique and cannot be NULL. A table has <mark class="s">exactly one</mark>. MySQL adds NOT NULL to it for you.</li>
+<li>A composite primary key is listed at the end: <code>PRIMARY KEY (AuthorID, BookID)</code>. <mark class="x">Each column may repeat; the pair may not</mark>.</li>
+<li>The table holding the foreign key is the <b>child</b>; the table it points at is the <b>parent</b>. The two columns must have the <mark class="s">same data type</mark>. They <mark class="x">do not need the same name</mark>.</li>
+</ul>
+<h3>What happens to children when the parent row changes</h3>
+<table>
+<tr><th>Option</th><th>If the parent row is deleted or its key updated</th></tr>
+<tr><td><code>CASCADE</code></td><td>The matching child rows are <mark class="s">deleted or updated too</mark></td></tr>
+<tr><td><code>SET NULL</code></td><td>The child's foreign key is <mark class="s">set to NULL</mark></td></tr>
+<tr><td><code>RESTRICT</code></td><td>The change is <mark class="x">refused while child rows exist</mark></td></tr>
+<tr><td><code>NO ACTION</code></td><td>The <mark class="s">same as RESTRICT</mark> in MySQL</td></tr>
+</table>
+<p>Inserting a child row whose foreign key matches no parent is always refused.</p>
+</section>
+<section class="wk">
+<h2 id="alter">9 ALTER TABLE (Week 6)</h2>
+<pre>ALTER TABLE students ADD email VARCHAR(100);                 -- new column
+ALTER TABLE modules  MODIFY title VARCHAR(150) NOT NULL;     -- change type or rules
+ALTER TABLE students RENAME COLUMN s_name TO full_name;      -- rename a column
+ALTER TABLE students DROP COLUMN phone;                      -- remove a column
+ALTER TABLE grades   RENAME TO results;                      -- rename the table</pre>
+<ul>
+<li>A newly added column is <mark class="s">NULL in every existing row</mark>. <mark class="s">ALTER changes the structure; UPDATE changes the data</mark>.</li>
+<li><b>MODIFY replaces the whole definition.</b> If the column was NOT NULL and you leave that out, it <mark class="s">becomes nullable</mark>.</li>
+<li>Making a column NOT NULL <mark class="x">fails if any row has NULL in it</mark>. Fill those rows in with UPDATE first.</li>
+<li>Widening a column is safe; shrinking can fail with "Data too long".</li>
+<li><mark class="s">DDL commits immediately</mark>, so a dropped column cannot be brought back with ROLLBACK.</li>
+</ul>
+</section>
+<section class="wk">
+<h2 id="grant">10 GRANT, REVOKE and roles (Week 6)</h2>
+<div class="rule"><b>Principle of least privilege:</b> give every account the <mark class="s">minimum access it needs</mark> to do its job, and nothing more.</div>
+<pre>CREATE USER 'sarah'@'localhost' IDENTIFIED BY 'password';
+
+GRANT SELECT ON studyhub.submissions TO 'sarah'@'localhost';
+GRANT SELECT (student_id, full_name) ON studyhub.students TO 'sarah'@'localhost';
+
+REVOKE UPDATE ON studyhub.grades FROM 'sarah'@'localhost';</pre>
+<ul>
+<li><b>GRANT</b> gives a privilege: <code>GRANT what ON where TO who</code>.</li>
+<li><b>REVOKE</b> takes one away: <code>REVOKE what ON where FROM who</code>. It <mark class="x">never adds anything</mark>.</li>
+<li>A brand new user has only <code>USAGE</code>: they can <mark class="s">log in and do nothing else</mark>.</li>
+<li>Scope, widest to narrowest: <code>*.*</code> (everything), <code>studyhub.*</code> (one database), <code>studyhub.grades</code> (one table), named columns.</li>
+<li>Privileges: SELECT, INSERT, UPDATE, DELETE, CREATE, ALTER, DROP, REFERENCES, ALL. <mark class="x">Only SELECT, INSERT, UPDATE and REFERENCES can be limited to columns</mark>.</li>
+<li><code>WITH GRANT OPTION</code> lets the receiver <mark class="s">pass the privilege on</mark> to others.</li>
+</ul>
+<h3>Roles: a named bundle of privileges</h3>
+<pre>CREATE ROLE 'ta_role';                                          -- 1 make it
+GRANT SELECT, UPDATE ON studyhub.grades TO 'ta_role';           -- 2 privileges to the role (has ON)
+GRANT 'ta_role' TO 'sarah'@'localhost';                         -- 3 role to the person (no ON)
+SET DEFAULT ROLE 'ta_role' TO 'sarah'@'localhost';              -- 4 switch it on</pre>
+<div class="trap">The grant chain: the DBA grants Ravi SELECT with GRANT OPTION, Ravi grants it to Hamza, then the DBA revokes it from Ravi. In <b>MySQL only Hamza still has it</b>, because MySQL does not cascade revokes. Oracle does cascade. PostgreSQL and SQL Server refuse unless you add CASCADE.</div>
+</section>
+<section class="wk">
+<h2 id="trig">11 Triggers (Week 7)</h2>
+<p>A trigger is SQL that runs <b>automatically</b> when the data in a table changes. You <mark class="x">never call it by name</mark>. It belongs to <mark class="s">one table and one event</mark>.</p>
+<pre>CREATE TRIGGER trigger_name
+BEFORE | AFTER   INSERT | UPDATE | DELETE
+ON table_name
+FOR EACH ROW
+trigger_body;</pre>
+<h3>BEFORE or AFTER</h3>
+<ul>
+<li><b>BEFORE</b> is the <mark class="s">gatekeeper</mark>: check the new data, fix it, or stop the change.</li>
+<li><b>AFTER</b> is the <mark class="s">record keeper</mark>: log or follow up once the change is saved.</li>
+</ul>
+<h3>NEW and OLD</h3>
+<table>
+<tr><th>Event</th><th>NEW (the row arriving)</th><th>OLD (the row before)</th></tr>
+<tr><td>INSERT</td><td>yes</td><td>no</td></tr>
+<tr><td>UPDATE</td><td>yes</td><td>yes</td></tr>
+<tr><td>DELETE</td><td>no</td><td>yes</td></tr>
+</table>
+<p>An insert has no earlier version, so no OLD. A delete has no later version, so no NEW.</p>
+<div class="rule"><mark class="x">Only a BEFORE trigger can change the data</mark> with <code>SET NEW.col = ...</code>. <mark class="x">OLD can only ever be read</mark>.</div>
+<h3>The three patterns</h3>
+<pre>-- FIX: BEFORE INSERT, change NEW
+CREATE TRIGGER flag_late
+BEFORE INSERT ON submissions
+FOR EACH ROW
+SET NEW.is_late = IF(NEW.submitted_at &gt; NEW.deadline, 1, 0);
+
+-- REJECT: BEFORE UPDATE, raise an error
+DELIMITER //
+CREATE TRIGGER check_mark
+BEFORE UPDATE ON grades
+FOR EACH ROW
+BEGIN
+  IF NEW.mark &lt; 0 OR NEW.mark &gt; 100 THEN
+    SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT = 'Mark must be 0 to 100';
+  END IF;
+END //
+DELIMITER ;
+
+-- LOG: AFTER UPDATE, write to another table
+CREATE TRIGGER log_mark_change
+AFTER UPDATE ON grades
+FOR EACH ROW
+INSERT INTO mark_audit (sub_id, old_mark, new_mark)
+VALUES (OLD.sub_id, OLD.mark, NEW.mark);</pre>
+<ul>
+<li><code>FOR EACH ROW</code>: an UPDATE that changes 300 rows fires the trigger <mark class="s">300 times</mark>.</li>
+<li><code>DELIMITER //</code> is needed when the body has <code>BEGIN ... END</code>, because the body contains semicolons.</li>
+<li><code>SIGNAL SQLSTATE '45000'</code> <mark class="x">raises an error and cancels the change</mark>.</li>
+<li><code>IF(condition, a, b)</code> is a function that returns a value in a query. <code>IF ... THEN ... END IF</code> is a statement inside a trigger.</li>
+<li>There is <mark class="x">no ALTER TRIGGER</mark>: <code>DROP TRIGGER IF EXISTS name;</code> then create it again. <code>SHOW TRIGGERS;</code> lists them.</li>
+<li>Reasons not to use one: hidden behaviour, hard to debug, slows bulk updates. For a simple rule a constraint is better: <code>CHECK (mark BETWEEN 0 AND 100)</code>.</li>
+</ul>
+</section>
+<section class="wk">
+<h2 id="sec">12 Database security (Week 8)</h2>
+<p>The database runs whatever SQL reaches it and <mark class="x">cannot tell an honest request from an attack</mark>, so attacks come through the application.</p>
+<h3>SQL injection</h3>
+<p>The app builds its query by <mark class="s">gluing the user's typing into a string</mark>:</p>
+<pre>"SELECT * FROM users WHERE username = '" + user + "' AND password = '" + pwd + "';"</pre>
+<p>If the attacker types <code>' OR '1'='1</code> as the username, the query becomes one whose WHERE is always true, so it <b>returns every user</b> and the attacker is logged in. A <code>UNION SELECT</code> can read other tables, and <code>--</code> comments out the rest of the original query.</p>
+<div class="rule">The fix is a <b>parameterised query</b>: the <mark class="s">SQL and the data are sent separately</mark>, so input can never become code.
+<pre>query = "SELECT * FROM users WHERE username = ? AND password = ?"
+cursor.execute(query, (user, pwd))</pre></div>
+<h3>Defence in depth</h3>
+<p>Assume one layer will fail, so have several:</p>
+<ul>
+<li>Parameterised queries.</li>
+<li>Least privilege: the app uses a limited account, <mark class="x">never root</mark>.</li>
+<li>Passwords stored as a <b>salted one-way hash</b> (bcrypt, Argon2), <mark class="x">never plain text</mark>.</li>
+<li>Database error messages hidden from users.</li>
+<li>Software kept patched.</li>
+<li>Audit triggers to record what changed.</li>
+<li>Secrets kept out of the code: environment variables or a secrets manager, and rotated.</li>
+</ul>
+<p><b>Authentication</b> asks <mark class="s">"who are you?"</mark>. <b>Authorisation</b> asks <mark class="s">"what may you do?"</mark>.</p>
+<p>Case study: <b>TalkTalk, 2015</b>. SQL injection against an unpatched MySQL database, about 157,000 customers affected, a £400,000 fine from the ICO.</p>
+</section>
+<section class="wk">
+<h2 id="traps">Traps to check before you answer</h2>
+<ul>
+<li>Degree is columns; cardinality is rows.</li>
+<li>Superkey is any unique set; candidate key is a minimal one.</li>
+<li>WHERE is before grouping and takes no aggregates; HAVING is after and does.</li>
+<li><code>=</code> is exact; <code>LIKE</code> is for patterns with <code>%</code> and <code>_</code>.</li>
+<li><code>*</code> is all columns; <code>DISTINCT</code> is no duplicates.</li>
+<li>"Per" or "each" means GROUP BY. "Highest first" means ORDER BY ... DESC.</li>
+<li><code>&gt; ANY</code> is more than the minimum; <code>&gt; ALL</code> is more than the maximum.</li>
+<li>LEFT JOIN keeps every left row; INNER keeps only matches.</li>
+<li>DELETE removes rows; DROP removes the table; UPDATE with no WHERE hits every row.</li>
+<li>REVOKE only ever takes away.</li>
+<li>INSERT triggers have no OLD; DELETE triggers have no NEW; only BEFORE can SET NEW.</li>
+<li>Triggers fire automatically; nobody calls them.</li>
+<li>A table in 3NF must also be in 2NF and 1NF.</li>
+</ul>
+</section>
+</main>
+
+<main id="v-cards" hidden>
+  <div class="ctl">
+    <select id="ctopic" aria-label="Topic"></select>
+    <button class="btn" id="creset">Restart deck</button>
+    <span class="statline" id="cstat"></span>
+  </div>
+  <button class="card" id="card"></button>
+  <div class="ctl" style="justify-content:center">
+    <button class="btn bad" id="cagain">Again</button>
+    <button class="btn good" id="cgot">Got it</button>
+  </div>
+</main>
+
+<main id="v-quiz" hidden>
+  <div class="ctl">
+    <select id="qtopic" aria-label="Topic"></select>
+    <select id="qfmt" aria-label="Question type">
+      <option value="all">All question types</option>
+      <option value="mc">Multiple choice</option>
+      <option value="multi">Multiple answer</option>
+      <option value="fill">Fill in the blank</option>
+      <option value="match">Matching</option>
+    </select>
+    <span class="statline" id="qstat"></span>
+  </div>
+  <div class="qbox" id="qbox"></div>
+</main>
+
+<main id="v-drill" hidden>
+  <p class="muted">Every question here is freshly generated: the tables change each time, so you have to read them. Work the query out clause by clause before you pick.</p>
+  <div class="ctl"><span class="statline" id="dstat"></span></div>
+  <div class="qbox" id="dbox"></div>
+</main>
+
+<main id="v-mock" hidden>
+  <div class="qbox" id="mbox"></div>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+const $=(s,r=document)=>r.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.random()*a.length|0];
+const rnd=(lo,hi)=>lo+(Math.random()*(hi-lo+1)|0);
+const norm=s=>s.trim().replace(/\s+/g,' ').replace(/;$/,'').toLowerCase();
+const sum=a=>a.reduce((x,y)=>x+y,0);
+
+const TOPICS={model:'Relational model',er:'ER modelling',norm:'Normalisation',sql:'SQL querying',sub:'Subqueries',join:'Joins',keys:'Keys in SQL',alter:'ALTER TABLE',grant:'GRANT and roles',trig:'Triggers',sec:'Security'};
+const FORMATS={mc:'Multiple choice',multi:'Multiple answer',fill:'Fill in the blank',match:'Matching'};
+
+/* ---------- the practice test's tables ---------- */
+const FEE={Premium:60,Standard:35,Student:20}, PRICE={Yoga:8,Spin:12,Boxing:15};
+const NAMES=['Grace Owusu','Liam Walsh','Aisha Noor','Tom Baker','Fatima Said','Noah Clarke','Ravi Kumar'];
+const BASE={m:[[1,'Premium',2021,'Leicester'],[2,'Standard',2023,'Derby'],[3,'Premium',2020,'Leicester'],[4,'Student',2024,'Nottingham'],[5,'Standard',2022,'Derby'],[6,'Premium',2021,'Leicester'],[7,'Student',2024,'Nottingham']]
+  .map(([id,tier,year,city])=>({id,name:NAMES[id-1],tier,fee:FEE[tier],year,city})),
+ b:[[1,1,'Yoga',2,'2024-01-10'],[2,1,'Spin',1,'2024-01-15'],[3,2,'Yoga',3,'2024-02-02'],[4,3,'Spin',2,'2024-02-20'],[5,3,'Boxing',1,'2024-03-05'],[6,4,'Yoga',1,'2024-03-11'],[7,6,'Boxing',4,'2024-04-01'],[8,6,'Spin',2,'2024-04-09']]
+  .map(([id,mid,cls,spaces,date])=>({id,mid,cls,spaces,price:PRICE[cls],date}))};
+
+function tablesNode(d){
+  const w=el('div','tbls');
+  w.innerHTML='<b>Member</b><table><tr><th>MemberID</th><th>Name</th><th>Tier</th><th>MonthlyFee</th><th>JoinYear</th><th>City</th></tr>'+
+    d.m.map(r=>`<tr><td>${r.id}</td><td>${r.name}</td><td>${r.tier}</td><td>${r.fee}</td><td>${r.year}</td><td>${r.city}</td></tr>`).join('')+
+    '</table><b>Booking</b><table><tr><th>BookingID</th><th>MemberID</th><th>ClassName</th><th>Spaces</th><th>PricePer</th><th>BookDate</th></tr>'+
+    d.b.map(r=>`<tr><td>${r.id}</td><td>${r.mid}</td><td>${r.cls}</td><td>${r.spaces}</td><td>${r.price}</td><td>${r.date}</td></tr>`).join('')+'</table>';
+  return w;
+}
+
+/* ---------- question bank ---------- */
+const BANK=[];
+const M=(topic,q,opts,a,why,x)=>BANK.push({t:'mc',topic,q,opts,a,why,...x});
+const X=(topic,q,opts,a,why,x)=>BANK.push({t:'multi',topic,q,opts,a,why,...x});
+const F=(topic,q,code,a,why,x)=>BANK.push({t:'fill',topic,q,code,a,why,...x});
+const P=(topic,q,pairs,why,x)=>BANK.push({t:'match',topic,q,pairs,why,...x});
+const TB={tables:BASE};
+
+// relational model
+M('model','In the relational model, which term means the number of tuples (rows) in a relation?',['Degree','Cardinality','Domain','Schema'],1,'Cardinality is rows. Degree is columns.');
+M('model','Which term means the number of attributes (columns) in a relation?',['Cardinality','Degree','Domain','Tuple'],1,'Degree is columns. Cardinality is rows.');
+M('model','In the relational model, a row is called a…',['Attribute','Tuple','Relation','Domain'],1,'Table = relation, row = tuple, column = attribute.');
+M('model','Which is the relational-model word for a column?',['Tuple','Attribute','Record','Relation'],1,'Table = relation, row = tuple, column = attribute. "Record" and "field" are the programmer\'s words.');
+M('model','The Member table below has what degree and cardinality?',['Degree 6, cardinality 7','Degree 7, cardinality 6','Degree 6, cardinality 6','Degree 7, cardinality 7'],0,'Six columns, so degree 6. Seven rows, so cardinality 7.',TB);
+M('model','Which of these is a superkey of Member but NOT a candidate key?',['(MemberID, Name)','(MemberID)','(Tier)','(City)'],0,'(MemberID, Name) is unique, so it is a superkey, but Name is spare, so it is not minimal. (MemberID) alone is the candidate key. Tier and City repeat, so they are not keys at all.',TB);
+P('model','Match each term to its definition.',[['Superkey','Any set of columns that uniquely identifies a row'],['Candidate key','A minimal superkey'],['Primary key','The candidate key chosen as the official identifier'],['Foreign key','A column referencing a key in another table']],'Superkey is the loose one (extra columns allowed). Candidate key is a superkey with nothing spare.');
+X('model','Which statements about candidate and primary keys are correct?',['A primary key is chosen from the candidate keys.','A primary key column may be left NULL.','A table may have more than one candidate key.','Every candidate key must contain at least two columns.'],[0,2],'A primary key can never be NULL (entity integrity), and a candidate key can be a single column.');
+X('model','Which statements about foreign keys and referential integrity are correct?',['A foreign key value must match an existing value in the referenced table, or be NULL.','A foreign key must always have the same name as the column it references.','Referential integrity allows a foreign key to point to a row that does not exist.','A foreign key usually references the primary key of another table.'],[0,3],'The names do not have to match, only the data types. Pointing at a missing row is exactly what referential integrity forbids.');
+M('model','Entity integrity states that…',['no part of a primary key may be NULL','a foreign key must match a value in its parent table','every table must have a foreign key','every column must hold unique values'],0,'Entity integrity is about the primary key. The foreign key rule is referential integrity.');
+M('model','Which statement about NULL is correct?',['It means the value is unknown or not applicable','It is the same as the number 0','It is the same as an empty string','It can never appear in a foreign key column'],0,'NULL is not 0 and not an empty string. A foreign key is allowed to be NULL.');
+M('model','Who proposed the relational model?',['E.F. Codd at IBM, in 1970','Larry Ellison at Oracle, in 1977','Dennis Ritchie at Bell Labs, in 1972','Tim Berners-Lee at CERN, in 1989'],0,'Codd, IBM, 1970. SQL later came out of IBM\'s System R project.');
+X('model','Which are disadvantages of the file-based approach?',['The same data is duplicated across files.','Programs break when a file\'s structure changes (data dependence).','It makes ad hoc queries easy.','It gives central control of data integrity.'],[0,1],'The last two are advantages of a database, not of separate files.');
+M('model','A database is best described as…',['a shared collection of logically related data, together with a description of that data','a single large spreadsheet','a set of application programs that each manage their own files','any collection of unstructured text'],0,'"Shared", "logically related" and "self-describing" are the three key ideas.');
+
+// ER
+M('er','An entity that cannot exist without another entity, and has no identifier of its own, is a…',['Weak entity','Strong entity','Derived entity','Composite entity'],0,'Next of kin, or an order line: it only exists because of its parent.');
+P('er','Match each attribute type to its example.',[['Composite','An address made of street, town and postcode'],['Multi-valued','A person\'s phone numbers'],['Derived','Age, worked out from date of birth'],['Simple','A surname']],'Composite = made of parts. Multi-valued = several values. Derived = calculated from another attribute.');
+M('er','A relationship that involves three entity types has degree…',['ternary','binary','unary','many-to-many'],0,'Unary 1, binary 2, ternary 3. Many-to-many is a cardinality, not a degree.');
+M('er','One customer can place many orders, and each order is placed by exactly one customer. This relationship is…',['1:N','1:1','N:M','unary'],0,'One customer to many orders.');
+M('er','A student can join many societies, and a society has many students. The maximum cardinality is…',['N:M','1:N','1:1','0:1'],0,'Many on both sides.');
+M('er','A minimum cardinality of 0 means that taking part in the relationship is…',['optional','mandatory','limited to one','limited to many'],0,'0 = optional (drawn as an oval). 1 = mandatory (drawn as a hash mark).');
+M('er','How is a many-to-many relationship stored in a relational database?',['As a junction table holding a foreign key to each side','As a foreign key in either one of the two tables','By merging the two tables into one','It cannot be stored'],0,'The junction (link) table\'s two foreign keys together form its composite primary key.');
+M('er','In the module\'s ER diagrams, an entity is drawn as a … and a relationship as a …',['rectangle, diamond','diamond, rectangle','oval, rectangle','rectangle, oval'],0,'Rectangles for entities, diamonds for relationships.');
+M('er','"An ITEM must have a SUPPLIER, but a SUPPLIER does not have to supply an ITEM." Which is correct?',['Minimum cardinality is 1 on the SUPPLIER side and 0 on the ITEM side','Minimum cardinality is 0 on both sides','Maximum cardinality is 1 on both sides','It is a unary relationship'],0,'An item needs at least one supplier (mandatory, 1). A supplier may have no items (optional, 0).');
+
+// normalisation
+X('norm','Which statements about normal forms are correct?',['A relation can be in 3NF without being in 1NF.','2NF allows a non-key attribute to depend on part of a composite key.','3NF removes transitive dependencies between non-key attributes.','A relation in 1NF has only atomic values in each cell.'],[2,3],'Each form includes the one before it, and 2NF is exactly the form that bans partial dependencies.');
+P('norm','Match each normal form to what it requires.',[['1NF','Atomic values, no repeating groups'],['2NF','No partial dependency on part of a composite key'],['3NF','No transitive dependency between non-key columns']],'1NF: one value per cell. 2NF: whole key. 3NF: nothing but the key.');
+P('norm','Match each anomaly to its description.',[['Insertion anomaly','You cannot add one fact without also having another'],['Update anomaly','The same fact is in many rows and can become inconsistent'],['Deletion anomaly','Removing a row also loses a different fact']],'All three come from storing two kinds of fact in one table.');
+X('norm','GymVisit(MemberID, VisitDate, ClassName, TrainerName, TrainerPhone). The composite primary key is (MemberID, VisitDate, ClassName), each visit has one trainer, and each trainer has a unique name and one phone number. Which statements are correct?',['VisitDate alone is a suitable primary key.','TrainerPhone depends on TrainerName, which is a transitive dependency.','Storing the same trainer\'s phone number in multiple visit rows can lead to an update anomaly.','The relation is already in 3NF as written.'],[1,2],'TrainerPhone depends on TrainerName, a non-key column, so the table is not in 3NF. Many visits share a date, so VisitDate alone is not unique.');
+M('norm','What does the functional dependency X → Y mean?',['Two rows with the same X must have the same Y','Two rows with the same Y must have the same X','X is the primary key','X and Y are stored in different tables'],0,'"X determines Y". It does not work backwards.');
+M('norm','A table in 1NF with a single-column primary key is automatically in…',['2NF','3NF','neither 2NF nor 3NF','no normal form'],0,'A partial dependency needs a composite key. With one key column there is no "part of the key".');
+M('norm','Score(StudentNo, ModuleID, Marks, Convenor) has the key (StudentNo, ModuleID). Convenor depends only on ModuleID. This is a…',['partial dependency, which breaks 2NF','transitive dependency, which breaks 3NF','repeating group, which breaks 1NF','valid design in 3NF'],0,'Convenor depends on only part of the composite key.');
+M('norm','Order(OrderNo, Customer, ContactPerson, Total) has the key OrderNo. ContactPerson depends on Customer. This is a…',['transitive dependency, which breaks 3NF','partial dependency, which breaks 2NF','repeating group, which breaks 1NF','valid design in 3NF'],0,'A non-key column depends on another non-key column. The fix is a separate Customer(Customer, ContactPerson) table.');
+M('norm','A cell in the Module column contains "CO2102, CO2103". Which normal form does this break first?',['1NF','2NF','3NF','None'],0,'1NF needs one atomic value per cell.');
+M('norm','Which pair of tables puts GymVisit into 3NF?',['Visit(MemberID, VisitDate, ClassName, TrainerName) and Trainer(TrainerName, TrainerPhone)','Visit(MemberID, VisitDate) and Class(ClassName, TrainerName, TrainerPhone)','Visit(MemberID, TrainerPhone) and Trainer(TrainerName, VisitDate, ClassName)','It cannot be split'],0,'Move the column that depends on a non-key column (TrainerPhone) into its own table, keyed by what it depends on (TrainerName).');
+
+// SQL querying
+P('sql','Match each SQL clause to what it does.',[['WHERE','Restricts rows before grouping'],['GROUP BY','Combines rows into groups'],['HAVING','Restricts groups after grouping'],['ORDER BY','Sorts the final result']],'WHERE works on rows, HAVING works on groups, and GROUP BY is the step between them.');
+X('sql','Which statements about WHERE and HAVING are correct?',['SUM() can be used directly in the WHERE clause of the same query block to filter rows.','WHERE filters individual rows before grouping.','HAVING filters groups after GROUP BY has run.','HAVING filters individual rows before grouping takes place.'],[1,2],'Aggregates never go in WHERE.');
+X('sql','Which statements about the ORDER BY and DISTINCT clauses are correct?',['DISTINCT removes duplicate rows from the result.','ORDER BY must always come before WHERE in a query.','ORDER BY … DESC sorts results from highest to lowest.','DISTINCT sorts the result into ascending order.'],[0,2],'ORDER BY comes last. DISTINCT only removes duplicates; it does not sort.');
+F('sql','Complete the query to list each city once, with no duplicates.','SELECT ___ City FROM Member;',[['distinct']],'DISTINCT removes duplicates. * would mean "all columns".',TB);
+F('sql','Complete the query to find members whose name contains the letters \'ar\'.','SELECT Name FROM Member WHERE Name ___ \'%ar%\';',[['like']],'= only matches the exact text. LIKE treats % as "any run of characters".',TB);
+F('sql','Complete the query to show total spaces booked per class, highest first.','SELECT ClassName, SUM(Spaces) AS Total FROM Booking ___ ClassName ORDER BY Total ___;',[['group by'],['desc']],'"Per class" means GROUP BY. "Highest first" means DESC.',TB);
+F('sql','Complete the query to show only tiers with more than 2 members.','SELECT Tier, COUNT(*) FROM Member GROUP BY Tier ___ COUNT(*) > 2;',[['having']],'The condition uses an aggregate and applies to groups, so it is HAVING, not WHERE.',TB);
+F('sql','Complete the query to find members paying from 30 to 60 inclusive.','SELECT Name FROM Member WHERE MonthlyFee ___ 30 AND 60;',[['between']],'BETWEEN includes both ends.',TB);
+F('sql','Complete the query to find members with no city recorded.','SELECT Name FROM Member WHERE City ___ NULL;',[['is']],'= NULL never matches anything. Test for NULL with IS NULL.');
+F('sql','Complete the query to count the members.','SELECT ___(*) FROM Member;',[['count']],'COUNT(*) counts rows.');
+F('sql','Complete the statement to remove the Booking table completely.','___ TABLE Booking;',[['drop']],'DROP removes the table. DELETE FROM only removes its rows.');
+F('sql','Complete the statement to change member 4 to the Premium tier.','___ Member ___ Tier = \'Premium\' WHERE MemberID = 4;',[['update'],['set']],'UPDATE table SET column = value WHERE condition.');
+F('sql','Complete the statement to add a new member.','___ ___ Member VALUES (8, \'Sam Lee\', \'Student\', 20, 2025, \'Derby\');',[['insert'],['into']],'INSERT INTO table VALUES (…).');
+F('sql','Complete the query to sort members by fee, lowest first, written out explicitly.','SELECT Name, MonthlyFee FROM Member ___ MonthlyFee ___;',[['order by'],['asc']],'ORDER BY sorts. ASC is the default, but it can be written.');
+M('sql','In a LIKE pattern, the underscore _ matches…',['exactly one character','any run of characters, including none','a single digit only','a literal underscore'],0,'_ is exactly one character. % is any run of characters.');
+M('sql','Which pattern finds names with \'o\' as the second letter?',['\'_o%\'','\'%o%\'','\'o_%\'','\'%_o\''],0,'One character, then o, then anything.');
+M('sql','What does this do?<br><code>UPDATE Member SET Tier = \'Premium\';</code>',['Changes every row in the table','Gives an error, because WHERE is missing','Changes only the first row','Changes nothing'],0,'WHERE is optional. Without it the UPDATE applies to every row.');
+M('sql','What is the difference between <code>DELETE FROM t;</code> and <code>DROP TABLE t;</code>?',['DELETE removes all the rows but keeps the table; DROP removes the table itself','DELETE removes the table; DROP removes only the rows','They do the same thing','DELETE needs a WHERE clause; DROP does not'],0,'DELETE is DML and works on rows. DROP is DDL and removes the structure.');
+P('sql','Match each SQL language group to its commands.',[['DDL','CREATE, ALTER, DROP'],['DML','SELECT, INSERT, UPDATE, DELETE'],['DCL','GRANT, REVOKE']],'Definition builds structure, manipulation works with data, control handles access.');
+M('sql','A column is declared <code>NUMERIC(3,1)</code>. Which value can it store exactly?',['44.5','444.5','0.32','1234'],0,'Three digits in total, one of them after the decimal point.');
+M('sql','Which is the correct order of clauses?',['SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY','SELECT, FROM, GROUP BY, WHERE, HAVING, ORDER BY','SELECT, WHERE, FROM, GROUP BY, ORDER BY, HAVING','FROM, SELECT, WHERE, HAVING, GROUP BY, ORDER BY'],0,'WHERE before GROUP BY, HAVING straight after it, ORDER BY last.');
+M('sql','A row has Price = NULL. What does <code>WHERE Price &gt; 0</code> do with it?',['Leaves it out, because comparing with NULL gives UNKNOWN','Includes it','Gives an error','Treats the NULL as 0'],0,'Any comparison with NULL is UNKNOWN, and only TRUE rows are selected.');
+M('sql','Which query gives the average monthly fee per city?',['SELECT City, AVG(MonthlyFee) FROM Member GROUP BY City;','SELECT City, AVG(MonthlyFee) FROM Member ORDER BY City;','SELECT City, AVG(MonthlyFee) FROM Member WHERE City;','SELECT DISTINCT City, MonthlyFee FROM Member;'],0,'"Per city" means GROUP BY City, with the aggregate in SELECT.',TB);
+M('sql','ORDER BY with neither ASC nor DESC sorts…',['ascending','descending','in the order the rows were inserted','randomly'],0,'Ascending is the default.');
+M('sql','What does <code>LIMIT 1</code> do at the end of a query with ORDER BY Total DESC?',['Keeps only the row with the largest Total','Keeps only rows where Total is 1','Sorts by the first column','Limits Total to one digit'],0,'The result is sorted highest first, then cut to its first row.');
+M('sql','Which statement about aggregate functions is correct?',['COUNT, SUM, AVG, MIN and MAX each turn many rows into one value','They can only be used with GROUP BY','They can be used inside WHERE','AVG returns the middle value'],0,'Without GROUP BY they summarise the whole table. With it, each group.');
+
+// subqueries
+X('sub','Which statements about subqueries are correct?',['A subquery can never be used with an aggregate function.','A subquery must always return exactly one row.','A non-correlated subquery runs once, and its result is used by the outer query.','A subquery can appear in the WHERE clause of an outer query.'],[2,3],'Subqueries often contain aggregates, such as (SELECT AVG(…)), and a multiple-row subquery returns many rows.');
+M('sub','<code>&gt; ALL (subquery)</code> means greater than…',['the maximum value the subquery returns','the minimum value the subquery returns','the average of the values','at least one of the values'],0,'More than every one of them is the same as more than the biggest.');
+M('sub','<code>&gt; ANY (subquery)</code> means greater than…',['the minimum value the subquery returns','the maximum value the subquery returns','every value the subquery returns','the average of the values'],0,'More than at least one of them is the same as more than the smallest.');
+M('sub','<code>= ANY</code> is equivalent to…',['IN','ALL','NOT IN','BETWEEN'],0,'Equal to at least one value in the list.');
+M('sub','Three staff are managers. What happens?<br><code>SELECT * FROM Staff WHERE Salary &gt; (SELECT Salary FROM Staff WHERE Position = \'Manager\');</code>',['It fails: a single-row operator is used with a subquery that returns several rows','It compares with the highest manager salary','It compares with the lowest manager salary','It compares with the first manager found'],0,'&gt; on its own needs one value. With several rows use &gt; ANY or &gt; ALL.');
+M('sub','In what order do a query and its (non-correlated) subquery run?',['The inner query runs first and its result is passed to the outer query','The outer query runs first','They run at the same time','Whichever is shorter runs first'],0,'Read nested queries inside-out.');
+P('sub','Match each operator to its meaning.',[['> ANY','More than the minimum'],['< ANY','Less than the maximum'],['> ALL','More than the maximum'],['< ALL','Less than the minimum']],'ANY needs to beat just one value. ALL needs to beat every value.');
+M('sub','Which operators can be used with a subquery that returns several rows?',['IN, ANY, ALL','=, &lt;, &gt;','LIKE, BETWEEN','Only ='],0,'=, &lt; and &gt; on their own are single-row operators.');
+
+// joins
+X('join','Which statements about JOINs are correct?',['A LEFT JOIN keeps all rows from the left table, using NULL where there is no match.','An INNER JOIN always returns more rows than a LEFT JOIN.','A RIGHT JOIN returns only the matching rows from both tables.','An INNER JOIN returns only rows that match in both tables.'],[0,3],'A RIGHT JOIN keeps every right row. An INNER JOIN never returns more rows than the LEFT JOIN of the same tables.');
+P('join','Match each join to the rows it keeps.',[['INNER JOIN','Only rows that match in both tables'],['LEFT JOIN','All left rows, with NULL where there is no right match'],['RIGHT JOIN','All right rows, with NULL where there is no left match'],['FULL OUTER JOIN','All rows from both tables']],'"Left" is the table written before the word JOIN.');
+M('join','MySQL has no FULL OUTER JOIN. How do you get the same result?',['LEFT JOIN … UNION … RIGHT JOIN','INNER JOIN … UNION … INNER JOIN','Use NATURAL JOIN','It is not possible'],0,'The left join gives all left rows, the right join all right rows, and UNION merges them.');
+M('join','A NATURAL JOIN matches rows on…',['columns that have the same name in both tables','the primary keys only','the first column of each table','every column, by position'],0,'The shared column then appears once in the result.');
+M('join','Members with no bookings appear in the result of…',['Member LEFT JOIN Booking','Member INNER JOIN Booking','Member RIGHT JOIN Booking','Member NATURAL JOIN Booking'],0,'LEFT JOIN keeps every Member row and fills the booking columns with NULL.',TB);
+
+// keys in SQL
+P('keys','Match each foreign key option to what happens when the parent row is deleted.',[['CASCADE','The matching child rows are deleted too'],['SET NULL','The child\'s foreign key becomes NULL'],['RESTRICT','The delete is refused while child rows exist']],'NO ACTION behaves the same as RESTRICT in MySQL.');
+M('keys','In MySQL, the foreign key option NO ACTION behaves the same as…',['RESTRICT','CASCADE','SET NULL','SET DEFAULT'],0,'Both refuse the change to the parent row.');
+M('keys','The table that contains the foreign key is called the…',['child table','parent table','junction table','master table'],0,'The child refers to the parent.');
+X('keys','Which statements about primary keys are correct?',['A primary key must contain unique values.','A table can have several primary keys.','A primary key column cannot contain NULL.','A primary key must be a single column.'],[0,2],'One primary key per table, but it can be made of several columns (a composite key).');
+M('keys','Someone inserts a Booking with MemberID 99. No member 99 exists. What happens?',['The insert is refused, because it breaks referential integrity','Member 99 is created automatically','The MemberID is stored as NULL','The insert succeeds'],0,'A foreign key value must match an existing parent row, or be NULL.',TB);
+M('keys','A junction table has the composite primary key (AuthorID, BookID). Which is NOT allowed?',['The pair (1, 101) appearing on two rows','AuthorID 1 appearing on two rows','BookID 101 appearing on two rows','A row for (2, 101) and a row for (1, 101)'],0,'Each column may repeat. The combination may not.');
+
+// ALTER TABLE
+F('alter','Complete the statement to add an email column.','ALTER TABLE students ___ email VARCHAR(100);',[['add','add column']],'ALTER TABLE … ADD column datatype.');
+F('alter','Complete the statement to remove the phone column.','ALTER TABLE Developer ___ COLUMN phone;',[['drop']],'DROP COLUMN takes just the column name.');
+F('alter','Complete the statement to rename s_name to full_name.','ALTER TABLE students ___ COLUMN s_name ___ full_name;',[['rename'],['to']],'RENAME COLUMN old TO new.');
+F('alter','Complete the statement to widen the title column.','ALTER TABLE modules ___ title VARCHAR(150) NOT NULL;',[['modify','modify column']],'MODIFY changes a column\'s definition, and must restate NOT NULL.');
+M('alter','After <code>ALTER TABLE students ADD email VARCHAR(100);</code> what is in the email column of the existing rows?',['NULL','An empty string','0','The statement fails'],0,'ALTER changes the structure. UPDATE is what fills in data.');
+M('alter','title is VARCHAR(60) NOT NULL. After <code>ALTER TABLE modules MODIFY title VARCHAR(150);</code> the column is…',['VARCHAR(150) and allows NULL','VARCHAR(150) NOT NULL','VARCHAR(60) NOT NULL','unchanged, because the statement fails'],0,'MODIFY replaces the whole definition. NOT NULL was not restated, so it is lost.');
+M('alter','<code>ALTER TABLE students MODIFY email VARCHAR(100) NOT NULL;</code> fails when…',['a row already has NULL in email','the table has no rows','email is already VARCHAR(100)','the table has a primary key'],0,'Fill the NULLs in with UPDATE first, then add the rule.');
+M('alter','A column was removed with DROP COLUMN. Can ROLLBACK bring it back?',['No: DDL commits immediately','Yes, always','Yes, within the same session','Only if a trigger exists'],0,'Back up before you drop.');
+
+// GRANT / REVOKE / roles
+X('grant','Which statements about database security and access control are correct?',['Showing detailed database error messages to users improves security.','REVOKE adds extra privileges to a user.','Storing credentials in protected environment variables is safer than hard-coding them.','GRANT gives a privilege to a user or role.'],[2,3],'Detailed errors reveal table and column names to attackers. REVOKE only ever takes away.');
+F('grant','Complete the statement to let sarah read the grades table.','___ SELECT ON studyhub.grades ___ \'sarah\'@\'localhost\';',[['grant'],['to']],'GRANT what ON where TO who.');
+F('grant','Complete the statement to take UPDATE on grades away from sarah.','___ UPDATE ON studyhub.grades ___ \'sarah\'@\'localhost\';',[['revoke'],['from']],'REVOKE what ON where FROM who.');
+F('grant','Complete the statement to make a new role.','CREATE ___ \'ta_role\';',[['role']],'Then grant privileges to the role, and the role to people.');
+M('grant','A newly created user has only the USAGE privilege. They can…',['log in, and nothing else','read every table','read and change their own database','create new users'],0,'USAGE means "no privileges" beyond connecting.');
+M('grant','Which scope is the narrowest?',['studyhub.students (full_name)','studyhub.students','studyhub.*','*.*'],0,'Specific columns, then one table, then one database, then everything.');
+M('grant','WITH GRANT OPTION lets the receiver…',['pass the privilege on to other accounts','keep the privilege permanently','use the privilege on every database','create roles'],0,'Use it rarely.');
+M('grant','In MySQL: the DBA grants Ravi SELECT on grades WITH GRANT OPTION. Ravi grants SELECT to Hamza. The DBA then revokes SELECT from Ravi. Who can still SELECT from grades?',['Only Hamza','Both','Only Ravi','Neither'],0,'MySQL does not cascade revokes. Oracle does; PostgreSQL and SQL Server refuse unless you add CASCADE.');
+M('grant','The principle of least privilege says…',['give every account the minimum access it needs to do its job','give every account full access, then remove what is misused','only the DBA should have an account','privileges should be granted to roles, never to users'],0,'It keeps both mistakes and breaches small.');
+M('grant','Which statement gives a role to a person?',['GRANT \'ta_role\' TO \'sarah\'@\'localhost\';','GRANT \'ta_role\' ON studyhub.* TO \'sarah\'@\'localhost\';','CREATE ROLE \'ta_role\' FOR \'sarah\'@\'localhost\';','SET ROLE \'sarah\'@\'localhost\' = \'ta_role\';'],0,'Granting privileges to a role has ON. Granting a role to a person has no ON.');
+M('grant','Which of these privileges can be limited to specific columns?',['SELECT','DROP','CREATE','DELETE'],0,'SELECT, INSERT, UPDATE and REFERENCES can be per column.');
+
+// triggers
+X('trig','Which statements about triggers are correct?',['An INSERT trigger can refer to OLD values.','A DELETE trigger can refer to OLD values.','NEW can only be modified in a BEFORE trigger.','A trigger must be called explicitly by name to run.'],[1,2],'An insert has no earlier row, so no OLD. Triggers fire automatically.');
+M('trig','Which statement correctly creates a trigger that runs before a row is added to Booking?',['CREATE TRIGGER chk AFTER SELECT ON Booking …','CREATE BEFORE Booking TRIGGER chk …','CREATE TRIGGER chk BEFORE INSERT ON Booking FOR EACH ROW …','MAKE TRIGGER chk ON INSERT Booking …'],2,'CREATE TRIGGER name, then BEFORE or AFTER, the event, ON table, FOR EACH ROW. There is no SELECT trigger.');
+P('trig','Match each trigger event to the row values it can see.',[['INSERT','NEW only'],['UPDATE','Both NEW and OLD'],['DELETE','OLD only']],'An insert has no earlier version; a delete has no later one.');
+M('trig','You must stop marks above 100 from ever being saved. Which trigger timing?',['BEFORE, because it can stop the change','AFTER, because the data must exist first','Either: they behave the same','Neither: triggers cannot reject data'],0,'BEFORE is the gatekeeper: check, fix or stop.');
+M('trig','Every mark change must be written to an audit table. Which trigger?',['AFTER UPDATE','BEFORE INSERT','BEFORE DELETE','AFTER SELECT'],0,'AFTER is the record keeper, and a change to an existing mark is an UPDATE.');
+M('trig','One UPDATE statement changes 300 rows. A FOR EACH ROW trigger on that table fires…',['300 times','once','twice','never'],0,'Once per affected row.');
+M('trig','Why is <code>DELIMITER //</code> used when creating some triggers?',['The body between BEGIN and END contains semicolons','Triggers cannot contain semicolons','It makes the trigger run faster','It is required for every SQL statement'],0,'Otherwise the first inner semicolon would end the CREATE TRIGGER early.');
+M('trig','How do you change an existing trigger in MySQL?',['DROP TRIGGER, then CREATE TRIGGER again','ALTER TRIGGER','UPDATE TRIGGER','MODIFY TRIGGER'],0,'MySQL has no ALTER TRIGGER.');
+M('trig','Inside a trigger, which statement rejects the change with an error?',['SIGNAL SQLSTATE \'45000\' SET MESSAGE_TEXT = \'…\';','RAISE ERROR \'…\';','THROW \'…\';','CANCEL;'],0,'SIGNAL raises the error and nothing is saved.');
+M('trig','<code>IF(mark &gt;= 40, \'Pass\', \'Fail\')</code> is…',['a function that returns a value for each row in a query','a statement that can only be used inside a trigger','a way of changing the table\'s data','a constraint'],0,'IF() is the function. IF … THEN … END IF is the statement used inside triggers.');
+F('trig','Complete the statement so the trigger runs before a row is added to Booking.','CREATE TRIGGER chk ___ INSERT ON Booking FOR EACH ___ SET NEW.Spaces = 1;',[['before'],['row']],'BEFORE or AFTER, then the event, ON the table, FOR EACH ROW.');
+M('trig','For a simple rule such as "mark must be between 0 and 100", what is better than a trigger?',['A CHECK constraint','A second trigger','A subquery','A role'],0,'CHECK (mark BETWEEN 0 AND 100). Triggers are hidden behaviour and harder to debug.');
+M('trig','Which statement about OLD is correct?',['It is always read-only','It can be changed in a BEFORE trigger','It exists in INSERT triggers','It holds the new version of the row'],0,'Only NEW can be set, and only in a BEFORE trigger.');
+
+// security
+M('sec','A login form builds its SQL by joining strings. An attacker types <code>\' OR \'1\'=\'1</code> as the username. The query…',['returns every user','returns an error','returns no rows','deletes the users table'],0,'\'1\'=\'1\' is always true, so the WHERE matches every row.');
+M('sec','What is the single most effective fix for SQL injection?',['Parameterised queries','Hiding database error messages','Longer passwords','Renaming the tables'],0,'The others are extra layers. Parameterising stops it at the source.');
+M('sec','Why do parameterised queries stop SQL injection?',['The SQL and the data are sent separately, so input can never become code','They encrypt the query','They remove quotes from the input','They run the query twice and compare'],0,'The database compiles the SQL first, then fills in the values as data.');
+M('sec','How should passwords be stored?',['As a salted one-way hash, such as bcrypt','In plain text','Encrypted with a key kept in the code','Base64 encoded'],0,'A hash lets you check a login but cannot be turned back into the password.');
+P('sec','Match each term to its meaning.',[['Authentication','Who are you?'],['Authorisation','What may you do?'],['Parameterised query','Sends the SQL and the data separately'],['Least privilege','The minimum access an account needs']],'Authentication is identity; authorisation is permissions.');
+X('sec','A config file holding <code>$db_user = \'root\'</code> and <code>$db_pass = \'password123\'</code> was pushed to a public repository. Which are real problems?',['The secrets stay in the git history even if the file is deleted later.','The application connects as root.','The password has been hashed with bcrypt.','The database name is too short.'],[0,1],'Also: the password is weak and in plain text, and the file should have been in .gitignore.');
+M('sec','The 2015 TalkTalk breach was caused by…',['SQL injection against an unpatched database','a stolen laptop','a power failure','an insider selling data'],0,'About 157,000 customers were affected and the ICO fined TalkTalk £400,000.');
+M('sec','In an injection attack, what does <code>--</code> do?',['Comments out the rest of the original query','Deletes the table','Subtracts one from a value','Ends the database connection'],0,'So the attacker\'s SQL runs cleanly.');
+X('sec','Which belong in a defence-in-depth approach?',['The application uses a limited database account.','Passwords are stored as hashes.','Full database errors are shown to users to help them.','The application connects as root for convenience.'],[0,1],'Layers that each limit the damage if another fails.');
+M('sec','Why can a database be attacked through the application it trusts?',['It runs whatever SQL reaches it and cannot tell an honest request from an attack','Applications always have administrator rights','Databases cannot check passwords','SQL is not a secure language'],0,'So the application must never pass user input on as code.');
+
+/* ---------- flashcards ---------- */
+const CARDS=[
+['model','Degree vs cardinality of a table','Degree = number of columns. Cardinality = number of rows.'],
+['model','Superkey','Any set of columns that uniquely identifies a row. Extra columns are allowed.'],
+['model','Candidate key','A minimal superkey: remove any column and it is no longer unique. A table can have several.'],
+['model','Primary key','The candidate key chosen as the official identifier. One per table, unique, never NULL.'],
+['model','Foreign key','A column that references a key (usually the primary key) of another table.'],
+['model','Entity integrity','No part of a primary key may be NULL.'],
+['model','Referential integrity','A foreign key must match an existing value in the referenced table, or be NULL.'],
+['model','What does NULL mean?','Unknown or not applicable. Not 0, not an empty string.'],
+['model','Relation, tuple, attribute','Table, row, column.'],
+['er','Strong vs weak entity','Strong exists on its own. Weak depends on another entity and has no identifier of its own.'],
+['er','Composite, multi-valued, derived attribute','Made of parts (address). Several values (phone numbers). Calculated from another (age from date of birth).'],
+['er','Maximum vs minimum cardinality','Maximum: the most that can take part (1:1, 1:N, N:M). Minimum: must it take part? 0 optional, 1 mandatory.'],
+['er','How do you store a many-to-many relationship?','A junction table with a foreign key to each side; the two together are its composite primary key.'],
+['er','Unary, binary, ternary','Relationship degree: 1, 2 or 3 entity types taking part.'],
+['norm','1NF','Every cell holds one atomic value. No repeating groups.'],
+['norm','2NF','In 1NF, and no non-key column depends on only part of a composite key (no partial dependency).'],
+['norm','3NF','In 2NF, and no non-key column depends on another non-key column (no transitive dependency).'],
+['norm','The three anomalies','Insertion: cannot add one fact without another. Update: the same fact in many rows goes inconsistent. Deletion: removing a row loses another fact.'],
+['norm','X → Y','X determines Y: two rows with the same X must have the same Y.'],
+['norm','Why is GymVisit not in 3NF?','TrainerPhone depends on TrainerName, which is not a key: a transitive dependency.'],
+['sql','Order of clauses','SELECT, FROM, WHERE, GROUP BY, HAVING, ORDER BY, LIMIT.'],
+['sql','WHERE vs HAVING','WHERE filters rows before grouping, no aggregates. HAVING filters groups after grouping, with aggregates.'],
+['sql','% and _ in LIKE','% is any run of characters. _ is exactly one character.'],
+['sql','DISTINCT','Removes duplicate rows from the result. It does not sort.'],
+['sql','DELETE vs DROP','DELETE FROM removes rows and keeps the table. DROP TABLE removes the table.'],
+['sql','UPDATE with no WHERE','Changes every row in the table.'],
+['sql','NULL in arithmetic and comparisons','Arithmetic gives NULL. A comparison gives UNKNOWN, so the row is not selected. Test with IS NULL.'],
+['sql','DDL, DML, DCL','DDL: CREATE, ALTER, DROP. DML: SELECT, INSERT, UPDATE, DELETE. DCL: GRANT, REVOKE.'],
+['sql','How to read a query to find its result','FROM, then WHERE, GROUP BY, HAVING, SELECT, ORDER BY, LIMIT.'],
+['sub','Which runs first, inner or outer query?','The inner query. Its result is passed to the outer query.'],
+['sub','> ANY and < ANY','> ANY: more than the minimum. < ANY: less than the maximum.'],
+['sub','> ALL and < ALL','> ALL: more than the maximum. < ALL: less than the minimum.'],
+['sub','= ANY','The same as IN.'],
+['sub','Single-row operator with a multiple-row subquery','An error. Use IN, ANY or ALL when the subquery returns several rows.'],
+['join','INNER JOIN','Only rows that match in both tables.'],
+['join','LEFT JOIN','Every row of the left table; NULL where the right table has no match.'],
+['join','FULL OUTER JOIN in MySQL','Not supported. Use LEFT JOIN … UNION … RIGHT JOIN.'],
+['join','NATURAL JOIN','Joins on columns with the same name; that column appears once.'],
+['keys','CASCADE, SET NULL, RESTRICT','Child rows follow the parent; child foreign key becomes NULL; the change is refused. NO ACTION = RESTRICT.'],
+['keys','Child table vs parent table','The child holds the foreign key. The parent is the table it refers to.'],
+['alter','The five ALTER TABLE forms','ADD, MODIFY, RENAME COLUMN old TO new, DROP COLUMN, RENAME TO.'],
+['alter','What does MODIFY keep?','Nothing: it replaces the whole definition, so restate NOT NULL and DEFAULT.'],
+['grant','GRANT and REVOKE syntax','GRANT what ON where TO who. REVOKE what ON where FROM who.'],
+['grant','Principle of least privilege','Give every account the minimum access it needs, and nothing more.'],
+['grant','The four steps for a role','CREATE ROLE; GRANT privileges ON … TO the role; GRANT the role TO the user; SET DEFAULT ROLE.'],
+['grant','The grant chain in MySQL','Revoking from Ravi does not remove it from Hamza: MySQL does not cascade revokes.'],
+['trig','NEW and OLD by event','INSERT: NEW only. UPDATE: both. DELETE: OLD only.'],
+['trig','BEFORE vs AFTER','BEFORE checks, fixes or stops the change. AFTER records it. Only BEFORE can SET NEW.'],
+['trig','CREATE TRIGGER syntax','CREATE TRIGGER name BEFORE|AFTER INSERT|UPDATE|DELETE ON table FOR EACH ROW body;'],
+['trig','How does a trigger run?','Automatically when the data changes. You never call it.'],
+['trig','How to reject a change in a trigger','SIGNAL SQLSTATE \'45000\' SET MESSAGE_TEXT = \'…\';'],
+['sec','SQL injection','User input is glued into the SQL string, so what they type runs as code. \' OR \'1\'=\'1 returns every row.'],
+['sec','The fix for SQL injection','Parameterised queries: SQL and data are sent separately.'],
+['sec','Defence in depth','Parameterise, least privilege, hashed passwords, hidden errors, patching, audit triggers.'],
+['sec','Authentication vs authorisation','Who are you? vs What may you do?'],
+['sec','How to store passwords','A salted one-way hash (bcrypt, Argon2). Never plain text.'],
+];
+
+/* ---------- generated query questions ---------- */
+const TIERS=['Premium','Standard','Student'], CITIES=['Leicester','Derby','Nottingham'], CLASSES=['Yoga','Spin','Boxing'];
+function genData(){
+  const m=NAMES.map((name,i)=>{const tier=pick(TIERS);return{id:i+1,name,tier,fee:FEE[tier],year:rnd(2020,2024),city:pick(CITIES)}});
+  const booked=shuf([1,2,3,4,5,6,7]).slice(0,rnd(4,5));
+  const classes=shuf([...CLASSES,...Array.from({length:5},()=>pick(CLASSES))]);
+  const mids=shuf([...booked,...Array.from({length:8-booked.length},()=>pick(booked))]);
+  const b=classes.map((cls,i)=>({id:i+1,mid:mids[i],cls,spaces:rnd(1,4),price:PRICE[cls],date:`2024-0${1+(i>>1)}-${String(rnd(10,28))}`}));
+  return {m,b};
+}
+function numOpts(n,step=1){
+  const c=shuf([-3,-2,-1,1,2,3].map(k=>n+k*step).filter(v=>v>=0)).slice(0,3);
+  const opts=shuf([n,...c]); return {opts:opts.map(String),a:opts.indexOf(n)};
+}
+function nameOpts(correct,others){
+  const opts=shuf([correct,...shuf([...new Set(others)].filter(o=>o!==correct)).slice(0,3)]);
+  return {opts:opts.map(String),a:opts.indexOf(correct)};
+}
+const uniqueBest=(pairs,dir)=>{ // pairs [key,value]; returns the key with the unique extreme, or null on a tie
+  const s=[...pairs].sort((x,y)=>dir*(x[1]-y[1])); return s.length>1&&s[0][1]===s[1][1]?null:s[0][0];
+};
+const GENS=[
+ ['sql',d=>{ // COUNT with WHERE
+   const city=pick(CITIES), tier=pick(TIERS), op=pick(['AND','OR','']);
+   const f=op==='AND'?r=>r.city===city&&r.tier===tier:op==='OR'?r=>r.city===city||r.tier===tier:r=>r.city===city;
+   const hit=d.m.filter(f);
+   return {q:'How many does this return?',sql:`SELECT COUNT(*) FROM Member\nWHERE City = '${city}'${op?` ${op} Tier = '${tier}'`:''};`,...numOpts(hit.length),
+     why:`Matching rows: ${hit.map(r=>r.name).join(', ')||'none'}.${op==='AND'?' AND needs both conditions true.':op==='OR'?' OR needs at least one condition true.':''}`};
+ }],
+ ['sql',d=>{ // GROUP BY ... HAVING
+   const k=pick([1,2]), counts=TIERS.map(t=>[t,d.m.filter(r=>r.tier===t).length]).filter(c=>c[1]);
+   const keep=counts.filter(c=>c[1]>k); if(keep.length!==1) return null;
+   const right=`${keep[0][0]}, ${keep[0][1]}`;
+   const o=nameOpts(right,[...counts.map(c=>`${c[0]}, ${c[1]}`),`${keep[0][0]}, ${keep[0][1]-1}`,'No rows',...TIERS.map(t=>`${t}, ${k}`)]);
+   return {q:'What is returned by this query?',sql:`SELECT Tier, COUNT(*) AS n FROM Member\nGROUP BY Tier\nHAVING COUNT(*) > ${k};`,...o,
+     why:`Members per tier: ${counts.map(c=>`${c[0]} ${c[1]}`).join(', ')}. HAVING keeps only groups with a count above ${k}.`};
+ }],
+ ['sql',d=>{ // highest / lowest spend per member
+   const desc=Math.random()<.7, tot={}; d.b.forEach(r=>tot[r.mid]=(tot[r.mid]||0)+r.spaces*r.price);
+   const pairs=Object.entries(tot).map(([k,v])=>[+k,v]), best=uniqueBest(pairs,desc?-1:1); if(best==null) return null;
+   return {q:`Which MemberID does this return?`,sql:`SELECT MemberID, SUM(Spaces * PricePer) AS Total FROM Booking\nGROUP BY MemberID\nORDER BY Total ${desc?'DESC':'ASC'} LIMIT 1;`,...nameOpts(best,[...pairs.map(p=>p[0]),1,2,3,4,5,6,7]),
+     why:`Spaces × PricePer added up per member: ${pairs.map(p=>`member ${p[0]} = ${p[1]}`).join(', ')}. ${desc?'DESC puts the largest first':'ASC puts the smallest first'}, and LIMIT 1 keeps that row.`};
+ }],
+ ['sql',d=>{ // most-booked class
+   const tot=CLASSES.map(c=>[c,sum(d.b.filter(r=>r.cls===c).map(r=>r.spaces))]), best=uniqueBest(tot,-1); if(best==null) return null;
+   return {q:'Which class does this return?',sql:`SELECT ClassName, SUM(Spaces) AS Total FROM Booking\nGROUP BY ClassName\nORDER BY Total DESC LIMIT 1;`,...nameOpts(best,[...CLASSES,'No rows']),
+     why:`Total spaces per class: ${tot.map(t=>`${t[0]} ${t[1]}`).join(', ')}. The largest comes first and LIMIT 1 keeps it.`};
+ }],
+ ['sql',d=>{ // LIKE
+   for(const p of shuf(['A%','T%','%r','%i','_o%','%ar%','%al%','%sh%','_i%','N%','%er','%m%'])){
+     const re=s=>new RegExp('^'+p.replace(/%/g,'.*').replace(/_/g,'.')+'$',s);
+     const hit=NAMES.filter(n=>re('i').test(n)); if(hit.length!==NAMES.filter(n=>re('').test(n)).length) continue;
+     return {q:'How many names does this return?',sql:`SELECT Name FROM Member\nWHERE Name LIKE '${p}';`,...numOpts(hit.length),
+       why:`% is any run of characters and _ is exactly one. Matches: ${hit.join(', ')||'none'}.`};
+   } return null;
+ }],
+ ['sql',d=>{ // BETWEEN
+   const a=rnd(2020,2022), b=a+rnd(1,2), hit=d.m.filter(r=>r.year>=a&&r.year<=b);
+   return {q:'How many members does this return?',sql:`SELECT Name FROM Member\nWHERE JoinYear BETWEEN ${a} AND ${b};`,...numOpts(hit.length),
+     why:`BETWEEN includes both ends, so ${a} and ${b} both count. Matches: ${hit.map(r=>r.name).join(', ')||'none'}.`};
+ }],
+ ['sql',d=>{ // DISTINCT
+   const col=pick([['City','city'],['Tier','tier'],['JoinYear','year']]), n=new Set(d.m.map(r=>r[col[1]])).size;
+   return {q:'How many rows does this return?',sql:`SELECT DISTINCT ${col[0]} FROM Member;`,...numOpts(n),
+     why:`DISTINCT keeps each different value once: ${[...new Set(d.m.map(r=>r[col[1]]))].join(', ')}.`};
+ }],
+ ['sql',d=>{ // SUM with WHERE
+   const city=pick(CITIES), hit=d.m.filter(r=>r.city===city); if(!hit.length) return null;
+   return {q:'What value does this return?',sql:`SELECT SUM(MonthlyFee) FROM Member\nWHERE City = '${city}';`,...numOpts(sum(hit.map(r=>r.fee)),15),
+     why:`Rows in ${city}: ${hit.map(r=>`${r.name} (${r.fee})`).join(', ')}. Added up: ${sum(hit.map(r=>r.fee))}.`};
+ }],
+ ['sub',d=>{ // compare with AVG
+   const gt=Math.random()<.6, avg=sum(d.m.map(r=>r.fee))/7, hit=d.m.filter(r=>gt?r.fee>avg:r.fee<avg);
+   return {q:'How many members are returned?',sql:`SELECT COUNT(*) FROM Member\nWHERE MonthlyFee ${gt?'>':'<'} (SELECT AVG(MonthlyFee) FROM Member);`,...numOpts(hit.length),
+     why:`The inner query runs first: the fees add up to ${sum(d.m.map(r=>r.fee))}, and ÷ 7 is about ${avg.toFixed(1)}. Members paying ${gt?'more':'less'} than that: ${hit.map(r=>`${r.name} (${r.fee})`).join(', ')||'none'}.`};
+ }],
+ ['sub',d=>{ // NOT IN / IN
+   const not=Math.random()<.6, ids=new Set(d.b.map(r=>r.mid)), hit=d.m.filter(r=>ids.has(r.id)!==not);
+   return {q:'How many members does this return?',sql:`SELECT Name FROM Member\nWHERE MemberID ${not?'NOT IN':'IN'} (SELECT MemberID FROM Booking);`,...numOpts(hit.length),
+     why:`The inner query gives the member IDs that appear in Booking: ${[...ids].sort().join(', ')}. ${not?'NOT IN keeps the members who are not in that list':'IN keeps the members who are in that list'}: ${hit.map(r=>r.name).join(', ')}.`};
+ }],
+ ['sub',d=>{ // ANY / ALL
+   const two=shuf(CLASSES).slice(0,2), set=two.map(c=>PRICE[c]).sort((a,b)=>a-b), op=pick(['> ANY','> ALL','< ANY','< ALL']);
+   const test={'> ANY':p=>p>set[0],'> ALL':p=>p>set[1],'< ANY':p=>p<set[1],'< ALL':p=>p<set[0]}[op];
+   const means={'> ANY':`more than the minimum, ${set[0]}`,'> ALL':`more than the maximum, ${set[1]}`,'< ANY':`less than the maximum, ${set[1]}`,'< ALL':`less than the minimum, ${set[0]}`}[op];
+   const hit=d.b.filter(r=>test(r.price));
+   return {q:'How many bookings does this return?',sql:`SELECT * FROM Booking\nWHERE PricePer ${op} (SELECT PricePer FROM Booking\n                    WHERE ClassName IN ('${two[0]}', '${two[1]}'));`,...numOpts(hit.length),
+     why:`The inner query returns the prices ${set[0]} and ${set[1]}. ${op} means ${means}. Bookings that pass: ${hit.map(r=>`${r.id} (${r.price})`).join(', ')||'none'}.`};
+ }],
+ ['join',d=>{ // rows from a join
+   const kind=pick(['INNER','LEFT','LEFT','RIGHT']), none=d.m.filter(r=>!d.b.some(b=>b.mid===r.id));
+   const n=kind==='LEFT'?8+none.length:8;
+   return {q:'How many rows does this return?',sql:`SELECT * FROM Member\n${kind} JOIN Booking ON Member.MemberID = Booking.MemberID;`,...numOpts(n),
+     why:kind==='LEFT'?`Every booking matches a member, giving 8 rows. LEFT JOIN also keeps the members with no booking (${none.map(r=>r.name).join(', ')}), one row each with NULLs: 8 + ${none.length} = ${n}.`
+       :kind==='INNER'?`INNER JOIN keeps only matches. Each of the 8 bookings matches one member, so 8 rows. Members with no booking (${none.map(r=>r.name).join(', ')}) do not appear.`
+       :`RIGHT JOIN keeps every row of the right table, Booking. All 8 bookings have a member, so 8 rows.`};
+ }],
+ ['join',d=>{ // join + WHERE
+   const city=pick(CITIES), hit=d.b.filter(b=>d.m[b.mid-1].city===city);
+   return {q:'What value does this return?',sql:`SELECT COUNT(*) FROM Member\nINNER JOIN Booking ON Member.MemberID = Booking.MemberID\nWHERE City = '${city}';`,...numOpts(hit.length),
+     why:`Members in ${city}: ${d.m.filter(r=>r.city===city).map(r=>r.id).join(', ')||'none'}. Bookings made by those members: ${hit.map(b=>b.id).join(', ')||'none'}.`};
+ }],
+ ['join',d=>{ // bookings per member with LEFT JOIN: how many have 0
+   const none=d.m.filter(r=>!d.b.some(b=>b.mid===r.id));
+   return {q:'How many rows in the result have Bookings = 0?',sql:`SELECT Name, COUNT(BookingID) AS Bookings FROM Member\nLEFT JOIN Booking ON Member.MemberID = Booking.MemberID\nGROUP BY Name;`,...numOpts(none.length),
+     why:`LEFT JOIN keeps members with no booking, and COUNT(BookingID) counts 0 for them because BookingID is NULL. Those members: ${none.map(r=>r.name).join(', ')}.`};
+ }],
+ ['sql',d=>{ // MAX / MIN with WHERE
+   const tier=pick(TIERS), f=pick(['MAX','MIN']), hit=d.m.filter(r=>r.tier===tier); if(!hit.length) return null;
+   const v=Math[f.toLowerCase()](...hit.map(r=>r.year));
+   return {q:'What value does this return?',sql:`SELECT ${f}(JoinYear) FROM Member\nWHERE Tier = '${tier}';`,...numOpts(v),
+     why:`${tier} members joined in: ${hit.map(r=>r.year).join(', ')}. ${f} picks the ${f==='MAX'?'latest':'earliest'}: ${v}.`};
+ }],
+ ['sql',d=>{ // <>
+   const tier=pick(TIERS), hit=d.m.filter(r=>r.tier!==tier);
+   return {q:'How many does this return?',sql:`SELECT COUNT(*) FROM Member\nWHERE Tier <> '${tier}';`,...numOpts(hit.length),
+     why:`<> means "not equal to". Members who are not ${tier}: ${hit.map(r=>r.name).join(', ')||'none'}.`};
+ }],
+ ['sql',d=>{ // IN list
+   const two=shuf(CITIES).slice(0,2), hit=d.m.filter(r=>two.includes(r.city));
+   return {q:'How many members does this return?',sql:`SELECT Name FROM Member\nWHERE City IN ('${two[0]}', '${two[1]}');`,...numOpts(hit.length),
+     why:`IN matches either value in the list. Matches: ${hit.map(r=>r.name).join(', ')||'none'}.`};
+ }],
+ ['sql',d=>{ // arithmetic in WHERE
+   const k=pick([15,20,24,30]), hit=d.b.filter(r=>r.spaces*r.price>k);
+   return {q:'How many bookings does this return?',sql:`SELECT * FROM Booking\nWHERE Spaces * PricePer > ${k};`,...numOpts(hit.length),
+     why:`Spaces × PricePer for each booking: ${d.b.map(r=>`booking ${r.id} = ${r.spaces*r.price}`).join(', ')}. Above ${k}: ${hit.length}. Exactly ${k} does not count.`};
+ }],
+ ['sql',d=>{ // SUM with WHERE on Booking
+   const cls=pick(CLASSES), hit=d.b.filter(r=>r.cls===cls), t=sum(hit.map(r=>r.spaces));
+   return {q:'What value does this return?',sql:`SELECT SUM(Spaces) FROM Booking\nWHERE ClassName = '${cls}';`,...numOpts(t),
+     why:`The ${cls} bookings have spaces ${hit.map(r=>r.spaces).join(' + ')} = ${t}.`};
+ }],
+ ['sql',d=>{ // rows from GROUP BY
+   const ids=[...new Set(d.b.map(r=>r.mid))].sort();
+   return {q:'How many rows does this return?',sql:`SELECT MemberID, COUNT(*) FROM Booking\nGROUP BY MemberID;`,...numOpts(ids.length),
+     why:`GROUP BY gives one row for each different MemberID in Booking: ${ids.join(', ')}. Members with no booking are not in this table at all.`};
+ }],
+ ['sql',d=>{ // HAVING on bookings per member
+   const k=pick([2,3]), n={}; d.b.forEach(r=>n[r.mid]=(n[r.mid]||0)+1);
+   const hit=Object.entries(n).filter(e=>e[1]>=k);
+   return {q:'How many rows does this return?',sql:`SELECT MemberID, COUNT(*) FROM Booking\nGROUP BY MemberID\nHAVING COUNT(*) >= ${k};`,...numOpts(hit.length),
+     why:`Bookings per member: ${Object.entries(n).map(e=>`member ${e[0]} has ${e[1]}`).join(', ')}. HAVING keeps the groups with ${k} or more.`};
+ }],
+ ['sql',d=>{ // COUNT(DISTINCT)
+   const k=pick([2,3]), hit=[...new Set(d.b.filter(r=>r.spaces>=k).map(r=>r.cls))];
+   return {q:'What value does this return?',sql:`SELECT COUNT(DISTINCT ClassName) FROM Booking\nWHERE Spaces >= ${k};`,...numOpts(hit.length),
+     why:`Bookings with ${k} or more spaces are for: ${hit.join(', ')||'no classes'}. COUNT(DISTINCT ...) counts each different class once.`};
+ }],
+ ['sql',d=>{ // ORDER BY name within a city
+   const city=pick(CITIES), desc=Math.random()<.5, hit=d.m.filter(r=>r.city===city).map(r=>r.name).sort(); if(hit.length<2) return null;
+   const right=desc?hit[hit.length-1]:hit[0];
+   return {q:'Which name does this return?',sql:`SELECT Name FROM Member\nWHERE City = '${city}'\nORDER BY Name ${desc?'DESC ':''}LIMIT 1;`,...nameOpts(right,NAMES),
+     why:`Members in ${city}, A to Z: ${hit.join(', ')}. ${desc?'DESC reverses that, so the last one comes first':'Ascending is the default, so the first one stays first'}, and LIMIT 1 keeps it.`};
+ }],
+ ['sql',d=>{ // city with most members
+   const n=CITIES.map(c=>[c,d.m.filter(r=>r.city===c).length]), best=uniqueBest(n,-1); if(best==null) return null;
+   return {q:'Which city does this return?',sql:`SELECT City, COUNT(*) AS n FROM Member\nGROUP BY City\nORDER BY n DESC LIMIT 1;`,...nameOpts(best,[...CITIES,'No rows']),
+     why:`Members per city: ${n.map(c=>`${c[0]} ${c[1]}`).join(', ')}. The biggest count comes first and LIMIT 1 keeps it.`};
+ }],
+ ['sub',d=>{ // = (SELECT MAX/MIN)
+   const f=pick(['MAX','MIN']), v=Math[f.toLowerCase()](...d.m.map(r=>r.year)), hit=d.m.filter(r=>r.year===v);
+   return {q:'How many names does this return?',sql:`SELECT Name FROM Member\nWHERE JoinYear = (SELECT ${f}(JoinYear) FROM Member);`,...numOpts(hit.length),
+     why:`The inner query runs first and gives ${v}. Members who joined in ${v}: ${hit.map(r=>r.name).join(', ')}.`};
+ }],
+ ['sub',d=>{ // IN with a condition inside
+   const cls=pick(CLASSES), ids=[...new Set(d.b.filter(r=>r.cls===cls).map(r=>r.mid))].sort();
+   return {q:'What value does this return?',sql:`SELECT COUNT(*) FROM Member\nWHERE MemberID IN (SELECT MemberID FROM Booking\n                   WHERE ClassName = '${cls}');`,...numOpts(ids.length),
+     why:`The inner query gives the members who booked ${cls}: ${ids.join(', ')}. A member who booked it twice is still one member.`};
+ }],
+ ['join',d=>{ // LEFT JOIN ... IS NULL
+   const none=d.m.filter(r=>!d.b.some(b=>b.mid===r.id));
+   return {q:'How many names does this return?',sql:`SELECT Name FROM Member\nLEFT JOIN Booking ON Member.MemberID = Booking.MemberID\nWHERE BookingID IS NULL;`,...numOpts(none.length),
+     why:`LEFT JOIN keeps members with no booking and fills the booking columns with NULL. WHERE BookingID IS NULL keeps only those: ${none.map(r=>r.name).join(', ')}.`};
+ }],
+ ['join',d=>{ // join + GROUP BY, best city
+   const tot=CITIES.map(c=>[c,sum(d.b.filter(b=>d.m[b.mid-1].city===c).map(b=>b.spaces))]).filter(t=>t[1]>0), best=uniqueBest(tot,-1);
+   if(tot.length<2||best==null) return null;
+   return {q:'Which city does this return?',sql:`SELECT City, SUM(Spaces) AS Total FROM Member\nINNER JOIN Booking ON Member.MemberID = Booking.MemberID\nGROUP BY City\nORDER BY Total DESC LIMIT 1;`,...nameOpts(best,[...CITIES,'No rows']),
+     why:`Each booking takes the city of its member. Spaces per city: ${tot.map(t=>`${t[0]} ${t[1]}`).join(', ')}. The largest comes first.`};
+ }],
+ ['join',d=>{ // join with two conditions
+   const tier=pick(TIERS), cls=pick(CLASSES), hit=d.b.filter(b=>d.m[b.mid-1].tier===tier&&b.cls===cls);
+   return {q:'What value does this return?',sql:`SELECT COUNT(*) FROM Member\nINNER JOIN Booking ON Member.MemberID = Booking.MemberID\nWHERE Tier = '${tier}' AND ClassName = '${cls}';`,...numOpts(hit.length),
+     why:`${tier} members: ${d.m.filter(r=>r.tier===tier).map(r=>r.id).join(', ')||'none'}. ${cls} bookings made by them: ${hit.map(b=>b.id).join(', ')||'none'}.`};
+ }],
+];
+function gen(topic){
+  const pool=GENS.filter(g=>!topic||g[0]===topic);
+  for(;;){const d=genData(), g=pick(pool), q=g[1](d); if(q&&new Set(q.opts).size===q.opts.length) return {t:'mc',topic:g[0],tables:d,fixed:true,...q}}
+}
+
+/* ---------- generated "complete the query" questions ---------- */
+const FILLGENS=[
+ ()=>{const c=pick(['City','Tier','JoinYear']);return['sql',`Complete the query to list each ${c} once, with no duplicates.`,`SELECT ___ ${c} FROM Member;`,[['distinct']],'DISTINCT removes duplicate rows from the result.']},
+ ()=>{const f=pick(['an','ar','al','sh']);return['sql',`Complete the query to find members whose name contains the letters '${f}'.`,`SELECT Name FROM Member WHERE Name ___ '%${f}%';`,[['like']],'Patterns with % and _ only work with LIKE. = would look for the literal text.']},
+ ()=>{const l=pick(['T','A','N','G']);return['sql',`Complete the query to find members whose name starts with ${l}.`,`SELECT Name FROM Member WHERE Name ___ '${l}%';`,[['like']],`'${l}%' is a pattern (${l} then anything), so it needs LIKE.`]},
+ ()=>['sql','Complete the query to show total spaces booked per class, highest first.','SELECT ClassName, SUM(Spaces) AS Total FROM Booking ___ ClassName ORDER BY Total ___;',[['group by'],['desc']],'"Per class" means GROUP BY ClassName. "Highest first" means DESC.'],
+ ()=>{const c=pick(['Tier','City']);return['sql',`Complete the query to show the number of members in each ${c.toLowerCase()}.`,`SELECT ${c}, ___(*) AS n FROM Member ___ ${c};`,[['count'],['group by']],'COUNT(*) counts rows; "in each" means GROUP BY.']},
+ ()=>{const k=pick([1,2]);return['sql',`Complete the query to show only the tiers with more than ${k} member${k>1?'s':''}.`,`SELECT Tier, COUNT(*) FROM Member GROUP BY Tier ___ COUNT(*) > ${k};`,[['having']],'A condition on a group, with an aggregate in it, goes in HAVING. WHERE cannot hold COUNT(*).']},
+ ()=>{const c=pick(['Leicester','Derby','Nottingham']);return['sql',`Complete the query to list the members who live in ${c}.`,`SELECT Name FROM Member ___ City = '${c}';`,[['where']],'WHERE chooses rows by a condition.']},
+ ()=>{const[f,w]=pick([['avg','the average monthly fee'],['max','the highest monthly fee'],['min','the lowest monthly fee'],['sum','the total of all monthly fees'],['count','how many monthly fees are recorded']]);return['sql',`Complete the query to show ${w}.`,'SELECT ___(MonthlyFee) FROM Member;',[[f]],'The five aggregates are COUNT, SUM, AVG, MAX and MIN.']},
+ ()=>{const a=rnd(2020,2022),b=a+rnd(1,2);return['sql',`Complete the query to list members who joined from ${a} to ${b}, both years included.`,`SELECT Name FROM Member WHERE JoinYear ___ ${a} ___ ${b};`,[['between'],['and']],'BETWEEN a AND b includes both ends.']},
+ ()=>['sql','Complete the query to list members who live in Derby or Nottingham, using a list of values.',"SELECT Name FROM Member WHERE City ___ ('Derby', 'Nottingham');",[['in']],'IN matches any value in the list.'],
+ ()=>{const c=pick(['Name','JoinYear','MonthlyFee']);return['sql',`Complete the query to list the members sorted by ${c}.`,`SELECT Name FROM Member ___ ${c};`,[['order by']],'ORDER BY sorts the final result, ascending unless you add DESC.']},
+ ()=>['sql','Complete the query to return only the single most expensive booking.','SELECT * FROM Booking ORDER BY PricePer DESC ___ 1;',[['limit']],'LIMIT 1 keeps only the first row after sorting.'],
+ ()=>['sql','Complete the query to show Students who joined in 2024.',"SELECT Name FROM Member WHERE Tier = 'Student' ___ JoinYear = 2024;",[['and']],'Both conditions must be true, so AND.'],
+ ()=>['sql','Complete the query to show the total spend for each member.','SELECT MemberID, ___(Spaces * PricePer) AS Total FROM Booking GROUP BY ___;',[['sum'],['memberid']],'SUM adds up the spend, and "for each member" means GROUP BY MemberID.'],
+ ()=>['sql','Complete the query so the count column is called n.','SELECT COUNT(*) ___ n FROM Member;',[['as']],'AS renames a column in the result.'],
+ ()=>['sql','Complete the query to find members with no city recorded.','SELECT Name FROM Member WHERE City ___;',[['is null']],'Test for NULL with IS NULL, never = NULL.'],
+ ()=>['sql','Complete the statement to move member 4 to the Premium tier.',"UPDATE Member ___ Tier = 'Premium' ___ MemberID = 4;",[['set'],['where']],'UPDATE table SET column = value WHERE condition. Without the WHERE every row changes.'],
+ ()=>['sql','Complete the statement to remove booking 8.','___ Booking WHERE BookingID = 8;',[['delete from']],'DELETE FROM removes rows. DROP would remove the whole table.'],
+ ()=>['sql','Complete the statement to add a new member.',"___ Member VALUES (8, 'Sam Lee', 'Student', 20, 2025, 'Derby');",[['insert into']],'INSERT INTO table VALUES (...) adds a row.'],
+ ()=>['join',"Complete the query to show each member's name beside the classes they booked.",'SELECT Name, ClassName FROM Member INNER ___ Booking ___ Member.MemberID = Booking.MemberID;',[['join'],['on']],'INNER JOIN ... ON gives the matching condition.'],
+ ()=>['join','Complete the query to list every member, including those with no bookings.','SELECT Name, ClassName FROM Member ___ JOIN Booking ON Member.MemberID = Booking.MemberID;',[['left','left outer']],'LEFT JOIN keeps every row of the left table (Member), with NULLs where there is no booking.'],
+ ()=>['sub','Complete the query to list the members who have no bookings.','SELECT Name FROM Member WHERE MemberID ___ (SELECT MemberID FROM Booking);',[['not in']],'The inner query lists the members who have booked. NOT IN keeps everyone else.'],
+ ()=>{const all=Math.random()<.5;return['sub',`Complete the query to find bookings priced higher than ${all?'every one':'at least one'} of the Yoga and Spin prices.`,"SELECT * FROM Booking WHERE PricePer > ___ (SELECT PricePer FROM Booking WHERE ClassName IN ('Yoga', 'Spin'));",[all?['all']:['any','some']],all?'> ALL means more than every value, so more than the maximum.':'> ANY means more than at least one value, so more than the minimum.']},
+ ()=>['sub','Complete the query to count members paying more than the average fee.','SELECT COUNT(*) FROM Member WHERE MonthlyFee > (___ AVG(MonthlyFee) ___ Member);',[['select'],['from']],'A subquery is a full SELECT ... FROM in brackets. It runs first.'],
+ ()=>{const t=pick(['Student','Premium','Standard']);return['sql',`Complete the query to list every member who is not ${t}.`,`SELECT Name FROM Member WHERE Tier ___ '${t}';`,[['<>','!=']],'<> means "not equal to" (!= also works in MySQL).']},
+ ()=>['sql','Complete the query to find members whose name does not start with A.',"SELECT Name FROM Member WHERE Name ___ 'A%';",[['not like']],'NOT LIKE keeps the rows that do not fit the pattern.'],
+ ()=>['sql','Complete the query to find members who do have a city recorded.','SELECT Name FROM Member WHERE City ___;',[['is not null']],'IS NOT NULL. You can never test NULL with = or <>.'],
+ ()=>['sql','Complete the query to show members who live in Leicester or in Derby.',"SELECT Name FROM Member WHERE City = 'Leicester' ___ City = 'Derby';",[['or']],'Either condition is enough, so OR.'],
+ ()=>['sql','Complete the query to count how many different cities members live in.','SELECT COUNT(___ City) FROM Member;',[['distinct']],'COUNT(DISTINCT City) counts each different city once.'],
+ ()=>['sql','Complete the pattern to find names whose second letter is o. Type the single wildcard character.',"SELECT Name FROM Member WHERE Name LIKE '___o%';",[['_']],'_ stands for exactly one character. % would allow any number.'],
+ ()=>['sql','Complete the pattern to find names that end with r. Type the single wildcard character.',"SELECT Name FROM Member WHERE Name LIKE '___r';",[['%']],'% stands for any run of characters, including none.'],
+ ()=>['sql','Complete the query to list members with the lowest fee first, stating the direction.','SELECT Name FROM Member ORDER BY MonthlyFee ___;',[['asc']],'ASC is ascending, lowest first. It is also the default.'],
+ ()=>['sql','Complete the query to list members with the newest joiners first.','SELECT Name FROM Member ___ JoinYear ___;',[['order by'],['desc']],'ORDER BY sorts, and DESC puts the largest year first.'],
+ ()=>['sql','Complete the query to show every column of the Member table.','SELECT ___ FROM Member;',[['*']],'* means all columns.'],
+ ()=>['sql','Complete the query to show the three most expensive bookings.','SELECT * FROM Booking ___ PricePer DESC ___ 3;',[['order by'],['limit']],'Sort first with ORDER BY, then LIMIT keeps the first three.'],
+ ()=>['sql','Complete the query to show only the classes with more than 5 spaces booked in total.','SELECT ClassName FROM Booking GROUP BY ClassName ___ ___(Spaces) > 5;',[['having'],['sum']],'A condition on a group total is HAVING SUM(...). WHERE cannot hold an aggregate.'],
+ ()=>['sql','Complete the query to count the bookings made for Yoga.',"SELECT ___(*) FROM Booking ___ ClassName = 'Yoga';",[['count'],['where']],'COUNT(*) counts rows; WHERE picks which rows.'],
+ ()=>['join','Complete the query to list every booking, even if its member were missing.','SELECT Name, ClassName FROM Member ___ JOIN Booking ON Member.MemberID = Booking.MemberID;',[['right','right outer']],'RIGHT JOIN keeps every row of the right table, Booking.'],
+ ()=>['join','Complete the query to show how many bookings each member has, keeping members with none.','SELECT Name, COUNT(BookingID) FROM Member ___ JOIN Booking ON Member.MemberID = Booking.MemberID ___ Name;',[['left','left outer'],['group by']],'LEFT JOIN keeps members with no booking; GROUP BY Name gives one count per member.'],
+ ()=>['sub','Complete the query to list the members who have at least one booking.','SELECT Name FROM Member WHERE MemberID ___ (SELECT MemberID FROM Booking);',[['in','= any','=any','= some','=some']],'IN checks the value against the list the subquery returns. = ANY means the same.'],
+ ()=>['sub','Complete the query to find the member or members who joined most recently.','SELECT Name FROM Member WHERE JoinYear = (SELECT ___(JoinYear) FROM Member);',[['max']],'The inner query finds the latest year with MAX, then the outer query matches it.'],
+ ()=>['keys','Complete the line that links Booking.MemberID to the Member table.','___ KEY (MemberID) ___ Member (MemberID)',[['foreign'],['references']],'FOREIGN KEY (column) REFERENCES parent (column).'],
+ ()=>['keys','Complete the line so that deleting a member also deletes their bookings.','FOREIGN KEY (MemberID) REFERENCES Member (MemberID) ON DELETE ___',[['cascade']],'CASCADE passes the delete on to the child rows.'],
+ ()=>['alter','Complete the statement to add an email column to Member.','ALTER TABLE Member ___ email VARCHAR(100);',[['add','add column']],'ALTER TABLE ... ADD creates a new column, NULL in every existing row.'],
+ ()=>['alter','Complete the statement to remove the City column from Member.','ALTER TABLE Member ___ COLUMN City;',[['drop']],'ALTER TABLE ... DROP COLUMN removes a column.'],
+ ()=>['grant',"Complete the statement to let sam read the Member table.","GRANT SELECT ___ gym.Member ___ 'sam'@'localhost';",[['on'],['to']],'GRANT what ON where TO who.'],
+ ()=>['grant',"Complete the statement to take the UPDATE privilege away from sam.","___ UPDATE ON gym.Member ___ 'sam'@'localhost';",[['revoke'],['from']],'REVOKE what ON where FROM who.'],
+ ()=>['trig','Complete the trigger header so it runs before each new booking is added.','CREATE TRIGGER chk ___ INSERT ON Booking FOR EACH ___',[['before'],['row']],'BEFORE INSERT ON table FOR EACH ROW.'],
+];
+function genFill(f){const[topic,q,code,a,why]=(f||pick(FILLGENS))(); return{t:'fill',topic,q,code,a,why,tables:BASE}}
+
+/* ---------- one question on screen ---------- */
+function widget(q,st){
+  const box=el('div','qw'); let done=false, api;
+  if(q.tables) box.append(tablesNode(q.tables));
+  box.append(el('p','qt',q.q));
+  if(q.sql) box.append(el('pre',null,esc(q.sql)));
+  if(q.t==='mc'||q.t==='multi'){
+    const order=st?.order||(q.fixed?q.opts.map((_,i)=>i):shuf(q.opts.map((_,i)=>i)));
+    const sel=new Set(st?.sel||[]), correct=new Set(q.t==='mc'?[q.a]:q.a);
+    if(q.t==='multi') box.append(el('p','muted small','Select all that apply.'));
+    const wrap=el('div','opts');
+    const btns=order.map((oi,k)=>{
+      const b=el('button','opt',`<span class="l">${'ABCDEF'[k]}</span><span>${q.opts[oi]}</span>`);
+      b.setAttribute('aria-pressed',sel.has(oi));
+      b.onclick=()=>{ if(done) return;
+        if(q.t==='mc'){sel.clear();sel.add(oi)} else sel.has(oi)?sel.delete(oi):sel.add(oi);
+        btns.forEach((x,i)=>x.setAttribute('aria-pressed',sel.has(order[i]))) };
+      wrap.append(b); return b });
+    box.append(wrap);
+    api={state:()=>({order,sel:[...sel]}),
+      score:()=>sel.size===correct.size&&[...sel].every(x=>correct.has(x))?1:0,
+      reveal(){btns.forEach((b,i)=>{const oi=order[i]; if(correct.has(oi)) b.classList.add('right'); else if(sel.has(oi)) b.classList.add('wrong')})}};
+  } else if(q.t==='fill'){
+    const line=el('div','fillc'), inputs=[];
+    q.code.split('___').forEach((part,i,arr)=>{ line.append(document.createTextNode(part));
+      if(i<arr.length-1){const inp=el('input'); inp.autocomplete='off'; inp.spellcheck=false; inp.setAttribute('aria-label','Blank '+(i+1)); inp.value=st?.vals?.[i]||''; inputs.push(inp); line.append(inp)} });
+    box.append(line, el('p','muted small','Type the missing keyword. Capitals do not matter; spelling does.'));
+    const ok=i=>q.a[i].includes(norm(inputs[i].value));
+    api={state:()=>({vals:inputs.map(i=>i.value)}),
+      score:()=>inputs.every((_,i)=>ok(i))?1:0,
+      reveal(){inputs.forEach((inp,i)=>{inp.classList.add(ok(i)?'right':'wrong'); inp.readOnly=true});
+        box.append(el('p','small','Answer: <code>'+q.a.map(x=>x[0].toUpperCase()).join('</code> and <code>')+'</code>'))}};
+  } else {
+    const rights=st?.rights||shuf(q.pairs.map(p=>p[1])), sels=[];
+    const wrap=el('div');
+    q.pairs.forEach((p,i)=>{ const row=el('div','mrow'); row.append(el('b',null,esc(p[0])));
+      const s=el('select'); s.setAttribute('aria-label','Match for '+p[0]); s.append(new Option('Choose…',''));
+      rights.forEach(r=>s.append(new Option(r,r))); s.value=st?.vals?.[i]||''; sels.push(s); row.append(s); wrap.append(row) });
+    box.append(wrap);
+    api={state:()=>({rights,vals:sels.map(s=>s.value)}),
+      score:()=>sels.filter((s,i)=>s.value===q.pairs[i][1]).length/q.pairs.length,
+      reveal(){sels.forEach((s,i)=>{const good=s.value===q.pairs[i][1]; s.classList.add(good?'right':'wrong'); s.disabled=true;
+        if(!good) s.parentNode.append(el('span','fix','Correct: '+esc(q.pairs[i][1])))})}};
+  }
+  const reveal=api.reveal;
+  api.reveal=()=>{ if(done) return; done=true; reveal();
+    const s=api.score(); box.append(el('p','verdict '+(s===1?'ok':'no'),s===1?'Correct':s>0?'Partly correct':'Incorrect'));
+    if(q.why) box.append(el('p','why',q.why)) };
+  api.node=box; return api;
+}
+const label=q=>`${TOPICS[q.topic]} · ${FORMATS[q.t]}`;
+
+/* ---------- tabs ---------- */
+const views=['notes','cards','quiz','drill','mock'];
+function show(v){ if(!views.includes(v)) v='notes';
+  views.forEach(x=>{$('#v-'+x).hidden=x!==v});
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.view===v));
+  if(location.hash.slice(1)!==v) history.replaceState(null,'','#'+v);
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.view));
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+// notes: contents chips
+document.querySelectorAll('#v-notes .wk').forEach(s=>{const c=el('button','chip',s.querySelector('h2').textContent); c.onclick=()=>s.scrollIntoView({behavior:'smooth'}); $('#toc').append(c)});
+
+const topicSelect=s=>{s.append(new Option('All topics','all')); Object.entries(TOPICS).forEach(([k,v])=>s.append(new Option(v,k)))};
+
+/* ---------- flashcards ---------- */
+let deck=[], flipped=false, total=0;
+topicSelect($('#ctopic'));
+function dealCards(){const t=$('#ctopic').value; deck=shuf(CARDS.filter(c=>t==='all'||c[0]===t)); total=deck.length; flipped=false; drawCard()}
+function drawCard(){
+  const c=$('#card'), has=deck.length>0;
+  $('#cagain').disabled=$('#cgot').disabled=!has;
+  $('#cstat').textContent=`${total-deck.length} of ${total} done`;
+  if(!has){c.innerHTML='<span class="meta"><span>Deck finished</span></span><span class="q">That is every card in this deck.</span><span class="hint">Restart the deck or pick another topic.</span>'; return}
+  const [t,f,b]=deck[0];
+  c.innerHTML=`<span class="meta"><span>${TOPICS[t]}</span><span>${deck.length} left</span></span><span class="q">${esc(f)}</span>`+(flipped?`<span class="ans">${esc(b)}</span>`:'<span class="hint">Say the answer, then click to check.</span>');
+}
+$('#card').onclick=()=>{ if(deck.length){flipped=!flipped; drawCard()} };
+$('#cagain').onclick=()=>{deck.push(deck.shift()); flipped=false; drawCard()};
+$('#cgot').onclick=()=>{deck.shift(); flipped=false; drawCard()};
+$('#creset').onclick=dealCards; $('#ctopic').onchange=dealCards; dealCards();
+
+/* ---------- practice loop, shared by Quiz and Query drill ---------- */
+function runner(box,stat,nextQ){
+  let right=0, seen=0, streak=0;
+  const paint=()=>stat.textContent=seen?`${Math.round(right*10)/10} / ${seen} correct · streak ${streak}`:'';
+  function ask(){
+    const q=nextQ(); box.innerHTML='';
+    if(!q){box.append(el('p','muted','No questions for that combination. Try another topic or question type.')); return}
+    const w=widget(q), check=el('button','btn primary','Check'), next=el('button','btn primary','Next question');
+    box.append(el('span','eyebrow',label(q)), w.node, check);
+    check.onclick=()=>{w.reveal(); const s=w.score(); seen++; right+=s; streak=s===1?streak+1:0; paint(); check.replaceWith(next); next.focus()};
+    next.onclick=ask;
+  }
+  paint(); return ask;
+}
+
+// quiz
+topicSelect($('#qtopic'));
+const queues={};
+function nextQuizQ(){
+  const topic=$('#qtopic').value, fmt=$('#qfmt').value, key=topic+'|'+fmt;
+  const canGen=(fmt==='all'||fmt==='mc')&&(topic==='all'||GENS.some(g=>g[0]===topic));
+  if(!queues[key]||!queues[key].length) queues[key]=shuf(BANK.filter(q=>(topic==='all'||q.topic===topic)&&(fmt==='all'||q.t===fmt)));
+  if(canGen&&(Math.random()<.25||!queues[key].length)) return gen(topic==='all'?null:topic);
+  return queues[key].pop();
+}
+const askQuiz=runner($('#qbox'),$('#qstat'),nextQuizQ);
+$('#qtopic').onchange=$('#qfmt').onchange=askQuiz; askQuiz();
+
+// query drill
+runner($('#dbox'),$('#dstat'),()=>Math.random()<.4?genFill():gen())();
+
+/* ---------- mock test ---------- */
+function mockIntro(){
+  const b=$('#mbox'); b.innerHTML='';
+  const full=el('button','btn primary','Full length: 50 questions, 60 minutes'), go=el('button','btn','Short: 20 questions, 25 minutes');
+  const row=el('div','ctl'); row.append(full,go);
+  b.append(el('h2',null,'Timed mock test'),
+    el('p',null,'The four formats of the real paper: multiple choice, multiple answer, fill in the blank and matching. The full-length one follows what classmates report for the real test: 50 questions in an hour, over half on queries, with many "complete the query" fill-ins.'),
+    el('p','muted','Nothing is marked until the end. Then you get a score and every question explained.'), row);
+  full.onclick=()=>mockStart(true); go.onclick=()=>mockStart(false);
+  if(sb) b.append(accountBox());
+}
+
+/* ---------- accounts and leaderboard (Supabase; table and row rules in supabase.sql) ---------- */
+const KIT='co2102', SB_URL='', SB_KEY='';  // both are public by design. Empty = the kit runs without accounts.
+const sb=SB_URL&&window.supabase?supabase.createClient(SB_URL,SB_KEY):null;
+let me=null;
+function accountBox(){
+  const box=el('div','wk');
+  async function draw(){
+    box.innerHTML='';
+    if(me){
+      const out=el('button','btn','Sign out'), r=el('div','ctl'); out.onclick=async()=>{await sb.auth.signOut(); me=null; draw()};
+      r.append(el('span',null,`Signed in as <b>${esc(me.user_metadata.name)}</b>. Finished mocks are saved to the leaderboard.`),out); box.append(r);
+    } else {
+      const f=el('form','ctl'), msg=el('p','muted','Sign in to save your mock scores and appear on the leaderboard. The name is what others see.');
+      const inp=(type,ph,ac)=>{const i=el('input'); i.type=type; i.placeholder=ph; i.setAttribute('aria-label',ph); i.autocomplete=ac; i.required=type!=='text'; i.style.cssText='font:inherit;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--surface);color:var(--fg)'; return i};
+      const name=inp('text','Display name','nickname'), email=inp('email','Email','email'), pass=inp('password','Password (6+ characters)','current-password');
+      const inB=el('button','btn primary','Sign in'), upB=el('button','btn','Create account'); upB.type='button'; name.maxLength=24; pass.minLength=6;
+      const done=({data,error})=>{ if(error){msg.textContent=error.message; return} me=data.user; draw() };
+      f.onsubmit=e=>{e.preventDefault(); sb.auth.signInWithPassword({email:email.value,password:pass.value}).then(done)};
+      upB.onclick=()=>{ if(!name.value.trim()||!f.reportValidity()){msg.textContent='Creating an account needs a display name, an email and a password.'; return}
+        sb.auth.signUp({email:email.value,password:pass.value,options:{data:{name:name.value.trim()}}}).then(done)};
+      f.append(name,email,pass,inB,upB); box.append(msg,f);
+    }
+    // ponytail: best-per-name worked out in the browser from the top 500 rows; move to a SQL view if the table outgrows that
+    const {data}=await sb.from('scores').select('name,score,n,full_len').eq('kit',KIT).order('score',{ascending:false}).limit(500);
+    [[true,'Full length (50)'],[false,'Short (20)']].forEach(([full,title])=>{
+      const seen=new Set(), top=(data||[]).filter(r=>r.full_len===full&&!seen.has(r.name)&&seen.add(r.name)).slice(0,10);
+      box.append(el('h3',null,'Leaderboard · '+title), top.length
+        ?el('table',null,'<tr><th>#</th><th>Name</th><th>Best</th></tr>'+top.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.name)}</td><td>${r.score} / ${r.n}</td></tr>`).join(''))
+        :el('p','muted','No scores yet.'));
+    });
+  }
+  draw(); return box;
+}
+if(sb) sb.auth.getSession().then(({data})=>{ me=data.session?.user||null; if(me&&$('#mbox h2')?.textContent==='Timed mock test') mockIntro() });
+function mockStart(full){
+  const take=(t,n)=>shuf(BANK.filter(q=>q.t===t)).slice(0,n), gens=n=>Array.from({length:n},()=>gen());
+  const qs=shuf(full
+    ?[...gens(14),...shuf(FILLGENS).slice(0,14).map(genFill),...take('fill',2),...take('multi',12),...take('match',4),...take('mc',4)]
+    :[...gens(8),...take('fill',3),...take('match',2),...take('multi',4),...take('mc',3)]);
+  const MOCK_N=qs.length, states=qs.map(()=>undefined); let i=0, w, left=(full?60:25)*60;
+  const b=$('#mbox');
+  const timer=el('span','timer');
+  const tick=()=>{timer.textContent=`${String(left/60|0).padStart(2,'0')}:${String(left%60).padStart(2,'0')} left`; timer.classList.toggle('low',left<180)};
+  const clock=setInterval(()=>{left--; tick(); if(left<=0) finish()},1000);
+  const save=()=>{ if(w) states[i]=w.state() };
+  function paint(){
+    b.innerHTML=''; w=widget(qs[i],states[i]);
+    const head=el('div','ctl'); head.append(el('span','eyebrow',`Question ${i+1} of ${MOCK_N} · ${FORMATS[qs[i].t]}`),timer);
+    const nav=el('div','ctl'), back=el('button','btn','Back'), next=el('button','btn primary',i<MOCK_N-1?'Next':'Finish and mark');
+    back.disabled=i===0; back.onclick=()=>{save(); i--; paint()};
+    next.onclick=()=>{save(); if(i<MOCK_N-1){i++; paint()} else finish()};
+    nav.append(back,next); b.append(head,w.node,nav); window.scrollTo(0,0);
+  }
+  function finish(){
+    clearInterval(clock); save(); b.innerHTML='';
+    const ws=qs.map((q,k)=>widget(q,states[k])), total=sum(ws.map(x=>x.score()));
+    const again=el('button','btn primary','Take another mock'); again.onclick=mockIntro;
+    b.append(el('h2',null,'Result'), el('p','score',`${Math.round(total*10)/10} / ${MOCK_N}`),
+      el('p','muted',left<=0?'Time ran out.':`Finished with ${left/60|0} min ${left%60} s to spare.`), again);
+    if(sb&&me){ const note=el('p','muted','Saving score…'); b.append(note);
+      sb.from('scores').insert({kit:KIT,name:me.user_metadata.name,full_len:full,score:Math.round(total*10)/10,n:MOCK_N,secs_left:Math.max(left,0),
+        wrong:ws.map((x,k)=>x.score()<1?label(qs[k])+' · '+qs[k].q:null).filter(Boolean)})
+        .then(({error})=>note.textContent=error?'Score not saved: '+error.message:'Score saved to the leaderboard.') }
+    ws.forEach((x,k)=>{x.reveal(); const s=el('div','wk'); s.append(el('span','eyebrow',`Question ${k+1} · ${label(qs[k])}`),x.node); b.append(s)});
+    window.scrollTo(0,0);
+  }
+  tick(); paint();
+}
+mockIntro();
+show(location.hash.slice(1)||'notes');
+</script>
+</body>
+</html>
