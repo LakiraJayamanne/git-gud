@@ -190,9 +190,6 @@ html.calm *,html.calm *::before,html.calm *::after{animation:none!important;tran
 .sk-heat i[data-l="2"]{background:color-mix(in srgb,var(--accent) 58%,var(--sunk))}
 .sk-heat i[data-l="3"]{background:color-mix(in srgb,var(--accent) 80%,var(--sunk))}
 .sk-heat i[data-l="4"]{background:var(--accent)}
-.recall .wk~.wk mark{color:transparent;cursor:pointer;user-select:none}
-.recall .wk~.wk mark.shown{color:inherit;cursor:default}
-.recall .wk~.wk mark:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 `}));
 
 /* ---------- settings dialog ---------- */
@@ -222,16 +219,55 @@ addEventListener('DOMContentLoaded',()=>{
   accountBtn=Object.assign(document.createElement('button'),{className:'sk-open',onclick:()=>account()}); paintAccount();
   if(bar){b.classList.add('in'); accountBtn.classList.add('in'); bar.append(b,accountBtn)} else {accountBtn.style.right='110px'; document.body.append(b,accountBtn)}
 
-  /* ---------- recall mode: hide the highlighted terms in notes until they are clicked ---------- */
-  const notes=document.querySelector('#v-notes');
-  if(notes&&notes.querySelector('.wk~.wk mark')){
-    const t=Object.assign(document.createElement('button'),{className:'btn',type:'button'}), marks=()=>notes.querySelectorAll('.wk~.wk mark');
-    const paint=on=>{t.textContent=on?'Recall mode is on: click a blank to check it':'Recall mode: hide the highlighted terms'; t.setAttribute('aria-pressed',on);
-      marks().forEach(m=>{m.classList.remove('shown'); on?m.setAttribute('tabindex',0):m.removeAttribute('tabindex')})};
-    t.style.justifySelf='start'; t.onclick=()=>paint(notes.classList.toggle('recall'));
-    const show=e=>{const m=e.target.closest?.('mark'); if(m&&notes.classList.contains('recall')&&(e.type==='click'||e.key==='Enter'||e.key===' ')){e.preventDefault(); m.classList.add('shown')}};
-    notes.addEventListener('click',show); notes.addEventListener('keydown',show);
-    (notes.querySelector('header')||notes).append(t); paint(false);
+  /* ---------- the standard notes layout (see kit.css): contents rail, tools rail, recall mode ---------- */
+  const notes=document.querySelector('#v-notes'); if(!notes) return;
+  const mk=(t,c,h)=>{const e=document.createElement(t); if(c) e.className=c; if(h!=null) e.innerHTML=h; return e};
+  const kitId=location.pathname.split('/').filter(Boolean).pop()?.replace(/\.html$/,'')||'kit';
+  const head=notes.querySelector(':scope>header'), secs=[...notes.querySelectorAll(':scope>.wk')];
+  const body=secs.filter(s=>!s.hasAttribute('data-ref')), refs=secs.filter(s=>s.hasAttribute('data-ref'));
+  const main=mk('div','nk-main'), toc=mk('nav','nk-toc'), side=mk('aside','nk-side');
+  toc.setAttribute('aria-label','Sections of these notes'); toc.append(mk('b',null,'On this page'));
+  side.setAttribute('aria-label','Study tools');
+  const tabTo=v=>document.querySelector(`.tab[data-view="${v}"]`);
+
+  // today
+  const today=mk('div','nk-card'); side.append(today);
+  const paintToday=()=>{const t=kit.totals(); today.innerHTML=`<h3>Today</h3><div class="nk-today"><div><b>${kit.streak()}</b><span>day streak</span></div><div><b>${t.today}</b><span>answered today</span></div></div>`};
+  paintToday(); addEventListener('sk-sync',paintToday);
+
+  // tools: test the section you are reading, review what is due, recall mode
+  const tools=mk('div','nk-card','<h3>Study tools</h3>'), where=mk('p'), quizBtn=mk('button','btn'), dueBtn=mk('button','btn'), recallBtn=mk('button','btn');
+  [quizBtn,dueBtn,recallBtn].forEach(b=>b.type='button');
+  let current=body[0];
+  const paintTools=()=>{ const name=current?.dataset.title||current?.querySelector('h2')?.textContent||'';
+    where.textContent=name?'Reading: '+name:''; const own=current?.querySelector('.selftest');
+    quizBtn.textContent=own?'Quiz yourself on this section':'Go to the quiz'; quizBtn.hidden=!own&&!tabTo('quiz');
+    const n=Object.values(load('sk.due.'+kitId,{})).filter(d=>d.at<=Date.now()).length;
+    dueBtn.hidden=!n||!tabTo('quiz'); dueBtn.textContent=`Review ${n} missed question${n===1?'':'s'}` };
+  quizBtn.onclick=()=>(current?.querySelector('.selftest')||tabTo('quiz'))?.click();
+  dueBtn.onclick=()=>tabTo('quiz')?.click();
+  tools.append(where,quizBtn,dueBtn); side.append(tools);
+
+  // recall mode: the kit's <mark> terms, or its bold terms when it has no marks
+  const marks=body.flatMap(s=>[...s.querySelectorAll('mark')]);
+  const terms=marks.length?marks:body.flatMap(s=>[...s.querySelectorAll(':is(p,li,td)>:is(b,strong)')]);
+  if(terms.length){
+    terms.forEach(m=>m.classList.add('rc'));
+    const paint=on=>{recallBtn.textContent=on?'Recall mode is on: click a blank to check it':'Recall mode: hide the key terms'; recallBtn.setAttribute('aria-pressed',on);
+      terms.forEach(m=>{m.classList.remove('shown'); on?m.setAttribute('tabindex',0):m.removeAttribute('tabindex')})};
+    recallBtn.onclick=()=>paint(notes.classList.toggle('recall'));
+    const reveal=e=>{const m=e.target.closest?.('.rc'); if(m&&notes.classList.contains('recall')&&(e.type==='click'||e.key==='Enter'||e.key===' ')){e.preventDefault(); m.classList.add('shown')}};
+    notes.addEventListener('click',reveal); notes.addEventListener('keydown',reveal);
+    tools.append(recallBtn); paint(false);
   }
+
+  // contents rail, following the scroll position
+  const spy=new IntersectionObserver(es=>{ const top=es.filter(e=>e.isIntersecting).map(e=>e.target).sort((a,b)=>body.indexOf(a)-body.indexOf(b))[0]; if(!top) return;
+    current=top; body.forEach(s=>s._link.setAttribute('aria-current',s===top)); paintTools() },{rootMargin:'-80px 0px -65% 0px'});
+  body.forEach(s=>{ const b=mk('button','nk-link'); b.type='button'; b.textContent=s.dataset.title||s.querySelector('h2')?.textContent||'Section';
+    b.onclick=()=>s.scrollIntoView({behavior:root.classList.contains('calm')?'auto':'smooth'}); s._link=b; toc.append(b); spy.observe(s) });
+
+  head?.classList.add('nk-head'); main.append(...body); side.append(...refs);
+  notes.classList.add('nk'); notes.append(toc,side,main); paintTools();
 });
 })();

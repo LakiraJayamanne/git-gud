@@ -86,13 +86,6 @@ select{font:500 .85rem var(--sans);background:var(--surface);color:var(--fg);bor
 mark{background:color-mix(in srgb,#ffd84d 60%,transparent);color:inherit;padding:0 3px;border-radius:3px;font-weight:600}
 .mem{border-left:3px solid #d9a400;background:color-mix(in srgb,#ffd84d 16%,transparent);padding:8px 12px;border-radius:0 8px 8px 0;font-size:.93rem}
 /* wide screens: the two tables stay on the left while the notes scroll on the right */
-@media (min-width:1180px){
-#v-notes{max-width:1340px;grid-template-columns:480px minmax(0,1fr);align-items:start}
-#v-notes>*{grid-column:2}
-#v-notes>section:first-of-type{grid-column:1;grid-row:1/span 14;position:sticky;top:64px;max-height:calc(100vh - 76px);overflow:auto;padding:14px;gap:8px}
-#v-notes>section:first-of-type td,#v-notes>section:first-of-type th{padding:4px 5px;font-size:.76rem;white-space:nowrap}
-#v-notes>section:first-of-type th{font-size:.64rem}
-}
 mark.s{background:color-mix(in srgb,#5b9bff 50%,transparent)}
 mark.x{background:color-mix(in srgb,#f0605f 50%,transparent)}
 
@@ -149,6 +142,7 @@ th{font-size:.76rem}
   .qw:has(>.tbls)>:not(.tbls){grid-column:2}
 }
 </style>
+<link rel="stylesheet" href="../kit.css">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <script src="../theme.js"></script>
 </head>
@@ -169,7 +163,7 @@ th{font-size:.76rem}
     <p class="muted">Built from the Week 1 to 9 slides. Worked examples use the practice test's Member and Booking tables. Over half the marks are SQL querying, so spend the most time on sections 5 to 7 and on the Query drill tab.</p>
     <div class="toc" id="toc"></div>
   </header>
-<section class="wk">
+<section class="wk" data-ref>
 <h2 id="exam">The two tables used in these notes</h2>
 <p><b>Member</b></p>
 <table>

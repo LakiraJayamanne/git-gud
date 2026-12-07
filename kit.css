@@ -1,0 +1,62 @@
+/* The standard notes layout for every kit, current and future. Loaded after a kit's own styles.
+
+   A kit page supplies <main id="v-notes"> holding:
+     <header>            an <h1> and one short intro paragraph
+     <section class="wk"> one per topic, starting with an <h2> (data-title="short name" for the contents rail)
+     <section class="wk" data-ref>  optional: reference material to pin in the right rail (tables, a formula sheet)
+   Inside a section: <h3> sub-headings, <p>, <ul>/<ol>, <table>, <pre>/<code>, and <mark> on the terms worth
+   recalling (mark = what it means, mark.s = how it behaves, mark.x = a limit or trap). A kit with no <mark>
+   gets recall mode on its bold terms. theme.js builds the contents rail, the tools rail and the scroll tracking. */
+
+.bar-in{max-width:1560px}
+#v-notes.nk{max-width:1560px;display:grid;gap:24px 40px;align-items:start;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "side" "main"}
+.nk-head{grid-area:head}
+.nk-head h1{font:800 2rem/1.12 var(--mono);letter-spacing:-.03em;margin:0}
+.nk-head p{font-size:1rem}
+.nk-main{grid-area:main;display:grid;gap:40px;min-width:0}
+.nk-toc{grid-area:toc;display:none}
+.nk-side{grid-area:side;display:grid;gap:14px;align-content:start;min-width:0}
+
+/* notes read as one document, not a stack of boxes */
+.nk-main .wk{background:none;border:0;border-radius:0;box-shadow:none;padding:0;gap:16px}
+.nk-main .wk+.wk{border-top:1px solid var(--line);padding-top:36px}
+.nk-main h2{font:800 1.5rem/1.2 var(--mono);letter-spacing:-.02em;margin:0}
+.nk-main h3{font:700 1.05rem/1.3 var(--mono);margin:.6rem 0 0}
+.nk-main ul,.nk-main ol{margin:0;padding-left:1.3em;display:grid;gap:6px}
+.nk-main table{max-width:100%}
+
+/* contents rail */
+.nk-toc b{font:700 .78rem var(--mono);color:var(--muted);padding:0 0 8px 12px}
+.nk-link{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;padding:6px 12px;border-left:2px solid var(--line);color:var(--muted);font:500 .9rem/1.35 var(--sans);transition:color .2s,border-color .2s}
+.nk-link:hover{color:var(--fg)}
+.nk-link[aria-current=true]{border-left-color:var(--accent);color:var(--fg);font-weight:700}
+.nk-link:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+
+/* tools rail */
+.nk-card,.nk-side>.wk{border:1px solid var(--line);border-radius:18px;background:var(--surface);padding:16px;display:grid;gap:10px;box-shadow:none}
+.nk-card h3,.nk-side>.wk h2{font:700 .8rem var(--mono);color:var(--muted);margin:0;letter-spacing:0}
+.nk-today{display:flex;gap:22px}
+.nk-today div{display:grid}
+.nk-today b{font:800 1.5rem/1.1 var(--mono)}
+.nk-today span,.nk-card p{font-size:.86rem;color:var(--muted);margin:0}
+.nk-card .btn{justify-self:stretch;text-align:center;font-size:.82rem}
+.nk-side>.wk td,.nk-side>.wk th{padding:4px 4px;font-size:.74rem;white-space:nowrap}
+.nk-side>.wk th{font-size:.62rem}
+.nk-side>.wk p{font-size:.86rem;max-width:none}
+
+/* recall mode: the marked terms are blanked until clicked */
+.recall .rc{color:transparent;cursor:pointer;user-select:none;border-radius:4px}
+.recall b.rc,.recall strong.rc{background:color-mix(in srgb,var(--fg) 16%,transparent)}
+.recall .rc.shown{color:inherit;cursor:default}
+.recall b.rc.shown,.recall strong.rc.shown{background:none}
+.recall .rc:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+@media (min-width:1040px){
+  #v-notes.nk{grid-template-columns:210px minmax(0,1fr);grid-template-areas:"toc head" "toc side" "toc main"}
+  .nk-toc{display:grid;align-content:start;position:sticky;top:72px;max-height:calc(100vh - 92px);overflow:auto}
+  .nk #toc{display:none}
+}
+@media (min-width:1280px){
+  #v-notes.nk{grid-template-columns:210px minmax(0,1fr) clamp(330px,25vw,430px);grid-template-areas:"toc head side" "toc main side";grid-template-rows:auto 1fr}
+  .nk-side{position:sticky;top:72px;max-height:calc(100vh - 92px);overflow:auto}
+}
