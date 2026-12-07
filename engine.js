@@ -294,8 +294,77 @@ function nextQuizQ(){
   return queues[key].pop();
 }
 const askQuiz=runner($('#qbox'),$('#qstat'),nextQuizQ);
-$('#qtopic').onchange=$('#qfmt').onchange=askQuiz; askQuiz();
-$('#v-quiz').prepend(levelPicker(askQuiz));
+let inRoom=false;                                   // while in a room, the quiz box belongs to the room
+const soloAsk=()=>{ if(!inRoom) askQuiz() };
+$('#qtopic').onchange=$('#qfmt').onchange=soloAsk; askQuiz();
+$('#v-quiz').prepend(levelPicker(soloAsk));
+
+/* ---------- play with friends: a room where everyone gets the same question and it is revealed together ---------- */
+// Runs over a Supabase Realtime channel named after the room code; nothing is stored. The person who creates the
+// room is the host: their browser picks each question (using their topic, type and difficulty settings) and decides
+// when to reveal. ponytail: if the host leaves, the room ends; hand-over to another player if rooms get used a lot.
+(()=>{
+  const K=window.studyKit; if(!K?.sb) return;
+  const panel=el('details','room','<summary>Play with friends</summary>'); $('#qbox').before(panel);
+  const myId=Math.random().toString(36).slice(2,10);
+  let ch=null, isHost=false, code='', n=0, cur=null, w=null, locked=false, revealed=false, people={}, answers={}, totals={};
+  const send=(event,payload)=>ch?.send({type:'broadcast',event,payload});
+  const everyone=()=>Object.values(people);
+  function lobby(msg){
+    panel.innerHTML='<summary>Play with friends</summary>';
+    const name=el('input'), room=el('input'), join=el('button','btn','Join'), make=el('button','btn primary','Create a room'), form=el('div','ctl');
+    name.placeholder='Your name'; name.maxLength=20; name.setAttribute('aria-label','Your name'); name.value=K.profile?.name||localStorage.getItem('sk.nick')||'';
+    room.placeholder='Room code'; room.maxLength=4; room.setAttribute('aria-label','Room code'); room.style.textTransform='uppercase';
+    const go=host=>{ const nm=name.value.trim(), c=host?Array.from({length:4},()=>pick('ABCDEFGHJKLMNPQRSTUVWXYZ')).join(''):room.value.trim().toUpperCase();
+      if(!nm) return say('Type a name first.'); if(!host&&!/^[A-Z]{4}$/.test(c)) return say('A room code is four letters.');
+      try{localStorage.setItem('sk.nick',nm)}catch{} enter(c,nm,host) };
+    const note=el('p','muted small',msg||'Everyone in a room gets the same question at the same time, then the answer is revealed together. One person creates a room and shares the four-letter code.');
+    const say=t=>note.textContent=t;
+    join.onclick=()=>go(false); make.onclick=()=>go(true); form.append(name,make,room,join); panel.append(note,form);
+  }
+  function enter(c,name,host){
+    code=c; isHost=host; n=0; cur=w=null; people={}; answers={}; totals={}; inRoom=true;
+    ch=K.sb.channel('room-'+KIT.id+'-'+c,{config:{broadcast:{self:true}}});
+    ch.on('broadcast',{event:'q'},({payload})=>{ n=payload.n; cur=payload.q; w=widget(cur); locked=revealed=false; answers={}; paint() })
+      .on('broadcast',{event:'a'},({payload})=>{ if(payload.n!==n||revealed) return; answers[payload.id]=payload.s; paint();
+        if(isHost&&everyone().every(p=>p.id in answers)) send('reveal',{n}) })
+      .on('broadcast',{event:'reveal'},({payload})=>{ if(payload.n!==n||revealed||!w) return; revealed=true; w.node.classList.remove('locked'); w.reveal(); record(cur,w.score());
+        everyone().forEach(p=>totals[p.id]=(totals[p.id]||0)+(answers[p.id]||0)); paint() })
+      .on('broadcast',{event:'state'},({payload})=>{ if(isHost||payload.to!==myId) return; totals=payload.totals||{}; n=payload.n; answers=payload.answers||{}; revealed=payload.revealed;
+        if(payload.q&&!w){ cur=payload.q; w=widget(cur); if(revealed){locked=true; w.reveal()} } paint() })
+      .on('presence',{event:'sync'},()=>{ const st=ch.presenceState(), was=people; people={}; Object.values(st).flat().forEach(p=>people[p.id]=p);
+        if(isHost) everyone().filter(p=>!was[p.id]&&p.id!==myId).forEach(p=>send('state',{to:p.id,n,q:cur,revealed,answers,totals}));   // catch a newcomer up
+        paint() })
+      .subscribe(async status=>{ if(status!=='SUBSCRIBED') return; await ch.track({id:myId,name,host});
+        if(!host) setTimeout(()=>{ if(inRoom&&!everyone().some(p=>p.host)) leave('There is no room with that code right now.') },2500) });
+    panel.open=true; paint();
+  }
+  function leave(msg){ ch?.unsubscribe(); ch=null; inRoom=false; lobby(msg); askQuiz() }
+  function paint(){
+    if(!inRoom) return;
+    panel.innerHTML=`<summary>Room ${esc(code)}</summary>`;
+    const who=el('div','ctl players'); everyone().sort((a,b)=>(totals[b.id]||0)-(totals[a.id]||0)).forEach(p=>
+      who.append(el('span','chip'+(p.id in answers&&!revealed?' in':''),`${esc(p.name)}${p.host?' (host)':''} · ${Math.round((totals[p.id]||0)*10)/10}`)));
+    const out=el('button','btn','Leave'); out.onclick=()=>leave();
+    panel.append(el('p',null,`Room code <b class="code">${esc(code)}</b>. Friends open the Quiz tab, choose "Play with friends" and join with it.`),who,out);
+    const box=$('#qbox'); box.innerHTML='';
+    const hostHere=everyone().some(p=>p.host), next=()=>{ const q=harden(nextQuizQ()); if(q) send('q',{n:n+1,q}) };
+    if(!hostHere&&everyone().length){ box.append(el('p',null,'The host has left, so this room is over.')); return }
+    if(!cur){ box.append(el('p','muted',isHost?'Share the code. Start when everyone is in. The questions follow your topic, type and difficulty settings above.':'You are in. Waiting for the host to start.'));
+      if(isHost){ const go=el('button','btn primary','Start'); go.onclick=next; box.append(go) } return }
+    box.append(el('span','eyebrow',`Question ${n} · ${label(cur)}`),w.node);
+    if(!revealed){
+      if(!locked){ const lock=el('button','btn primary','Lock in'); lock.onclick=()=>{ locked=true; w.node.classList.add('locked'); send('a',{n,id:myId,s:w.score()}); paint() }; box.append(lock) }
+      else box.append(el('p','muted',`Locked in. ${Object.keys(answers).length} of ${everyone().length} have answered.`));
+      if(isHost){ const rv=el('button','btn','Reveal now'); rv.onclick=()=>send('reveal',{n}); box.append(rv) }
+    } else {
+      const got=everyone().filter(p=>answers[p.id]===1).length, all=everyone().length;
+      box.append(el('p','verdict '+(got===all?'ok':'no'),got===all?'Everyone got it.':`${got} of ${all} got it.`));
+      if(isHost){ const nx=el('button','btn primary','Next question'); nx.onclick=next; box.append(nx) } else box.append(el('p','muted','Waiting for the host to move on.'));
+    }
+  }
+  lobby();
+})();
 
 // query drill
 const askDrill=HAS_GEN?runner($('#dbox'),$('#dstat'),()=>HAS_FILL&&Math.random()<.4?genFill():gen()):null;
