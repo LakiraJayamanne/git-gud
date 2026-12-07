@@ -174,7 +174,12 @@ document.head.append(Object.assign(document.createElement('style'),{textContent:
 html.calm *,html.calm *::before,html.calm *::after{animation:none!important;transition:none!important}
 .sk-open{position:fixed;right:16px;bottom:16px;z-index:20;font:600 .82rem var(--mono,monospace);padding:9px 14px;border-radius:999px;border:1px solid var(--line);background:var(--surface);color:var(--fg);cursor:pointer;box-shadow:0 10px 30px -14px rgb(0 0 0/.6)}
 .sk-open:hover{border-color:var(--accent)}
-.sk-open.in{position:static;box-shadow:none;padding:6px 12px;background:none}
+.bar .bar-in .brand{margin-right:18px}
+.sk-util{display:flex;align-items:center;gap:2px;margin-left:auto;padding-left:14px;border-left:1px solid var(--line)}
+.sk-open.in{position:static;box-shadow:none;background:none;border:0;border-radius:8px;padding:6px 9px;color:var(--muted);font-weight:500}
+.sk-open.in:hover{color:var(--fg);background:color-mix(in srgb,var(--fg) 8%,transparent)}
+.sk-util .sk-open:last-child{color:var(--fg);font-weight:700}
+.sk-util .sk-open:last-child::before{content:'';display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--accent);margin-right:7px}
 .sk-dlg{border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--fg);padding:24px;width:min(440px,calc(100vw - 32px));font:400 1rem/1.5 var(--sans)}
 .sk-dlg::backdrop{background:rgb(0 0 0/.5);backdrop-filter:blur(3px)}
 .sk-dlg h2{font:800 1.2rem var(--mono,monospace);margin:0 0 4px}
@@ -228,7 +233,9 @@ addEventListener('DOMContentLoaded',()=>{
   const b=Object.assign(document.createElement('button'),{className:'sk-open',textContent:'Settings',onclick:settings});
   const bar=document.querySelector('.bar-in, header.top');     // in the page's own top bar when it has one, floating otherwise
   accountBtn=Object.assign(document.createElement('button'),{className:'sk-open',onclick:()=>account()}); paintAccount();
-  if(bar){b.classList.add('in'); accountBtn.classList.add('in'); bar.append(b,accountBtn)} else {accountBtn.style.right='110px'; document.body.append(b,accountBtn)}
+  // site controls sit apart from a page's own tabs: pushed to the far end, behind a divider, as plain text buttons
+  if(bar){ const util=document.createElement('span'); util.className='sk-util'; b.classList.add('in'); accountBtn.classList.add('in'); util.append(b,accountBtn); bar.append(util) }
+  else {accountBtn.style.right='110px'; document.body.append(b,accountBtn)}
 
   /* ---------- the standard notes layout (see kit.css): contents rail, tools rail, recall mode ---------- */
   const notes=document.querySelector('#v-notes'); if(!notes) return;
