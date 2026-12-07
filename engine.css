@@ -164,3 +164,9 @@ mark.hl{background:color-mix(in srgb,var(--accent) 22%,transparent);box-shadow:i
 .mval small{font:400 .78rem var(--sans);color:var(--muted);margin-left:6px}
 @media (max-width:640px){.mbar{grid-template-columns:1fr auto}.mtrack{grid-column:1/-1;order:3}}
 .qbox>.btn,.qbox>.chip{justify-self:start}
+/* difficulty switch */
+.levels{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.levels span{font:600 .8rem var(--mono);color:var(--muted);margin-right:4px}
+.levels .chip:last-child[aria-pressed=true]{background:var(--bad);border-color:var(--bad);color:#1d1a2b}
+.bank code{margin-right:6px}
+.fillc{line-height:2.3}

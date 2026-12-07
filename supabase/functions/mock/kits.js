@@ -36,6 +36,59 @@ function buildPaper(full){
 // the same question with its answer removed, for sending to someone who is about to sit it
 function strip(q){ const {a,why,key,...rest}=q; if(q.t==='match'){rest.rights=shuf(q.pairs.map(p=>p[1])); rest.pairs=q.pairs.map(p=>[p[0]])} return rest }
 
+/* ---------- difficulty ---------- */
+// One setting, kept in this browser, used by the quiz, the drill and practice mocks. harden() returns an adjusted
+// copy of a question and never changes the original:
+//   easy       fill-ins get a word bank; multiple choice loses one wrong option; multiple answer says how many are right
+//   normal     the question as written
+//   hard       fill-ins lose two more keywords; "what does this return" has no options, you type the result;
+//              matching gains two decoys; the quiz leans towards the harder formats
+//   nightmare  as hard, but every structural keyword of a fill-in query is blanked
+const LEVELS={easy:'Easy',normal:'Normal',hard:'Hard',nightmare:'Nightmare'};
+let level=(()=>{try{const v=localStorage.getItem('sk.level'); return LEVELS[v]?v:'normal'}catch{return 'normal'}})();
+const tough=()=>level==='hard'||level==='nightmare';
+// Keywords whose place in a query is fixed by SQL's grammar, so a blank there has exactly one right answer.
+// (Not AND/OR, ASC/DESC, LEFT/INNER or the aggregates: the question would have to say which, and it was not written to.)
+const STRUCTURAL=['GROUP BY','ORDER BY','INSERT INTO','DELETE FROM','ALTER TABLE','CREATE TRIGGER','FOR EACH ROW','FOREIGN KEY','REFERENCES','SELECT','FROM','WHERE','HAVING','JOIN','ON','VALUES','SET'];
+const STRUCT_RE=new RegExp('\\b('+STRUCTURAL.map(k=>k.replace(/ /g,'\\s+')).join('|')+')\\b','g');
+const WORD_BANK=['WHERE','HAVING','GROUP BY','ORDER BY','DISTINCT','LIKE','IN','BETWEEN','JOIN','ON','ASC','DESC','SET','VALUES','INTO','FROM','AND','OR'];
+function hardenFill(q){
+  if(level==='easy'){ const right=q.a.map(x=>x[0].toUpperCase()), decoys=shuf(WORD_BANK.filter(w=>!right.includes(w))).slice(0,3);
+    return {...q,bank:shuf([...new Set(right),...decoys])} }
+  // the query as pieces of text and blanks, then cut more blanks out of the text
+  const parts=q.code.split('___'), pieces=[]; parts.forEach((t,i)=>{pieces.push({t}); if(i<parts.length-1) pieces.push({a:q.a[i]})});
+  const found=[]; pieces.forEach((p,pi)=>{ if(p.t==null) return; let m; STRUCT_RE.lastIndex=0; while((m=STRUCT_RE.exec(p.t))) found.push({pi,at:m.index,len:m[0].length,kw:m[0].replace(/\s+/g,' ')}) });
+  const cut=level==='nightmare'?found:shuf(found).slice(0,2); if(!cut.length) return q;
+  let code='', a=[];
+  pieces.forEach((p,pi)=>{ if(p.t==null){code+='___'; a.push(p.a); return}
+    let pos=0; cut.filter(c=>c.pi===pi).sort((x,y)=>x.at-y.at).forEach(c=>{code+=p.t.slice(pos,c.at)+'___'; a.push([c.kw.toLowerCase()]); pos=c.at+c.len}); code+=p.t.slice(pos) });
+  return {...q,code,a,hint:`${a.length} keywords are missing. Write them in capitals; the spelling has to be exact.`};
+}
+function harden(q){
+  if(level==='normal'||!q) return q;
+  if(q.t==='fill') return hardenFill(q);
+  if(q.t==='mc'){
+    if(level==='easy'){ const drop=pick(q.opts.map((_,i)=>i).filter(i=>i!==q.a)); return {...q,opts:q.opts.filter((_,i)=>i!==drop),a:q.a-(drop<q.a?1:0)} }
+    // a query with a short, plain result: take the options away and have it typed
+    const ans=String(q.opts[q.a]);
+    if(q.sql&&/^[\w .,'-]{1,40}$/.test(ans)&&!/^(no rows|null|none|an error)/i.test(ans))
+      return {...q,t:'fill',code:'Result: ___',a:[[norm(ans)]],show:[ans],hint:'No options this time: type the result exactly as the query would return it.'};
+    return q;
+  }
+  if(q.t==='multi') return level==='easy'?{...q,hint:`${q.a.length} of these are correct.`}:q;
+  if(q.t==='match'&&tough()&&!q.rights){ const own=q.pairs.map(p=>p[1]);
+    const decoys=shuf(BANK.filter(b=>b.t==='match'&&b!==q).flatMap(b=>b.pairs.map(p=>p[1])).filter(r=>!own.includes(r))).slice(0,2);
+    return {...q,rights:shuf([...own,...decoys])} }
+  return q;
+}
+// the four-way switch shown on the quiz, the drill and the mock; `again` re-asks that tab's question
+function levelPicker(again){
+  const row=el('div','levels'); row.setAttribute('role','group'); row.setAttribute('aria-label','Difficulty');
+  const paint=()=>{ row.innerHTML='<span>Difficulty</span>'; Object.entries(LEVELS).forEach(([k,name])=>{ const b=el('button','chip',name); b.type='button'; b.setAttribute('aria-pressed',k===level);
+    b.onclick=()=>{ if(k===level) return; level=k; try{localStorage.setItem('sk.level',k)}catch{} dispatchEvent(new Event('sk-level')); again?.() }; row.append(b) }) };
+  addEventListener('sk-level',paint); paint(); return row;
+}
+
 const TABS_HTML=`<main id="v-cards" hidden>
   <div class="ctl">
     <select id="ctopic" aria-label="Topic"></select>
@@ -108,7 +161,7 @@ function widget(q,st){
   if(q.t==='mc'||q.t==='multi'){
     const order=st?.order||(q.fixed?q.opts.map((_,i)=>i):shuf(q.opts.map((_,i)=>i)));
     const sel=new Set(st?.sel||[]), correct=new Set(q.t==='mc'?[q.a]:q.a);
-    if(q.t==='multi') box.append(el('p','muted small','Select all that apply.'));
+    if(q.t==='multi') box.append(el('p','muted small','Select all that apply.'+(q.hint?' '+q.hint:'')));
     const wrap=el('div','opts');
     const btns=order.map((oi,k)=>{
       const b=el('button','opt',`<span class="l">${'ABCDEF'[k]}</span><span>${q.opts[oi]}</span>`);
@@ -128,12 +181,13 @@ function widget(q,st){
     const line=el('div','fillc'), inputs=[];
     q.code.split('___').forEach((part,i,arr)=>{ line.append(document.createTextNode(part));
       if(i<arr.length-1){const inp=el('input'); inp.autocomplete='off'; inp.spellcheck=false; inp.setAttribute('aria-label','Blank '+(i+1)); inp.value=st?.vals?.[i]||''; inputs.push(inp); line.append(inp)} });
-    box.append(line, el('p','muted small','Type the missing keyword. Write SQL keywords in capitals, as you would in the test; the spelling has to be exact.'));
+    box.append(line, el('p','muted small',q.hint||'Type the missing keyword. Write SQL keywords in capitals, as you would in the test; the spelling has to be exact.'));
+    if(q.bank) box.append(el('p','small bank','Word bank: '+q.bank.map(w=>`<code>${esc(w)}</code>`).join(' ')));
     const ok=i=>q.a[i].includes(norm(inputs[i].value));
     api={state:()=>({vals:inputs.map(i=>i.value),...hlState()}),
       score:()=>mark(q,api.state()),
       reveal(){inputs.forEach((inp,i)=>{inp.classList.add(ok(i)?'right':'wrong'); inp.readOnly=true});
-        box.append(el('p','small','Answer: <code>'+q.a.map(x=>x[0].toUpperCase()).join('</code> and <code>')+'</code>'))}};
+        box.append(el('p','small','Answer: <code>'+(q.show||q.a.map(x=>x[0].toUpperCase())).map(esc).join('</code>, <code>')+'</code>'))}};
   } else {
     const rights=st?.rights||q.rights||shuf(q.pairs.map(p=>p[1])), sels=[];
     const wrap=el('div');
@@ -218,7 +272,7 @@ function runner(box,stat,nextQ){
   let right=0, seen=0, streak=0;
   const paint=()=>stat.textContent=seen?`${Math.round(right*10)/10} / ${seen} correct · streak ${streak}`:'';
   function ask(){
-    const q=nextQ(); box.innerHTML='';
+    const q=harden(nextQ()); box.innerHTML='';
     if(!q){box.append(el('p','muted','No questions for that combination. Try another topic or question type.')); return}
     const w=widget(q), check=el('button','btn primary','Check'), next=el('button','btn primary','Next question');
     box.append(el('span','eyebrow',label(q)), w.node, check);
@@ -238,13 +292,17 @@ function nextQuizQ(){
   const canGen=HAS_GEN&&(fmt==='all'||fmt==='mc')&&(topic==='all'||GENS.some(g=>g[0]===topic));
   if(!queues[key]||!queues[key].length) queues[key]=shuf(BANK.filter(q=>(topic==='all'||q.topic===topic)&&(fmt==='all'||q.t===fmt)));
   if(canGen&&(Math.random()<.25||!queues[key].length)) return gen(topic==='all'?null:topic);
+  // on the harder levels, an "all types" quiz reaches for multiple answer, matching and fill-ins before plain multiple choice
+  if(fmt==='all'&&tough()&&Math.random()<.6){ const k=queues[key].findLastIndex(q=>q.t!=='mc'); if(k>=0) return queues[key].splice(k,1)[0] }
   return queues[key].pop();
 }
 const askQuiz=runner($('#qbox'),$('#qstat'),nextQuizQ);
 $('#qtopic').onchange=$('#qfmt').onchange=askQuiz; askQuiz();
+$('#v-quiz').prepend(levelPicker(askQuiz));
 
 // query drill
-if(HAS_GEN) runner($('#dbox'),$('#dstat'),()=>HAS_FILL&&Math.random()<.4?genFill():gen())();
+const askDrill=HAS_GEN?runner($('#dbox'),$('#dstat'),()=>HAS_FILL&&Math.random()<.4?genFill():gen()):null;
+if(askDrill){ askDrill(); $('#v-drill p').after(levelPicker(askDrill)) }
 
 /* ---------- mock test ---------- */
 function mockIntro(){
@@ -257,6 +315,7 @@ function mockIntro(){
     el('p','muted','You can jump to any question by its number and flag ones to come back to. Select words in a question or its tables to highlight them; click a highlight to clear it.'), row);
   full.hidden=!HAS_GEN&&BANK.length<50;   // a full paper needs 50 questions to draw from
   full.onclick=()=>mockStart(true); go.onclick=()=>mockStart(false);
+  b.append(levelPicker(), el('p','muted small','Leaderboard mocks are always set at Normal, so scores can be compared. On any other level the mock is practice and stays off the board.'));
   if(window.studyKit) b.append(accountBox());
 }
 
@@ -310,14 +369,14 @@ function masteryChart(qs,marks){
   box.append(list); return box;
 }
 async function mockStart(full){
-  const b=$('#mbox'), K=window.studyKit, ranked=!!(K?.sb&&K.profile);
+  const b=$('#mbox'), K=window.studyKit, practice=level!=='normal', ranked=!practice&&!!(K?.sb&&K.profile);
   // Signed in: the server sets the paper and marks it, so a leaderboard score cannot be posted by hand.
   // Guests, or anyone whose connection to the server fails, sit a paper set on their own device, unranked.
   let qs=null, ticket=null;
   if(ranked){ b.innerHTML=''; b.append(el('p','muted','Setting your paper…'));
     const r=await K.sb.functions.invoke('mock',{body:{action:'start',kit:KIT.id,full}}).catch(()=>({}));
     if(r.data?.qs){ qs=r.data.qs; ticket=r.data.ticket } }
-  if(!qs) qs=buildPaper(full);
+  if(!qs) qs=buildPaper(full).map(harden);
   const MOCK_N=qs.length, states=qs.map(()=>undefined), flags=new Set(); let i=0, w, left=(full?60:25)*60, ended=false;
   const answered=s=>!!s&&((s.sel&&s.sel.length>0)||(s.vals&&s.vals.some(v=>v&&String(v).trim())));
   const timer=el('span','timer');
@@ -340,7 +399,7 @@ async function mockStart(full){
   }
   async function finish(){
     if(ended) return; ended=true; clearInterval(clock); save(); w=null; b.innerHTML='';
-    let note=ranked?'This paper was set on your device because the marking server could not be reached, so it is not on the leaderboard.':'Sign in from the top bar to put your mock scores on the leaderboard.';
+    let note=practice?`A ${LEVELS[level]} practice mock: these are not ranked. Switch to Normal for a leaderboard score.`:ranked?'This paper was set on your device because the marking server could not be reached, so it is not on the leaderboard.':'Sign in from the top bar to put your mock scores on the leaderboard.';
     if(ticket){ // the paper on this device has no answers in it: the server marks it and sends the answers back
       b.append(el('p','muted','Marking…'));
       const r=await K.sb.functions.invoke('mock',{body:{action:'submit',ticket,states:states.map(s=>{if(!s) return s; const {hl,...answer}=s; return answer})}}).catch(()=>({}));
@@ -352,7 +411,7 @@ async function mockStart(full){
     const ws=qs.map((q,k)=>widget(q,states[k])), total=sum(ws.map(x=>x.score()));
     ws.forEach((x,k)=>record(qs[k],x.score()));
     const again=el('button','btn primary','Take another mock'); again.onclick=()=>{b.classList.remove('only-wrong'); mockIntro()};
-    b.append(el('h2',null,'Result'), el('p','score',`${Math.round(total*10)/10} / ${MOCK_N}`),
+    b.append(el('h2',null,practice?`Result · ${LEVELS[level]}`:'Result'), el('p','score',`${Math.round(total*10)/10} / ${MOCK_N}`),
       el('p','muted',left<=0?'Time ran out.':`Finished with ${left/60|0} min ${left%60} s to spare.`), again, el('p','muted',note));
     b.append(masteryChart(qs,ws.map(x=>x.score())));
     const missed=ws.filter(x=>x.score()<1).length, only=el('button','chip',`Only show the ${missed} I got wrong`); only.setAttribute('aria-pressed',missed>0);
