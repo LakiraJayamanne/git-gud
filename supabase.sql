@@ -1,8 +1,8 @@
 -- Study kits database. Safe to paste and run as a whole in the Supabase SQL editor, again and again:
 -- it creates what is missing and replaces the rules. Also needed, once, in the dashboard:
 --   Authentication > Sign In / Providers > User Signups: "Confirm email" OFF
---   Authentication > URL Configuration: Site URL https://lakirajayamanne.github.io/study-kits/
---                                       Redirect URLs https://lakirajayamanne.github.io/study-kits/**
+--   Authentication > URL Configuration: Site URL https://lakirajayamanne.github.io/git-gud/
+--                                       Redirect URLs https://lakirajayamanne.github.io/git-gud/**
 
 -- Mock scores: one row per finished mock. Everyone can read the leaderboard columns.
 create table if not exists scores (
