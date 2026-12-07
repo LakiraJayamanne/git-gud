@@ -5,13 +5,13 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Study kits</title>
 <meta name="description" content="Notes, drills and timed mocks for each exam, made by students on the course.">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Figtree:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400..800&display=swap">
 <style>
 /* Idea: a judge site (problem list, editor panel, verdicts, ranking table) at dusk.
    Plum-night ground with a slow drifting glow, amber as the one accent, the easy / medium / hard trio as the highlighters. */
 :root{--bg:#f7f3f9;--surface:#fff;--sunk:#efe9f5;--fg:#262033;--muted:#6b6480;--line:#e2dbec;--ink:#1d1a2b;
 --amber:#f0a030;--teal:#57cdb0;--rose:#ff94a4;--good:#0f8f76;--bad:#c9304f;--glow:.75;--link:#9a5a00;
---display:"Bricolage Grotesque",system-ui,sans-serif;--sans:"Figtree",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+--display:"JetBrains Mono",ui-monospace,Consolas,monospace;--sans:"JetBrains Mono",ui-monospace,Consolas,monospace;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
 @media (prefers-color-scheme:dark){:root{--bg:#1d1a2b;--surface:#28243a;--sunk:#221f33;--fg:#f2edf7;--muted:#aaa2c0;--line:#3a3552;--amber:#ffbd69;--good:#57cdb0;--bad:#ff8fa0;--glow:.5;--link:#ffbd69;color-scheme:dark}}
 @view-transition{navigation:auto}
 *{box-sizing:border-box}
@@ -32,7 +32,7 @@ a{color:inherit}
 .top a:hover{color:var(--fg)}
 
 .hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr);gap:56px;align-items:center;padding:6vh 0 9vh}
-h1{font:800 clamp(2.5rem,6vw,4.6rem)/1 var(--display);letter-spacing:-.035em;margin:0 0 26px;text-wrap:balance}
+h1{font:800 clamp(2rem,4.6vw,3.6rem)/1.08 var(--display);letter-spacing:-.05em;margin:0 0 26px;text-wrap:balance}
 .hl{position:relative;display:inline-block;color:var(--ink);padding:0 .06em;white-space:nowrap;isolation:isolate}
 .hl i{position:absolute;inset:.1em -.03em .02em;z-index:-1;background:var(--c);border-radius:.3em .55em .32em .5em;transform:rotate(-1.2deg);transform-origin:0 50%}
 .lede{max-width:34em;margin:0;color:var(--muted)}
