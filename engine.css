@@ -133,3 +133,7 @@ th{font-size:.76rem}
   .qw:has(>.tbls)>.tbls{grid-row:1/span 30;position:sticky;top:70px}
   .qw:has(>.tbls)>:not(.tbls){grid-column:2}
 }
+
+/* weekly and all-time leaderboard switch */
+.chip[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#1d1a2b}
+.boards{display:grid;gap:12px}

@@ -232,13 +232,19 @@ function accountBox(){
     box.append(r);
     if(!K.sb) return;
     // ponytail: best-per-name worked out in the browser from the top 500 rows; move to a SQL view if the table outgrows that
-    const {data}=await K.sb.from('scores').select('name,score,n,full_len').eq('kit',KIT.id).order('score',{ascending:false}).limit(500);
-    [[true,'Full length (50)'],[false,'Short (20)']].forEach(([full,title])=>{
-      const seen=new Set(), top=(data||[]).filter(r=>r.full_len===full&&!seen.has(r.name)&&seen.add(r.name)).slice(0,10);
-      box.append(el('h3',null,'Leaderboard · '+title), top.length
-        ?el('table',null,'<tr><th>#</th><th>Name</th><th>Best</th></tr>'+top.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.name)}</td><td>${r.score} / ${r.n}</td></tr>`).join(''))
-        :el('p','muted','No scores yet.'));
-    });
+    // ponytail: best-per-name worked out in the browser from the top 1000 rows; move to a SQL view if the table outgrows that
+    const {data}=await K.sb.from('scores').select('name,score,n,full_len,created_at').eq('kit',KIT.id).order('score',{ascending:false}).limit(1000);
+    const monday=new Date(); monday.setHours(0,0,0,0); monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
+    const boards=el('div','boards'), range=el('div','ctl'); let week=true;
+    const draw=()=>{ boards.innerHTML=''; range.innerHTML='';
+      [['This week',true],['All time',false]].forEach(([t,w])=>{const c=el('button','chip',t); c.setAttribute('aria-pressed',w===week); c.onclick=()=>{week=w; draw()}; range.append(c)});
+      [[true,'Full length (50)'],[false,'Short (20)']].forEach(([full,title])=>{
+        const seen=new Set(), top=(data||[]).filter(r=>r.full_len===full&&(!week||new Date(r.created_at)>=monday)&&!seen.has(r.name)&&seen.add(r.name)).slice(0,10);
+        boards.append(el('h3',null,'Leaderboard · '+title), top.length
+          ?el('table',null,'<tr><th>#</th><th>Name</th><th>Best</th></tr>'+top.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.name)}</td><td>${r.score} / ${r.n}</td></tr>`).join(''))
+          :el('p','muted',week?'No scores yet this week. The board resets every Monday.':'No scores yet.'));
+      }) };
+    box.append(range,boards); draw();
   })();
   return box;
 }
