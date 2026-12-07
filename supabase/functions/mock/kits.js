@@ -295,11 +295,17 @@ function masteryChart(qs,marks){
     let got=0,of=0; qs.forEach((q,k)=>{ if(topics.includes(q.topic)){of++; got+=marks[k]} });
     const all=topics.map(t=>window.studyKit?.act.topics[KIT.id+':'+t]).filter(Boolean), an=sum(all.map(x=>x.n)), ac=sum(all.map(x=>x.c));
     return {name,got,of,ever:an?Math.round(100*ac/an):null} }).filter(g=>g.of);
-  const box=el('div','mastery'), r1=n=>Math.round(n*10)/10; box.append(el('h3',null,KIT.weeks?'Mastery by week, this mock':'Mastery by topic, this mock'));
+  // One full-width bar per week, split in two: what was answered right (green, from the left) against what was not
+  // (red, the rest). The counts are written beside every bar, so the colours are never the only way to read it.
+  const box=el('div','mastery'), r1=n=>Math.round(n*10)/10;
+  box.append(el('h3',null,KIT.weeks?'How this mock went, week by week':'How this mock went, topic by topic'),
+    el('p','mkey','<i class="g"></i>right <i class="r"></i>wrong or left blank'));
   const list=el('div','mrows'); list.setAttribute('role','list');
-  groups.forEach(g=>{ const pct=Math.round(100*g.got/g.of), row=el('div','mbar'); row.setAttribute('role','listitem');
-    row.title=`${g.name}: ${r1(g.got)} of ${g.of} right in this mock (${pct}%)`+(g.ever!=null?`. All time: ${g.ever}%.`:'');
-    row.append(el('span','mname',esc(g.name)), el('span','mtrack',`<i style="width:${pct}%"></i>`), el('span','mval',`${r1(g.got)} / ${g.of}`+(g.ever!=null?` <small>all time ${g.ever}%</small>`:'')));
+  groups.forEach(g=>{ const pct=Math.round(100*g.got/g.of), lost=r1(g.of-g.got), row=el('div','mbar'); row.setAttribute('role','listitem');
+    row.title=`${g.name}: ${r1(g.got)} right and ${lost} wrong out of ${g.of} in this mock (${pct}%)`+(g.ever!=null?`. All time: ${g.ever}%.`:'');
+    row.append(el('span','mname',esc(g.name)),
+      el('span','mtrack',(g.got>0?`<i class="g" style="flex:${g.got}"></i>`:'')+(g.of-g.got>0?`<i class="r" style="flex:${g.of-g.got}"></i>`:'')),
+      el('span','mval',`${r1(g.got)} right, ${lost} wrong`+(g.ever!=null?` <small>all time ${g.ever}%</small>`:'')));
     list.append(row) });
   box.append(list); return box;
 }

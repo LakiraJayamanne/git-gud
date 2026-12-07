@@ -152,9 +152,14 @@ mark.hl{background:color-mix(in srgb,var(--accent) 22%,transparent);box-shadow:i
 .only-wrong .res.ok{display:none}
 .mastery{display:grid;gap:12px;padding:18px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
 .mrows{display:grid;gap:10px}
-.mbar{display:grid;grid-template-columns:minmax(0,15rem) minmax(80px,1fr) 11rem;gap:14px;align-items:center;font-size:.92rem}
-.mtrack{height:10px;border-radius:5px;background:color-mix(in srgb,var(--fg) 10%,transparent);overflow:hidden}
-.mtrack i{display:block;height:100%;min-width:2px;border-radius:0 5px 5px 0;background:var(--accent)}
+.mbar{display:grid;grid-template-columns:minmax(0,15rem) minmax(80px,1fr) 17rem;gap:14px;align-items:center;font-size:.92rem}
+.mtrack{display:flex;gap:2px;height:14px}
+.mtrack i{display:block;height:100%;min-width:3px;border-radius:3px}
+.mtrack i.g,.mkey i.g{background:var(--good)}
+.mtrack i.r,.mkey i.r{background:var(--bad)}
+.mkey{display:flex;align-items:center;gap:6px;margin:0;font-size:.85rem;color:var(--muted)}
+.mkey i{width:12px;height:12px;border-radius:3px}
+.mkey i.r{margin-left:12px}
 .mval{font:600 .85rem var(--mono);white-space:nowrap}
 .mval small{font:400 .78rem var(--sans);color:var(--muted);margin-left:6px}
 @media (max-width:640px){.mbar{grid-template-columns:1fr auto}.mtrack{grid-column:1/-1;order:3}}
