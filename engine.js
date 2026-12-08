@@ -21,8 +21,11 @@ const bankKey=q=>q.q+'|'+(q.sql||q.code||'');
 // one answer marked from 0 to 1. `st` is what a question widget's state() returns.
 function mark(q,st){
   if(!st) return 0;
-  if(q.t==='mc'||q.t==='multi'){ const right=new Set(q.t==='mc'?[q.a]:q.a), sel=st.sel||[]; return sel.length===right.size&&sel.every(x=>right.has(x))?1:0 }
-  if(q.t==='fill') return q.a.every((ok,i)=>ok.includes(norm(String(st.vals?.[i]??''))))?1:0;
+  // Partial marks, as the real tests give them: a share for each blank, pair or right option.
+  if(q.t==='mc') return st.sel?.length===1&&st.sel[0]===q.a?1:0;
+  // Multiple answer: each right tick earns a share and each wrong tick loses one, never below zero, so ticking everything scores nothing.
+  if(q.t==='multi'){ const right=new Set(q.a), sel=[...new Set(st.sel||[])], hit=sel.filter(x=>right.has(x)).length; return Math.max(0,hit-(sel.length-hit))/right.size }
+  if(q.t==='fill') return q.a.filter((ok,i)=>ok.includes(norm(String(st.vals?.[i]??'')))).length/q.a.length;
   return q.pairs.filter((p,i)=>st.vals?.[i]===p[1]).length/q.pairs.length;
 }
 // A mock paper. A kit can lay out its own with KIT.mock; otherwise it is generated questions (if the kit has any) plus a random draw from the bank.
@@ -179,7 +182,7 @@ function widget(q,st){
     api={state:()=>({order,sel:[...sel],...hlState()}),
       score:()=>mark(q,api.state()),
       reveal(){btns.forEach((b,i)=>{const oi=order[i]; if(correct.has(oi)) b.classList.add('right'); else if(sel.has(oi)) b.classList.add('wrong')});
-        if(q.t==='multi'){ // all-or-nothing marks hide partial knowledge, so say which options were judged right
+        if(q.t==='multi'){ // say which options were judged right, so a part mark can be traced
           const L=i=>'ABCDEF'[i], missed=order.map((oi,i)=>correct.has(oi)&&!sel.has(oi)?L(i):'').filter(Boolean), extra=order.map((oi,i)=>!correct.has(oi)&&sel.has(oi)?L(i):'').filter(Boolean);
           box.append(el('p','small',`You judged ${order.length-missed.length-extra.length} of ${order.length} options correctly.`+(missed.length?` Missed: ${missed.join(', ')}.`:'')+(extra.length?` Ticked wrongly: ${extra.join(', ')}.`:''))) }}};
   } else if(q.t==='fill'){
