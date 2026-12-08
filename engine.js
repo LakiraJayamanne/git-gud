@@ -459,6 +459,7 @@ function mockIntro(){
   full.hidden=!HAS_GEN&&BANK.length<50;   // a full paper needs 50 questions to draw from
   full.onclick=()=>mockStart(true); go.onclick=()=>mockStart(false);
   b.append(levelPicker(), el('p','muted small','The leaderboard shows the difficulty each score was set at.'));
+  const past=historyBox(); if(past) b.append(past);
   if(mockRoom) b.append(mockRoom.panel);
   if(window.studyKit) b.append(accountBox());
 }
@@ -531,6 +532,49 @@ function masteryChart(qs,marks){
     list.append(row) });
   box.append(list); return box;
 }
+/* ---------- mock history: each finished mock is kept in this browser, so a result survives a refresh and can be set against the one before ---------- */
+// ponytail: this browser only, newest 15. The server already keeps each signed-in score with its missed questions; sync from there if people ask.
+const rnd1=n=>Math.round(n*10)/10, HIST_KEY='sk.mocks.'+KIT.id, when=t=>new Date(t).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const pastMocks=()=>{try{const h=JSON.parse(localStorage.getItem(HIST_KEY)); return Array.isArray(h)?h:[]}catch{return []}};
+function remember(rec){ const h=[rec,...pastMocks()].slice(0,15);
+  while(h.length){ try{localStorage.setItem(HIST_KEY,JSON.stringify(h)); return}catch{h.pop()} } }   // storage full: drop the oldest until it fits
+const marksOf=rec=>rec.qs.map((q,k)=>mark(q,rec.states[k]));   // marked afresh each time, so old mocks follow the current marking rules
+// what changed since the mock before it of the same length and difficulty
+function versusLast(rec){
+  const N=rec.qs.length, prev=pastMocks().find(h=>h.at<rec.at&&h.qs.length===N&&h.level===rec.level); if(!prev) return null;
+  const now=marksOf(rec), then=marksOf(prev), diff=rnd1(sum(now)-sum(then)), lostThen=new Set(prev.qs.filter((q,k)=>then[k]<1).map(q=>q.q));
+  const again=[...new Set(rec.qs.filter((q,k)=>now[k]<1&&lostThen.has(q.q)).map(q=>q.q))];
+  const box=el('div','wk'); box.append(el('h3',null,'Against your last one'),
+    el('p',null,`${when(prev.at)}: ${rnd1(sum(then))} / ${N}. `+(diff>0?`<b>Up ${diff}.</b>`:diff<0?`<b>Down ${-diff}.</b>`:'<b>The same score.</b>')));
+  if(again.length) box.append(el('p',null,`Missed both times (${again.length}):`), el('ul',null,again.map(t=>`<li>${esc(t)}</li>`).join('')));
+  else if(lostThen.size) box.append(el('p','muted','Nothing you missed last time was missed again.'));
+  return box;
+}
+// the result page, for a mock just finished or one opened from the history
+function showResult(rec,{note,compare,past}={}){
+  const b=$('#mbox'), N=rec.qs.length; b.innerHTML='';
+  const ws=rec.qs.map((q,k)=>widget(q,rec.states[k])), total=sum(ws.map(x=>x.score()));
+  const again=el('button','btn primary',past?'Back to the mock menu':'Take another mock'); again.onclick=()=>{b.classList.remove('only-wrong'); mockIntro()};
+  b.append(el('h2',null,(rec.level!=='normal'?`Result · ${LEVELS[rec.level]}`:'Result')+(past?' · '+when(rec.at):'')), el('p','score',`${rnd1(total)} / ${N}`),
+    el('p','muted',rec.left<=0?'Time ran out.':`Finished with ${rec.left/60|0} min ${rec.left%60} s to spare.`), again);
+  if(note) b.append(el('p','muted',note));
+  if(compare) b.append(compare);
+  const vs=versusLast(rec); if(vs) b.append(vs);
+  b.append(masteryChart(rec.qs,ws.map(x=>x.score())));
+  const missed=ws.filter(x=>x.score()<1).length, only=el('button','chip',`Only show the ${missed} I got wrong`); only.setAttribute('aria-pressed',missed>0);
+  only.onclick=()=>{const on=only.getAttribute('aria-pressed')!=='true'; only.setAttribute('aria-pressed',on); b.classList.toggle('only-wrong',on)};
+  b.classList.toggle('only-wrong',missed>0); if(missed) b.append(only);
+  ws.forEach((x,k)=>{x.reveal(); const s=el('div','wk res'+(x.score()===1?' ok':'')); s.append(el('span','eyebrow',`Question ${k+1} · ${label(rec.qs[k])}`),x.node); b.append(s)});
+  window.scrollTo(0,0);
+}
+function historyBox(){
+  const h=pastMocks(), box=el('div','wk'); if(!h.length) return null;
+  const t=el('table',null,'<tr><th>When</th><th>Paper</th><th>Score</th><th></th></tr>');
+  h.forEach(rec=>{ const tr=el('tr',null,`<td>${when(rec.at)}</td><td>${rec.qs.length} questions · ${esc(LEVELS[rec.level]||'Normal')}</td><td>${rnd1(sum(marksOf(rec)))} / ${rec.qs.length}</td>`),
+    td=el('td'), open=el('button','chip','Review'); open.onclick=()=>showResult(rec,{past:true}); td.append(open); tr.append(td); t.append(tr) });
+  box.append(el('h3',null,'Your past mocks'),t,el('p','muted small','Kept in this browser: the newest 15, with every question and your answers.'));
+  return box;
+}
 const localPaper=full=>paperAt(full,level);   // a paper set on this device at the current difficulty
 // `shared` is set for a room mock: {qs, left, waiting(), done(summary)}, see mockRoom
 async function mockStart(full,shared){
@@ -579,18 +623,9 @@ async function mockStart(full,shared){
         b.append(el('h2',null,'Not marked yet'),el('p',null,'The marking server could not be reached. Your answers are still here.'),again); return }
       qs=r.data.qs; note=r.data.saved?`Score saved to the leaderboard${lvl!=='normal'?' as '+LEVELS[lvl]:''}.`:'Score not saved: '+r.data.reason+'.';
     }
-    const ws=qs.map((q,k)=>widget(q,states[k])), total=sum(ws.map(x=>x.score()));
-    ws.forEach((x,k)=>record(qs[k],x.score()));
-    const again=el('button','btn primary','Take another mock'); again.onclick=()=>{b.classList.remove('only-wrong'); mockIntro()};
-    b.append(el('h2',null,lvl!=='normal'?`Result · ${LEVELS[lvl]}`:'Result'), el('p','score',`${Math.round(total*10)/10} / ${MOCK_N}`),
-      el('p','muted',left<=0?'Time ran out.':`Finished with ${left/60|0} min ${left%60} s to spare.`), again, el('p','muted',note));
-    if(compare) b.append(compare);
-    b.append(masteryChart(qs,ws.map(x=>x.score())));
-    const missed=ws.filter(x=>x.score()<1).length, only=el('button','chip',`Only show the ${missed} I got wrong`); only.setAttribute('aria-pressed',missed>0);
-    only.onclick=()=>{const on=only.getAttribute('aria-pressed')!=='true'; only.setAttribute('aria-pressed',on); b.classList.toggle('only-wrong',on)};
-    b.classList.toggle('only-wrong',missed>0); if(missed) b.append(only);
-    ws.forEach((x,k)=>{x.reveal(); const s=el('div','wk res'+(x.score()===1?' ok':'')); s.append(el('span','eyebrow',`Question ${k+1} · ${label(qs[k])}`),x.node); b.append(s)});
-    window.scrollTo(0,0);
+    qs.forEach((q,k)=>record(q,mark(q,states[k])));
+    const rec={at:Date.now(),level:lvl,left:Math.max(left,0),qs,states:states.map(st=>{if(!st) return null; const {hl,...answer}=st; return answer})};
+    remember(rec); showResult(rec,{note,compare});
   }
   tick(); paint();
 }
