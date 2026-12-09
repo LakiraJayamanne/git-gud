@@ -108,13 +108,7 @@ body{background-image:linear-gradient(color-mix(in srgb,var(--fg) 4%,transparent
 button,.cta{border-radius:6px;border-width:2px;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem;box-shadow:3px 3px 0 color-mix(in srgb,var(--fg) 22%,transparent)}
 button:active,.cta:active{transform:translate(3px,3px);box-shadow:none}
 .cta{display:inline-block;font:700 .85rem var(--mono);padding:11px 22px;border:2px solid var(--amber);background:var(--amber);color:var(--ink);text-decoration:none;transition:transform .15s}
-.eyebrow{font:600 .8rem var(--mono);text-transform:uppercase;letter-spacing:.14em;color:var(--link);margin:0 0 14px}
-@keyframes blink{50%{opacity:0}}
-.cur{animation:blink 1s steps(1) infinite}
-h1{margin-bottom:18px}
-.tag{font:700 clamp(1.05rem,1.9vw,1.35rem)/1.6 var(--display);letter-spacing:-.02em;margin:0 0 18px;max-width:26em}
 .hl i{border-radius:4px;transform:none;inset:.08em -.06em .02em}
-h1 .hl{padding:0 .14em 0 .08em}
 .hero .row{margin-top:22px;color:var(--muted);font-size:.92rem;gap:16px}
 section>h2::before{content:"\25B8  ";color:var(--link)}
 .panel h3,.rank h3,.try header{text-transform:uppercase;letter-spacing:.08em;font-size:.76rem}
@@ -133,7 +127,6 @@ section>h2::before{content:"\25B8  ";color:var(--link)}
 ol li:nth-child(1)::before{color:var(--amber)}ol li:nth-child(2)::before{color:var(--teal)}ol li:nth-child(3)::before{color:var(--rose)}
 ol li::before{content:"#" counter(n);width:2.2em}
 @media (max-width:820px){.kit{grid-template-columns:1fr}.kit::before{display:none}.lvl{grid-template-columns:1fr;gap:8px}}
-@media (prefers-reduced-motion:reduce){.cur{animation:none}}
 </style>
 <script src="theme.js"></script>
 </head>
@@ -145,10 +138,8 @@ ol li::before{content:"#" counter(n);width:2.2em}
 <main>
 <div class="hero">
   <div>
-    <p class="eyebrow">Player 1 · exam incoming<span class="cur" aria-hidden="true">_</span></p>
-    <h1>GG? <span class="hl" style="--c:var(--amber)"><i></i>Not yet.</span></h1>
-    <p class="tag"><span class="hl" style="--c:var(--teal)"><i></i>Notes</span>, <span class="hl" style="--c:var(--amber)"><i></i>drills</span> and <span class="hl" style="--c:var(--rose)"><i></i>timed mocks</span> for the exam you sit next.</p>
-    <p class="lede">"GG" is what we say when the exam is close and the work isn't done. This site is for exactly then. Made by students on the course, from the lecture slides.</p>
+    <h1><span class="hl" style="--c:var(--teal)"><i></i>Notes</span>, <span class="hl" style="--c:var(--amber)"><i></i>drills</span> and <span class="hl" style="--c:var(--rose)"><i></i>timed mocks</span> for the exam you sit next.</h1>
+    <p class="lede">Made by students on the course, from the lecture slides.</p>
     <div class="row"><a class="cta" href="#kits">&#9654; Start</a><span>No account needed. Sign in only to put your mock scores on the board.</span></div>
   </div>
   <form class="try" id="try" autocomplete="off">
