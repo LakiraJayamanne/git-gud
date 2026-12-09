@@ -987,8 +987,94 @@ M('sock','The UDP server is not running. What does this client do?',['Waits 5 se
 M('sock','Which command gives the number the lab tells you to use as your port?',['id -u','ip -4 addr','whoami','arp -n'],0,'id -u prints your user ID. Use it as the port if it is between 1024 and 65535 and not already in use.');
 M('sock','A UDP datagram of 2,000 bytes arrives and the server calls recvfrom(1024). What can happen?',['The datagram is cut short','The rest arrives on the next recvfrom()','The server raises TypeError','The datagram is sent back'],0,'recvfrom(n) returns at most n bytes of one datagram; a larger datagram can be truncated.');
 
+/* ---------- from the slide pictures: figures, tables and screenshots that carry no text of their own ---------- */
+P('intro','Match each service primitive to what it does.',[['LISTEN','Block waiting for an incoming connection'],['CONNECT','Establish a connection with a waiting peer'],['ACCEPT','Accept an incoming connection from a peer'],['RECEIVE','Block waiting for an incoming message'],['SEND','Send a message to the peer'],['DISCONNECT','Terminate a connection']],'The six primitives of a simple connection-oriented service.');
+M('intro','Which service primitive blocks waiting for an incoming connection?',['LISTEN','RECEIVE','CONNECT','SEND'],0,'LISTEN waits for a connection; RECEIVE waits for a message.');
+M('intro',"In the lecture's client-server figure, how many packets does one simple exchange take?",['6','2','3','4'],0,'Connect request, accept response, request for data, reply, disconnect, disconnect.');
+P('intro','In the OSI figure, each upper layer has its own name for the unit exchanged. Match them.',[['Application','APDU'],['Presentation','PPDU'],['Session','SPDU'],['Transport','TPDU']],'Below those: packet (network), frame (data link), bit (physical).');
+M('intro','In the OSI figure, which layers does a router inside the subnet have?',['Network, data link and physical','All seven','Transport, network and data link','Physical only'],0,'Routers work at layers 1 to 3. Layers 4 to 7 run end to end between the hosts.');
+X('intro','Which OSI layers are not present in the TCP/IP model?',['Presentation','Session','Transport','Network'],[0,1],'TCP/IP has application, transport, internet and link. Presentation and session have no layer of their own.');
+P('intro','Match each TCP/IP layer to the protocols the lecture lists for it.',[['Application','HTTP, SMTP, RTP, DNS'],['Transport','TCP, UDP'],['Internet','IP, ICMP'],['Link','DSL, SONET, 802.11, Ethernet']],'"The TCP/IP model with some protocols we will study."');
+M('intro','What is an interface, in the layered model?',['The boundary between two adjacent layers on the same machine','The rules between the same layer on two machines','The cable between two machines','The header a layer adds'],0,'Interface: between adjacent layers on one machine. Protocol: between peer layers on different machines.');
+P('intro',"Match each distance in the lecture's scale table to its network.",[['1 m (a square metre)','Personal area network'],['10 m to 1 km (room, building, campus)','Local area network'],['10 km (a city)','Metropolitan area network'],['100 to 1,000 km (country, continent)','Wide area network'],['10,000 km (the planet)','The Internet']],'The table classifies networks by how far apart the machines are.');
+M('intro',"In the slide's picture of a packet, what does the trailer hold?",['End of packet and error checking','Source and destination','The sequence number','The data'],0,'Header: source, destination, sequence number. Then the data. Trailer: end of packet, error checking.');
+M('intro','Which of these is given as an example of a metropolitan area network?',['A cable TV network','Bluetooth','An ISP backbone','A home Wi-Fi network'],0,'The figure shows a head end feeding junction boxes, which feed the houses.');
+M('intro','At which layer does FTP sit?',['Application','Transport','Network','Data link'],0,'The layer 7 box lists SMTP, HTTP, FTP and DNS.');
+M('intro','In the layered model, where does data really travel between two machines?',['Only through the physical medium at the bottom','Directly between each pair of peer layers','Through the application layers','Through the interfaces'],0,'Peer layers talk "virtually". The real path is down one stack, across the medium, and up the other.');
+
+M('link','What is the smallest amount of data an Ethernet frame carries?',['46 bytes','0 bytes','18 bytes','64 bytes'],0,'The data field is 46 to 1500 bytes.');
+P('link','Match each Ethernet frame field to its size.',[['Destination MAC address','6 bytes'],['Type','2 bytes'],['Data','46 to 1500 bytes'],['CRC','4 bytes']],'The source MAC is another 6 bytes: 18 bytes of overhead in all.');
+M('link','Which field comes first in an Ethernet frame?',['Destination MAC address','Source MAC address','Type','CRC'],0,'Destination, source, type, data, CRC.');
+M('link','What does MACsec add to an Ethernet frame?',['A SecTag after the type field and an ICV before the CRC','A second CRC','A new source address','An IP header'],0,'The data between them is encrypted.');
+M('link','In amplitude shift, how do a 1 and a 0 differ?',['The height of the wave','The frequency of the wave','The length of the cable','The direction of travel'],0,'Amplitude is height. In frequency shift the wave gets faster or slower instead.');
+M('link','In frequency shift, how do a 1 and a 0 differ?',['The frequency of the wave','The height of the wave','The voltage on the wire','The number of waves sent'],0,'The carrier wave is squeezed or stretched; its height stays the same.');
+M('link','A sender and a receiver use NRZ, and the receiver\'s clock runs slower. What happens?',['The receiver samples at the wrong moments and the data is corrupted','Nothing: NRZ carries its own clock','The frame is encrypted','The data arrives faster'],0,'With no transition per bit, the receiver cannot correct its timing.');
+M('link','What does Manchester encoding combine the data with?',['The clock','The MAC address','A parity bit','The carrier wave'],0,'Every bit has a transition in the middle, so the receiver stays in step.');
+M('link','What does NIC stand for?',['Network interface controller (the network card)','Network identity code','Node internet connection','Network internal cable'],0,'The MAC address is burned into the NIC.');
+M('link',"In the lecture's simple signalling example, how are 1 and 0 sent on the wire?",['1 as 5 volts, 0 as 0 volts','1 as 0 volts, 0 as 5 volts','Both as 5 volts, at different times','As two different frequencies'],0,'One voltage level is held for each bit time.');
+
+M('cmd','How many echo requests does Windows ping send in the tutorial screenshot?',['4','1','10','It runs until stopped'],0,'"Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)".');
+M('cmd','What is the average round-trip time here?',['7 ms','6 ms','8 ms','21 ms'],0,'Windows prints minimum, maximum, then average. Linux prints min/avg/max.',S('Approximate round trip times in milli-seconds:\n    Minimum = 6ms, Maximum = 8ms, Average = 7ms'));
+M('cmd','What is the most tracert will try before giving up?',['30 hops','10 hops','64 hops','255 hops'],0,'"Tracing route ... over a maximum of 30 hops".');
+M('cmd','A tracert shows "Request timed out." for hops 6 to 12, then hop 13 is the destination and it ends "Trace complete." What does that tell you?',['The destination was reached; those routers just did not reply','The connection failed at hop 6','The destination is down','DNS is broken'],0,'Routers may ignore the probes and still forward traffic.');
+M('cmd','In ipconfig output, what is an address beginning fe80:: ?',['A link-local IPv6 address','The default gateway','The subnet mask','A public IPv4 address'],0,'Link-local IPv6 addresses start fe80.');
+M('cmd','What does the TTL column in Resolve-DnsName output mean?',['How many seconds the answer may be cached','How many hops the packet has left','How long the lookup took','How many servers were asked'],0,'A DNS TTL is a cache lifetime in seconds. The IP TTL is the hop limit.');
+M('cmd','ipconfig lists an adapter as "Media disconnected". What does that mean?',['That adapter is not connected to a network','The DNS server is down','The IP address is private','The cable is too long'],0,'Only connected adapters show an address.');
+
+P('ip','Match each address class to its first-octet range.',[['A','1 to 127'],['B','128 to 191'],['C','192 to 223'],['D','224 to 239'],['E','240 to 255']],'D is multicast; E is reserved for future use.');
+P('ip','Match each address class to the bits its addresses start with.',[['A','0'],['B','10'],['C','110'],['D','1110']],'E starts 1111.');
+M('ip','Which class is 150.10.3.4?',['B','A','C','D'],0,'First octet 150 is between 128 and 191.');
+M('ip','Which class is 200.1.1.1?',['C','A','B','D'],0,'First octet 200 is between 192 and 223.');
+M('ip','Which class is 10.4.5.6?',['A','B','C','E'],0,'First octet 10 is between 1 and 127.');
+M('ip','What is the wildcard mask for a /26?',['0.0.0.63','255.255.255.192','0.0.0.192','0.0.0.64'],0,'The wildcard mask is the subnet mask inverted: 255.255.255.192 becomes 0.0.0.63.');
+M('ip','What is the usable host range of 142.152.1.77/26?',['142.152.1.65 to 142.152.1.126','142.152.1.64 to 142.152.1.127','142.152.1.1 to 142.152.1.62','142.152.1.77 to 142.152.1.126'],0,'Network .64, broadcast .127. Hosts are everything between.');
+M('ip','What does an address made of a network number followed by host bits that are all 1 mean?',['Broadcast on a distant network','This host','Loopback','A host on this network'],0,'All 32 bits as 1 is a broadcast on the local network; a network number with all-1 host bits targets that network.');
+X('ip','Which of these are fields in the IPv4 header?',['Source address','Destination address','Differentiated services','Time to live','Port number'],[0,1,2,3],'Ports belong to the transport header (TCP or UDP), not to IP.');
+
+M('trans','What does TCP stand for?',['Transmission Control Protocol','Transfer Connection Protocol','Transport Control Program','Timed Control Protocol'],0,'TCP provides connection-oriented, reliable delivery.');
+M('trans','What does UDP stand for?',['User Datagram Protocol','Unreliable Data Protocol','Universal Datagram Protocol','User Delivery Protocol'],0,'UDP offers lightweight datagram delivery.');
+M('trans','What is the transport-layer unit called for UDP?',['Datagram','Segment','Frame','Packet'],0,'Segment for TCP, datagram for UDP.');
+X('trans','Which of these does only TCP do, and not UDP?',['Reassembly in order','Retransmission of lost data','Flow and congestion control','Multiplexing by port number','Error detection'],[0,1,2],'Both use ports and detect errors. Only TCP reorders, resends and controls the rate.');
+M('trans','Who decides the size of the receive window (rwnd)?',['The receiver, which advertises it to the sender','The sender','The routers on the path','The DNS server'],0,'Less buffer space means a smaller advertised window, and the sender limits its data.');
+M('trans','What does a TCP sender typically do when it detects congestion?',['Reduces its congestion window (cwnd)','Increases its receive window','Switches to UDP','Opens a second connection'],0,'Congestion control protects the network.');
+M('trans','What is special about port 0?',['It is reserved','It is the DNS port','It is the first dynamic port','It means "any protocol"'],0,'Ports run 0 to 65,535, and port 0 is reserved.');
+M('trans','A server listens on TCP port 53 and on UDP port 53. Is that a clash?',['No: TCP and UDP have separate port number spaces','Yes: a port number can be used once per machine','Only on Windows','Only if both are DNS'],0,'The protocol is part of what identifies the socket.');
+M('trans','Which transport does HTTPS on port 443 use with HTTP/3?',['UDP','TCP','ICMP','Neither'],0,'HTTP/3 runs over QUIC, which uses UDP. Earlier versions use TCP.');
+M('trans','An IP address identifies a network interface. What does a port number identify?',['A transport endpoint','A router','A physical socket on the machine','A user'],0,'IP gets the data to the machine; the port gets it to the right endpoint.');
+M('trans','Who assigns the dynamic (private) ports, 49,152 to 65,535?',['Nobody: they are not assigned by IANA','IANA, one per application','The ISP','The DNS root'],0,'The exact temporary range a client uses depends on its operating system.');
+
+P('app','Match each protocol to its full name.',[['DHCP','Dynamic Host Configuration Protocol'],['DNS','Domain Name System'],['SMTP','Simple Mail Transfer Protocol'],['IMAP','Internet Message Access Protocol'],['POP3','Post Office Protocol version 3']],'HTTP is the Hypertext Transfer Protocol.');
+M('app','In the DNS lookup figure, what kind of resolver does the chasing for the client?',['A recursive resolver','An authoritative resolver','A root resolver','A caching switch'],0,'It asks the root, the TLD server and the authoritative server in turn.');
+M('app','A recursive resolver asks a root server about www.leicester.ac.uk. What comes back?',['A referral to the servers for the top-level domain','The final IP address','An error','The whole zone'],0,'Root and TLD servers answer with referrals. The authoritative server returns the address record.');
+M('app','What are the three parts of an HTTP status line?',['Version, status code and reason phrase','Method, target and version','Host, port and path','Code, length and type'],0,'HTTP/1.1 200 OK. The request line is method, target, version.');
+M('app','What kind of domain is uk?',['A country-code top-level domain','A root domain','A second-level domain','A host name'],0,'ac.uk beneath it is the UK academic domain.');
+M('app','How does POP3 differ from IMAP?',['POP3 downloads the mail; IMAP reads it while keeping it synchronised on the server','POP3 sends mail; IMAP receives it','POP3 is encrypted; IMAP is not','There is no difference'],0,'With POP3, server copies may be kept. SMTP is the one that sends.');
+
+M('sock','What does the b mean in b"Hello"?',['It is a bytes literal, not a string','It makes the text bold','It marks a broadcast message','It means binary file'],0,'Sockets send bytes. "Hello".encode() gives the same thing.');
+M('sock','What does sendall() promise?',['It sends all the supplied bytes or raises an error','It sends to every connected client','It sends up to 1024 bytes','It waits for a reply'],0,'recv(n), by contrast, returns up to n bytes.');
+M('sock','Where does setsockopt(SOL_SOCKET, SO_REUSEADDR, 1) go in the server?',['Before bind()','After accept()','After listen()','Inside the client'],0,'The option has to be set before the socket is bound to its port.');
+M('sock','The basic tutorial server has replied to one client. What does it do next?',['It exits, and must be restarted before another try','It waits for the next client','It closes the client and listens again','It sends the reply a second time'],0,'There is no loop: one connection, one reply, then the program ends.');
+M('sock','A UDP server has just run data, addr = server.recvfrom(1024). Where does it send its reply?',['To addr, the address recvfrom() returned','To the address it was bound to','To the broadcast address','Nowhere: UDP cannot reply'],0,'There is no connection, so recvfrom() is how the server learns who sent the datagram.');
+M('sock','A UDP client calls settimeout(5) and no reply comes. What happens?',['recvfrom() raises socket.timeout, which the code catches with try/except','The program waits for ever','The server is restarted','The datagram is sent again automatically'],0,'The handler prints that no response arrived within 5 seconds.');
+M('sock','Which protocol do stream sockets use?',['TCP','UDP','ICMP','ARP'],0,'Stream sockets are TCP (SOCK_STREAM). Datagram sockets are UDP (SOCK_DGRAM).');
+M('sock',"In the tutorial slide's version of the time server, when is the time sent?",['As soon as the client connects, with no request','Only after the client sends TIME','Every second','When the server shuts down'],0,'The lab version is stricter: the client must send TIME, or it gets ERROR: Send TIME.');
+
 /* ---------- flashcards ---------- */
 const CARDS=[
+['intro','Six service primitives','LISTEN, CONNECT, ACCEPT, RECEIVE, SEND, DISCONNECT.'],
+['intro','OSI unit names','APDU, PPDU, SPDU, TPDU (layers 7 to 4), then packet, frame, bit.'],
+['intro','Interface vs protocol','Interface: adjacent layers, same machine. Protocol: same layer, two machines.'],
+['intro','Networks by distance','PAN 1 m · LAN 10 m to 1 km · MAN 10 km · WAN 100 to 1,000 km · Internet 10,000 km.'],
+['link','Ethernet frame fields','Destination MAC 6, source MAC 6, type 2, data 46 to 1500, CRC 4 bytes.'],
+['link','Amplitude vs frequency shift','Amplitude: the height changes. Frequency: the speed of the wave changes.'],
+['cmd','Windows ping statistics','Minimum, Maximum, Average (average last). Linux: min/avg/max.'],
+['ip','Address classes by first octet','A 1 to 127 · B 128 to 191 · C 192 to 223 · D 224 to 239 (multicast) · E 240 to 255 (reserved).'],
+['ip','Wildcard mask','The subnet mask inverted. /26 → 0.0.0.63.'],
+['trans','TCP only','In-order reassembly, retransmission, flow control (rwnd), congestion control (cwnd).'],
+['trans','Port facts','Port 0 reserved. TCP and UDP have separate port spaces. Dynamic ports are not assigned by IANA.'],
+['app','DNS lookup chain','Recursive resolver → root (referral) → TLD (referral) → authoritative (address record).'],
+['app','Status line','Version, status code, reason phrase: HTTP/1.1 200 OK.'],
+['sock','UDP call order','Client sendto → server recvfrom (gets addr) → server sendto(addr) → client recvfrom.'],
 ['intro','Computer network vs distributed system','A network connects autonomous devices so they can communicate. A distributed system is software on top that makes many computers act as one.'],
 ['intro','Circuit switching vs packet switching','Circuit: the route is reserved for one conversation and others wait. Packet: data is cut into blocks so everyone shares the links.'],
 ['intro','PAN, LAN, MAN, WAN','Around a person; a building; a city or campus; a country or continent.'],
@@ -3094,7 +3180,7 @@ P('succ','Match each constraint to how its target is defined.',[['Time','A deadl
 M('succ','What is a budget?',['The amount of money available to complete a project','The total money spent on a project','An estimate of how long the project will take','The salary of the project team'],0,'Budget is what is available. Cost is what is spent.');
 M('succ','When is a project "over budget"?',['When its final cost is more than the budget','When its estimate is more than its cost','When it finishes late','When the scope grows'],0,'Cost above budget: over budget.');
 M('succ','Why is the cost estimated while planning a project?',['To see if we can afford it','To set the quality standard','To decide the team roles','To choose a methodology'],0,'While planning, we estimate the cost to see if we can afford it.');
-X('succ',"Which are in the lecture's list of project costs?",["Workers' salaries","Consultants' costs",'Materials','Office space','Software licences'],[0,1,2,3,4],'All five. Consultant example: a security specialist. Materials: bricks, computers, uniforms.');
+X('succ',"Which are in the lecture's list of project costs?",["Workers' salaries","Consultants' costs",'Materials','Office space','Software licences','Shareholder dividends'],[0,1,2,3,4],'The first five. Consultant example: a security specialist. Materials: bricks, computers, uniforms.');
 M('succ','What is elapsed time?',['The days, weeks, months or years from start to end','The total hours worked by everyone added together','The time spent in meetings','The time left until the deadline'],0,'Six people working 1 hour a week for 52 weeks is still 1 year elapsed, the same as one person working 37 hours a week for 52 weeks.');
 M('succ','Six people each work 1 hour a week on a project for 52 weeks. What is the elapsed time?',['1 year','6 years','312 hours','6 weeks'],0,'Elapsed time is start to end on the calendar, however many people or hours are involved.');
 M('succ','What is a schedule?',['The plan for when a project, and parts of a project, will be completed','The list of everyone on the team','The money available','The list of risks'],0,'If the completion date is after the scheduled completion date, the project is late.');

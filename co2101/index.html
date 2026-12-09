@@ -82,6 +82,7 @@
 <h3>Packets</h3>
 <ul>
 <li><b>Header</b>: from, to, sequence number, error check, length. <b>Payload</b>: the data.</li>
+<li>Slide figure: header (source, destination, sequence number) + data + <b>trailer</b> (<mark>end of packet, error checking</mark>). Fixed length; rebuilt by sequence number.</li>
 <li>Packets <mark class="s">can arrive out of order</mark>, hence the <b>sequence number</b>.</li>
 <li>1 ASCII character = 8 bits = 1 byte.</li>
 </ul>
@@ -98,6 +99,15 @@
 <tr><td><b>MAN</b></td><td>A city or campus, joining LANs</td><td>JANET</td></tr>
 <tr><td><b>WAN</b></td><td>A country or continent</td><td>ISP networks</td></tr>
 </table>
+<table>
+<tr><th>Distance (slide table)</th><th>Where</th><th>Network</th></tr>
+<tr><td>1 m</td><td>Square metre</td><td>PAN</td></tr>
+<tr><td>10 m to 1 km</td><td>Room, building, campus</td><td>LAN</td></tr>
+<tr><td>10 km</td><td>City</td><td>MAN</td></tr>
+<tr><td>100 to 1,000 km</td><td>Country, continent</td><td>WAN</td></tr>
+<tr><td>10,000 km</td><td>Planet</td><td>The Internet</td></tr>
+</table>
+<p><mark class="x">The slides disagree on campus</mark>: the text says a MAN spans "a city or a large campus"; the distance table puts campus under LAN. Another MAN example: a <b>cable TV network</b> (head end → junction boxes → houses).</p>
 <ul>
 <li><b>Unicast</b>: <mark>one</mark>. <b>Broadcast</b>: <mark>all</mark>. <b>Multicast</b>: <mark>a subset</mark>.</li>
 <li>Broadcast network: everyone receives it, each machine <mark class="s">checks the address and ignores what is not for it</mark>.</li>
@@ -110,8 +120,11 @@
 <ul>
 <li><b>Service</b>: <mark>what a layer offers the layer above</mark>.</li>
 <li><b>Protocol</b>: <mark>rules between the same layer on two machines</mark> (peers).</li>
+<li><b>Interface</b>: <mark>between adjacent layers on the same machine</mark>. Real data only moves through the physical medium; peer-to-peer links are virtual.</li>
 <li><b>Connection-oriented</b> = <mark>telephone</mark>. <b>Connectionless</b> = <mark>post</mark>.</li>
 <li><b>Service primitive</b>: a basic operation; calling one <mark class="s">hands control to the OS (kernel mode)</mark>.</li>
+<li>Six primitives (connection-oriented): <b>LISTEN</b> (block waiting for a connection) · <b>CONNECT</b> (to a waiting peer) · <b>ACCEPT</b> (an incoming connection) · <b>RECEIVE</b> (block waiting for a message) · <b>SEND</b> · <b>DISCONNECT</b>.</li>
+<li>Client-server exchange = <mark>6 packets</mark>: connect request → accept response → request for data → reply → disconnect → disconnect.</li>
 <li>Layers 5 to 7: <mark>application support</mark>. Layers 1 to 4: <mark>data delivery</mark>.</li>
 </ul>
 <table>
@@ -125,8 +138,16 @@
 <tr><td>1</td><td>Physical</td><td>Raw bits as signals</td><td><mark>Bits</mark></td><td>Copper, fibre, radio</td></tr>
 </table>
 <ul>
+<li>OSI figure's unit names: 7 <b>APDU</b> · 6 <b>PPDU</b> · 5 <b>SPDU</b> · 4 <b>TPDU</b> · 3 packet · 2 frame · 1 bit.</li>
+<li>Layer 4 unit: <mark>segment (TCP), datagram (UDP)</mark>.</li>
+<li>Routers have <mark class="s">layers 1 to 3 only</mark>. Layers 4 to 7 run end to end, host to host.</li>
+<li>More examples: FTP (7), NetBIOS (5), OSPF (3), PPP (2).</li>
+</ul>
+<ul>
 <li><b>OSI</b>: <mark>7 layers</mark>. <b>TCP/IP</b>: <mark>4 layers</mark>: link, also called host-to-network (<mark class="s">= OSI data link + physical</mark>), internet, transport, application.</li>
-<li><b>Encapsulation</b>: <mark class="s">each layer adds a header going down</mark>. <b>De-encapsulation</b>: stripped going up.</li>
+<li>TCP/IP has <mark class="x">no presentation or session layer</mark>. (One figure also shows physical as "not present"; the slide text says link = data link + physical.)</li>
+<li>TCP/IP protocols: application HTTP, SMTP, RTP, DNS · transport TCP, UDP · internet IP, ICMP · link DSL, SONET, 802.11, Ethernet.</li>
+<li><b>Encapsulation</b>: <mark class="s">each layer adds a header going down</mark>. <b>De-encapsulation</b> (decapsulation): stripped going up. A lower layer may split a message into pieces, each with its own header.</li>
 </ul>
 <!--dg:encap--><figure class="dg"><svg viewBox="0 0 640 216" role="img" aria-label="Encapsulation: each layer adds a header in front of what it was given"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs><text class="" x="10" y="35" text-anchor="start">Application</text><text class="s" x="128" y="35" text-anchor="start">Data</text><rect class="b" x="380" y="14" width="150" height="32" rx="6"/><text x="455.0" y="34.5" text-anchor="middle">data</text><text class="" x="10" y="79" text-anchor="start">Transport</text><text class="s" x="128" y="79" text-anchor="start">Segment</text><rect class="a" x="320" y="58" width="60" height="32" rx="6"/><text x="350.0" y="78.5" text-anchor="middle">TCP</text><rect class="b" x="380" y="58" width="150" height="32" rx="6"/><text x="455.0" y="78.5" text-anchor="middle">data</text><text class="" x="10" y="123" text-anchor="start">Network</text><text class="s" x="128" y="123" text-anchor="start">Packet</text><rect class="a" x="260" y="102" width="60" height="32" rx="6"/><text x="290.0" y="122.5" text-anchor="middle">IP</text><rect class="b" x="320" y="102" width="60" height="32" rx="6"/><text x="350.0" y="122.5" text-anchor="middle">TCP</text><rect class="b" x="380" y="102" width="150" height="32" rx="6"/><text x="455.0" y="122.5" text-anchor="middle">data</text><text class="" x="10" y="167" text-anchor="start">Data link</text><text class="s" x="128" y="167" text-anchor="start">Frame</text><rect class="a" x="200" y="146" width="60" height="32" rx="6"/><text x="230.0" y="166.5" text-anchor="middle">MAC</text><rect class="b" x="260" y="146" width="60" height="32" rx="6"/><text x="290.0" y="166.5" text-anchor="middle">IP</text><rect class="b" x="320" y="146" width="60" height="32" rx="6"/><text x="350.0" y="166.5" text-anchor="middle">TCP</text><rect class="b" x="380" y="146" width="150" height="32" rx="6"/><text x="455.0" y="166.5" text-anchor="middle">data</text><rect class="a" x="530" y="146" width="50" height="32" rx="6"/><text x="555.0" y="166.5" text-anchor="middle">CRC</text><text class="" x="10" y="204" text-anchor="start">Physical</text><text class="s" x="128" y="204" text-anchor="start">Bits</text><text class="s" x="380" y="204" text-anchor="start">10110010 01101001 11010100 …</text></svg><figcaption>Going down the sender's stack, each layer puts its own header (shaded) on the front. The data link layer also adds a trailer for error checking.</figcaption></figure>
 </section>
@@ -140,11 +161,13 @@
 <li>Fibre: <mark>laser</mark> makes light, <mark>photodiode</mark> detects it.</li>
 <li>Layer 1 security is <mark>physical</mark>: locks, cages, cameras, alarms, access control.</li>
 <li>Radio: bits change the wave, like a hummed note changing <mark>loudness</mark> or <mark>tone</mark>.</li>
+<li><b>Carrier wave</b>: the plain wave. <b>Amplitude shift</b>: 1 and 0 are different heights. <b>Frequency shift</b>: 1 and 0 are different frequencies.</li>
+<li>Simple wire signalling: <mark>1 = 5 V, 0 = 0 V</mark>, one level per bit time.</li>
 </ul>
 <table>
 <tr><th>Encoding</th><th>How</th></tr>
-<tr><td><b>NRZ</b></td><td>One level per bit. <mark class="x">Loses sync on long runs.</mark></td></tr>
-<tr><td><b>Manchester</b></td><td><mark class="s">Transition mid-bit</mark>: 1 = high→low, 0 = low→high.</td></tr>
+<tr><td><b>NRZ</b></td><td>One level per bit. <mark class="x">Loses sync on long runs</mark>: if the receiver's clock runs slower, it misses bits.</td></tr>
+<tr><td><b>Manchester</b></td><td><mark class="s">Transition mid-bit</mark>: 1 = high→low, 0 = low→high. Data combined with the clock.</td></tr>
 <tr><td><b>4B/5B</b></td><td>Adds redundant bits.</td></tr>
 </table>
 <!--dg:manchester--><figure class="dg"><svg viewBox="0 0 560 134" role="img" aria-label="Manchester encoding of the bits 1 0 1 1 0"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs><line class="grid" x1="70" y1="14" x2="70" y2="104"/><line class="grid" x1="160" y1="14" x2="160" y2="104"/><line class="grid" x1="250" y1="14" x2="250" y2="104"/><line class="grid" x1="340" y1="14" x2="340" y2="104"/><line class="grid" x1="430" y1="14" x2="430" y2="104"/><line class="grid" x1="520" y1="14" x2="520" y2="104"/><text class="" x="115.0" y="124" text-anchor="middle">1</text><text class="" x="205.0" y="124" text-anchor="middle">0</text><text class="" x="295.0" y="124" text-anchor="middle">1</text><text class="" x="385.0" y="124" text-anchor="middle">1</text><text class="" x="475.0" y="124" text-anchor="middle">0</text><text class="s" x="8" y="38" text-anchor="start">high</text><text class="s" x="8" y="88" text-anchor="start">low</text><polyline class="wave" points="70,34 115.0,34 115.0,84 160,84 160,84 205.0,84 205.0,34 250,34 250,34 295.0,34 295.0,84 340,84 340,34 385.0,34 385.0,84 430,84 430,84 475.0,84 475.0,34 520,34"/></svg><figcaption>Every bit has a transition in its middle: a 1 falls from high to low, a 0 rises from low to high.</figcaption></figure>
@@ -163,11 +186,11 @@
 </table>
 <ul>
 <li><b>Frame</b> = header (addresses) + payload + trailer (error bits) + flags (start, end).</li>
-<li><b>Ethernet frame</b>: <mark>up to 1500 bytes of data</mark> + 18 bytes (MACs, type, CRC).</li>
+<li><b>Ethernet frame</b>, in order: destination MAC 6 · source MAC 6 · type 2 · <mark>data 46 to 1500</mark> · CRC 4 (bytes). 18 bytes of overhead. <mark class="s">Destination comes first.</mark></li>
 </ul>
 <h3>MAC address</h3>
 <ul>
-<li><mark>48 bits (6 bytes), hex</mark>: 00:1A:2B:3C:4D:5E. <mark>Unique</mark>, one <mark class="s">per network card</mark>.</li>
+<li><mark>48 bits (6 bytes), hex</mark>: 00:1A:2B:3C:4D:5E. <mark>Unique</mark>, one <mark class="s">per network card</mark> (<b>NIC</b>, network interface controller).</li>
 <li><mark>First 3 bytes = manufacturer.</mark></li>
 <li>Windows 00-04-5A… · Linux/Apple 00:04:5A… · Cisco 0004.5A63…</li>
 <li>IP = <mark>where you are</mark>. MAC = <mark>who you are</mark>.</li>
@@ -186,7 +209,7 @@
 <ul>
 <li><mark>IP address → MAC address, on the local network</mark>.</li>
 <li>Request is <mark class="s">broadcast</mark>; the owner replies.</li>
-<li><code>arp -a</code> (Windows), <code>arp -n</code> (Linux). <b>MACsec</b> encrypts frames (Layer 2).</li>
+<li><code>arp -a</code> (Windows), <code>arp -n</code> (Linux). <b>MACsec</b> encrypts frames (Layer 2): adds a <b>SecTag</b> after the type and an <b>ICV</b> before the CRC; only the data is encrypted.</li>
 </ul>
 </section>
 
@@ -210,6 +233,11 @@
 <li><b>traceroute</b>: sends TTL 1, 2, 3… <code>* * *</code> = <mark class="x">hop did not reply</mark>.</li>
 <li><b>mtr</b>: traceroute + latency and loss per hop.</li>
 <li>traceroute sends 3 probes per hop, usually <mark class="s">UDP</mark>; <code>mtr -T</code> uses <mark class="s">TCP</mark>. Firewalls treat them differently, so results differ.</li>
+<li><b>Windows ping</b>: 4 requests, 32 bytes each, shows % loss. Statistics read <mark class="x">Minimum, Maximum, Average</mark> (Linux: min/avg/max). Each reply shows <code>TTL=</code>, what was left on arrival.</li>
+<li><b>tracert</b>: maximum of 30 hops; hop 1 is your own gateway. <mark class="x">"Request timed out" mid-path is not a failure</mark> if later hops answer.</li>
+<li><b>ipconfig</b> shows: IPv4 address, subnet mask (dotted), default gateway, IPv6. <code>fe80::</code> = <mark>link-local IPv6</mark>. "Media disconnected" = adapter not in use.</li>
+<li><b>Resolve-DnsName</b>: A and AAAA rows together. Its <b>TTL</b> column = <mark>seconds the answer may be cached</mark> (not the IP hop count).</li>
+<li>whois on a domain also lists name servers, status, created and expiry dates.</li>
 <li>whois on an IP shows the registry (RIPE NCC) first: follow the referral.</li>
 <li>Domain owner ≠ IP range owner (Netflix on AWS).</li>
 <li>DNS records: <b>A</b> IPv4 · <b>AAAA</b> IPv6 · <b>NS</b> name server · <b>MX</b> mail.</li>
@@ -243,6 +271,7 @@
 <!--dg:hops--><figure class="dg"><svg viewBox="0 0 740 142" role="img" aria-label="A packet crossing two routers: the frame is replaced at every hop, the IP packet is not"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs><rect class="a" x="20" y="16" width="115" height="44" rx="6"/><text x="77.5" y="31.0" text-anchor="middle">Host</text><text class="s" x="77.5" y="49.0" text-anchor="middle">132.56.3.2</text><rect class="a" x="215" y="16" width="115" height="44" rx="6"/><text x="272.5" y="31.0" text-anchor="middle">Router 1</text><text class="s" x="272.5" y="49.0" text-anchor="middle">gateway</text><rect class="a" x="410" y="16" width="115" height="44" rx="6"/><text x="467.5" y="42.5" text-anchor="middle">Router 2</text><rect class="a" x="605" y="16" width="115" height="44" rx="6"/><text x="662.5" y="31.0" text-anchor="middle">Server</text><text class="s" x="662.5" y="49.0" text-anchor="middle">128.2.42.54</text><line class="ln" x1="135" y1="38" x2="215" y2="38" marker-end="url(#ah)"/><text class="s" x="175.0" y="82" text-anchor="middle">frame to MAC 30</text><line class="ln" x1="330" y1="38" x2="410" y2="38" marker-end="url(#ah)"/><text class="s" x="370.0" y="82" text-anchor="middle">a new frame</text><line class="ln" x1="525" y1="38" x2="605" y2="38" marker-end="url(#ah)"/><text class="s" x="565.0" y="82" text-anchor="middle">frame to MAC 11</text><rect class="band" x="20" y="98" width="700" height="34" rx="6"/><text class="" x="370" y="120" text-anchor="middle">IP packet: source 132.56.3.2, destination 128.2.42.54 (never changes)</text></svg><figcaption>The frame only lasts one hop: each router throws it away and builds a new one. The IP addresses inside stay the same all the way.</figcaption></figure>
 <h3>IPv4 header</h3>
 <p><mark>20 bytes</mark> (+ up to 40 of options). Payload = total length − header.</p>
+<p>Five rows of 32 bits: version, IHL, differentiated services, total length · identification, DF, MF, fragment offset · TTL, protocol, header checksum · <b>source address</b> · <b>destination address</b>. Options follow.</p>
 <table>
 <tr><th>Field</th><th>For</th></tr>
 <tr><td>IHL</td><td>Header length, in 32-bit words</td></tr>
@@ -257,13 +286,22 @@
 <ul>
 <li>IPv4: <mark>32 bits</mark>, 2<sup>32</sup> ≈ 4.3 billion. IPv6: <mark>128 bits</mark>, hex.</li>
 <li><b>/N</b> = <mark>number of 1 bits in the mask</mark>. /24 = 255.255.255.0.</li>
-<li>Classes (old): A 16 million · B 64 thousand · C 254 · D multicast · E reserved.</li>
 </ul>
+<table>
+<tr><th>Class</th><th>Starts (bits)</th><th>First octet</th><th>Hosts / use</th></tr>
+<tr><td>A</td><td>0</td><td><mark>1 to 127</mark></td><td>16 million</td></tr>
+<tr><td>B</td><td>10</td><td><mark>128 to 191</mark></td><td>64 thousand</td></tr>
+<tr><td>C</td><td>110</td><td><mark>192 to 223</mark></td><td>254</td></tr>
+<tr><td>D</td><td>1110</td><td>224 to 239</td><td>Multicast</td></tr>
+<tr><td>E</td><td>1111</td><td>240 to 255</td><td>Reserved for future use</td></tr>
+</table>
 <table>
 <tr><th>Address</th><th>Meaning</th></tr>
 <tr><td>127.x.x.x</td><td>Loopback</td></tr>
 <tr><td>255.255.255.255</td><td>Local broadcast</td></tr>
 <tr><td>0.0.0.0</td><td>This host</td></tr>
+<tr><td>Network bits all 0 + host</td><td>A host on this network</td></tr>
+<tr><td>Network + host bits all 1</td><td>Broadcast on a distant network</td></tr>
 <tr><td>10.0.0.0/8 · 172.16.0.0/12 · 192.168.0.0/16</td><td><mark>Private</mark></td></tr>
 </table>
 <p><mark class="x">172.16/12 is 172.16 to 172.31 only.</mark> 172.32.0.1 is public.</p>
@@ -281,6 +319,7 @@
 <pre>192.168.1.34 /24    net 192.168.1.0     bc 192.168.1.255    254 hosts   host ID 34
 142.152.1.77 /26    net 142.152.1.64    bc 142.152.1.127     62 hosts   (blocks of 64)
 143.210.71.202 /23  net 143.210.70.0    bc 143.210.71.255   510 hosts   (mask 255.255.254.0)</pre>
+<p>First host = network + 1; last host = broadcast − 1 (142.152.1.<b>65</b> to .<b>126</b>). <b>Wildcard mask</b> = the mask inverted: /26 → <mark>0.0.0.63</mark>.</p>
 <h3>Subnetting</h3>
 <ul>
 <li>/24 into /N → <mark>2<sup>(N − 24)</sup> subnets</mark>.</li>
@@ -388,7 +427,8 @@ If B-D becomes 30:  A→C→E = 12 wins</pre>
 <tr><td>Flow / congestion control</td><td>Yes</td><td>No</td></tr>
 <tr><td>Uses</td><td>HTTP/1.1, HTTP/2, email, files</td><td>Voice, games (<mark class="s">late is worse than lost</mark>), DNS, HTTP/3 (QUIC)</td></tr>
 </table>
-<p>Both: ports and error detection.</p>
+<p><b>TCP</b> = Transmission Control Protocol. <b>UDP</b> = User Datagram Protocol (lightweight, lower overhead).</p>
+<p>Both: segmentation, ports (multiplexing), error detection. <mark class="s">TCP only</mark>: in-order reassembly, retransmission (ACKs), flow and congestion control. With UDP the application may add its own recovery.</p>
 <p>DNS uses <mark class="s">both</mark> (UDP usually). UDP is <mark class="x">not automatically faster</mark>.</p>
 <h3>The three-way handshake</h3>
 <!--dg:handshake--><figure class="dg"><svg viewBox="0 0 640 218" role="img" aria-label="The TCP three-way handshake"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs><rect class="a" x="50" y="10" width="160" height="34" rx="6"/><text x="130.0" y="31.5" text-anchor="middle">Client</text><rect class="a" x="430" y="10" width="160" height="34" rx="6"/><text x="510.0" y="31.5" text-anchor="middle">Server</text><line class="life" x1="130" y1="44" x2="130" y2="210"/><line class="life" x1="510" y1="44" x2="510" y2="210"/><line class="ln hot" x1="130" y1="64" x2="510" y2="64" marker-end="url(#ah)"/><text class="" x="320.0" y="57" text-anchor="middle">SYN   Seq = 100</text><line class="ln hot" x1="510" y1="104" x2="130" y2="104" marker-end="url(#ah)"/><text class="" x="320.0" y="97" text-anchor="middle">SYN-ACK   Seq = 200, Ack = 101</text><line class="ln hot" x1="130" y1="144" x2="510" y2="144" marker-end="url(#ah)"/><text class="" x="320.0" y="137" text-anchor="middle">ACK   Seq = 101, Ack = 201</text><text class="s" x="320.0" y="188" text-anchor="middle">connection established</text></svg><figcaption>Each side tells the other its starting sequence number, and each acknowledges the other's number plus one.</figcaption></figure>
@@ -401,8 +441,15 @@ If B-D becomes 30:  A→C→E = 12 wins</pre>
 <tr><td><b>Flow</b></td><td><mark>The receiver</mark></td><td>rwnd</td></tr>
 <tr><td><b>Congestion</b></td><td><mark>The network</mark></td><td>cwnd</td></tr>
 </table>
+<p>rwnd is <mark class="s">advertised by the receiver</mark>: less buffer space → smaller window → sender limits data. cwnd: the sender reduces it when congestion is detected.</p>
 <h3>Ports</h3>
-<p><mark>16 bits</mark>: 0 to 65,535. Socket = <mark>IP + port + protocol</mark>.</p>
+<p><mark>16 bits</mark>: 0 to 65,535 (65,536 values). Socket = <mark>IP + port + protocol</mark>.</p>
+<ul>
+<li><mark class="x">Port 0 is reserved.</mark> TCP and UDP have <mark class="s">separate port number spaces</mark>.</li>
+<li>IP address = a network interface. Port = a transport endpoint.</li>
+<li>80 TCP · 443 TCP (UDP for HTTP/3) · 53 UDP/TCP · 25 TCP.</li>
+<li>Dynamic ports are <mark class="x">not assigned by IANA</mark>; the exact temporary range depends on the OS. A range says nothing about TCP or UDP.</li>
+</ul>
 <table>
 <tr><th>Range</th><th>Name</th><th>Examples</th></tr>
 <tr><td>0 to 1,023</td><td>System (well-known)</td><td>22 SSH, 25 SMTP, 53 DNS, 80 HTTP, 443 HTTPS</td></tr>
@@ -413,7 +460,7 @@ If B-D becomes 30:  A→C→E = 12 wins</pre>
 <li><b>4-tuple</b>: <mark>source IP, source port, destination IP, destination port</mark>.</li>
 <li>Five SSH sessions to port 22: <mark class="s">five different source ports</mark>.</li>
 <li><b>Multiplexing</b>: sockets share the network. <b>Demultiplexing</b>: OS picks the socket.</li>
-<li>Tabs ≠ connections: tabs on one site can share one; one page can use several.</li>
+<li>Tabs ≠ connections: tabs on one site can share one; one page can use several. HTTP/2 and HTTP/3: many requests over one connection.</li>
 <li>A reply <mark class="s">swaps the two ports</mark>.</li>
 </ul>
 </section>
@@ -427,8 +474,9 @@ If B-D becomes 30:  A→C→E = 12 wins</pre>
 <tr><td><b>HTTP / HTTPS</b></td><td>Web</td></tr>
 <tr><td><b>SMTP</b></td><td>Sends mail</td></tr>
 <tr><td><b>IMAP</b></td><td>Reads mail, synced</td></tr>
-<tr><td><b>POP3</b></td><td>Downloads mail</td></tr>
+<tr><td><b>POP3</b></td><td>Downloads mail (server copy may be kept)</td></tr>
 </table>
+<p>Names: DHCP Dynamic Host Configuration Protocol · DNS Domain Name System · HTTP Hypertext Transfer Protocol · SMTP Simple Mail Transfer Protocol · IMAP Internet Message Access Protocol · POP3 Post Office Protocol version 3.</p>
 <h3>DHCP</h3>
 <ul>
 <li>Gives <mark>IP, mask, gateway, DNS servers</mark>.</li>
@@ -439,6 +487,8 @@ If B-D becomes 30:  A→C→E = 12 wins</pre>
 <ul>
 <li>Read <mark>right to left</mark>: root → uk (the <b>top-level domain</b>) → ac.uk → leicester.ac.uk → www.</li>
 <li>Fully qualified name ends in a dot: <mark>the root</mark>.</li>
+<li>uk = a <mark>country-code top-level domain</mark>. The final dot (root) is usually left off.</li>
+<li>A <b>recursive resolver</b> does the chasing: root → <mark class="s">referral</mark>, TLD server → referral, authoritative server → the address record.</li>
 <li>Cached answer = no lookup.</li>
 </ul>
 <!--dg:dns--><figure class="dg"><svg viewBox="0 0 700 212" role="img" aria-label="DNS resolution: the browser asks a resolver, which asks a root server, the TLD server and the authoritative server in turn"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs><rect class="a" x="10" y="86" width="110" height="40" rx="6"/><text x="65.0" y="110.5" text-anchor="middle">Browser</text><rect class="a" x="220" y="86" width="130" height="40" rx="6"/><text x="285.0" y="99.0" text-anchor="middle">Resolver</text><text class="s" x="285.0" y="117.0" text-anchor="middle">checks its cache</text><rect class="b" x="500" y="14" width="190" height="44" rx="6"/><text x="595.0" y="29.0" text-anchor="middle">Root server</text><text class="s" x="595.0" y="47.0" text-anchor="middle">refers to .uk</text><line class="ln hot" x1="350" y1="94" x2="500" y2="36" marker-end="url(#ah)"/><text class="" x="425" y="63.0" text-anchor="middle">2</text><rect class="b" x="500" y="86" width="190" height="44" rx="6"/><text x="595.0" y="101.0" text-anchor="middle">.uk TLD server</text><text class="s" x="595.0" y="119.0" text-anchor="middle">refers onwards</text><line class="ln hot" x1="350" y1="100" x2="500" y2="108" marker-end="url(#ah)"/><text class="" x="425" y="101.0" text-anchor="middle">3</text><rect class="b" x="500" y="158" width="190" height="44" rx="6"/><text x="595.0" y="173.0" text-anchor="middle">Authoritative server</text><text class="s" x="595.0" y="191.0" text-anchor="middle">gives the address</text><line class="ln hot" x1="350" y1="106" x2="500" y2="180" marker-end="url(#ah)"/><text class="" x="425" y="157.0" text-anchor="middle">4</text><line class="ln hot" x1="120" y1="98" x2="220" y2="98" marker-end="url(#ah)"/><text class="s" x="170" y="90" text-anchor="middle">1 query</text><line class="ln hot" x1="220" y1="116" x2="120" y2="116" marker-end="url(#ah)"/><text class="s" x="170" y="134" text-anchor="middle">5 address</text></svg><figcaption>With nothing cached, the resolver is referred from the root to the TLD server to the authoritative server, then hands the address back. The browser connects using it.</figcaption></figure>
@@ -446,7 +496,8 @@ If B-D becomes 30:  A→C→E = 12 wins</pre>
 <ul>
 <li><mark>Stateless</mark>: no memory between requests. Sessions use cookies.</li>
 <li><code>Content-Length</code> = body size in bytes. 3xx gives the new address in <code>Location</code>.</li>
-<li>Request line = <mark>method, target, version</mark>. Then headers, <mark class="x">blank line</mark>, optional body.</li>
+<li>Request line = <mark>method, target, version</mark>. Then headers, <mark class="x">blank line</mark> (required), optional body. A GET has no body.</li>
+<li>Response starts with the <b>status line</b> = <mark>version, code, reason phrase</mark>. First digit = the class.</li>
 </ul>
 <pre>GET /index.html HTTP/1.1        HTTP/1.1 200 OK
 Host: www.example.com           Content-Type: text/html
@@ -462,7 +513,7 @@ Host: www.example.com           Content-Type: text/html
 <tr><td>5xx</td><td>Server error</td><td>500 Internal Server Error</td></tr>
 </table>
 <h3>Email</h3>
-<p>App → <mark>SMTP</mark> → server → <mark>SMTP</mark> → server → <mark>IMAP/POP3</mark> → app.</p>
+<p>App → <mark>SMTP</mark> → server → <mark>SMTP</mark> → server → <mark>IMAP/POP3</mark> → app. SMTP also carries mail between servers.</p>
 <p>Wi-Fi to website: <b>DHCP</b>, then <b>DNS</b>, then <b>HTTPS</b>.</p>
 </section>
 
@@ -492,20 +543,25 @@ conn, addr = server.accept()          data = client.recv(1024)
 data = conn.recv(1024)                print(data.decode("utf-8"))
 conn.sendall(reply.encode("utf-8"))</pre>
 <ul>
+<li><code>socket()</code> creates the endpoint (both sides call it first); <code>close()</code> releases it. Stream socket = TCP, datagram socket = UDP.</li>
+<li><code>sendall()</code>: <mark class="s">sends every byte or raises an error</mark>. <code>accept()</code> returns a new connected socket.</li>
 <li>Talk on <mark class="s"><code>conn</code>, not the listening socket</mark>.</li>
-<li>Sockets send <mark>bytes</mark>: <code>encode()</code> out, <code>decode()</code> in.</li>
+<li>Sockets send <mark>bytes</mark>: <code>encode()</code> out, <code>decode()</code> in. <code>b"Hello"</code> = a bytes literal.</li>
 <li><code>AF_INET</code> = <mark>IPv4</mark>. <code>with</code> <mark class="s">closes the socket for you</mark>.</li>
 <li>TCP is a byte stream (<mark class="x">no message boundaries</mark>); a UDP datagram arrives whole, but <code>recvfrom(n)</code> <mark class="x">cuts off anything over n bytes</mark>.</li>
-<li>UDP client: <code>settimeout(5)</code> stops <code>recvfrom()</code> waiting for ever.</li>
+<li>UDP order: client <code>sendto</code> → server <code>recvfrom</code> (gets addr) → server <code>sendto(reply, addr)</code> → client <code>recvfrom</code>.</li>
+<li>UDP client: <code>settimeout(5)</code> stops <code>recvfrom()</code> waiting for ever; it raises <code>socket.timeout</code>, caught with try/except.</li>
+<li><code>setsockopt(SOL_SOCKET, SO_REUSEADDR, 1)</code> goes <mark class="s">before <code>bind()</code></mark>.</li>
+<li>Basic server: one connection, one reply, then it exits. Restart it to try again. <code>listen(5)</code>: up to 5 connections waiting.</li>
 <li>127.0.0.1 = loopback: <mark>both programs on one machine</mark>. Port = your UID (<code>id -u</code>), 1024 to 65535.</li>
-<li>Time server: <mark>the server's clock</mark>.</li>
+<li>Time server: <mark>the server's clock</mark>, from <code>datetime.now().strftime("%Y-%m-%d %H:%M:%S")</code>. The tutorial slide's version sends the time as soon as the client connects; the lab version waits for TIME.</li>
 <li>Time server sent HELLO, not TIME → replies <code>ERROR: Send TIME</code>.</li>
 <li>Chat: client sends first. <mark class="x">Both receiving first = stuck.</mark> <code>recv()</code> empty = other side closed (<code>if not data: break</code>). Typing <code>exit</code> ends it, in any case.</li>
 </ul>
 <table>
 <tr><th>Error</th><th>Cause</th></tr>
 <tr><td>ConnectionRefusedError</td><td>Server not running, or wrong port</td></tr>
-<tr><td>Address already in use</td><td>Port taken. <code>SO_REUSEADDR</code> helps a restart; it does not free a port in use.</td></tr>
+<tr><td>Address already in use (OSError)</td><td>Port taken. <code>SO_REUSEADDR</code> helps a restart; it does not free a port in use.</td></tr>
 <tr><td>TypeError: bytes-like object</td><td>Forgot <code>encode()</code></td></tr>
 </table>
 <p class="small">Exercise 5 (threads) is not tested.</p>
