@@ -32,8 +32,9 @@ function mark(q,st){
   return q.pairs.filter((p,i)=>st.vals?.[i]===p[1]).length/q.pairs.length;
 }
 // A mock paper. A kit can lay out its own with KIT.mock; otherwise it is generated questions (if the kit has any) plus a random draw from the bank.
+const mockSize=()=>KIT.mockSize||[50,60,20,25];   // [full questions, full minutes, short questions, short minutes]
 function buildPaper(full){
-  const take=(t,n)=>shuf(BANK.filter(q=>q.t===t)).slice(0,n), gens=n=>Array.from({length:n},()=>gen()), N=full?50:20, G=full?14:8;
+  const take=(t,n)=>shuf(BANK.filter(q=>q.t===t)).slice(0,n), gens=n=>Array.from({length:n},()=>gen()), N=mockSize()[full?0:2], G=full?14:8;
   const paper=KIT.mock?KIT.mock(full,{take,gens}):typeof gen==='function'?[...gens(G),...shuf(BANK).slice(0,N-G)]:shuf(BANK).slice(0,N);
   return KIT.mockOrdered?paper:shuf(paper);   // mockOrdered: the kit lays its paper out in sections, like the real one
 }
@@ -413,7 +414,7 @@ const mockRoom=(()=>{
     ch=K.sb.channel('mock-'+KIT.id+'-'+c,{config:{broadcast:{self:true}}});
     ch.on('broadcast',{event:'paper'},({payload})=>{ if(sitting||(payload.to&&payload.to!==myId)||!Array.isArray(payload.qs)) return;
         // a latecomer is also told who has already finished
-        results=payload.results||{}; paper={qs:payload.qs,full:!!payload.full}; sitting=true; const limit=(paper.full?60:25)*60;
+        results=payload.results||{}; paper={qs:payload.qs,full:!!payload.full}; sitting=true; const limit=mockSize()[paper.full?1:3]*60;
         show('mock'); mockStart(paper.full,{qs:paper.qs,left:Math.max(30,limit-(Number(payload.elapsed)||0)),waiting,done}); paint() })
       .on('broadcast',{event:'done'},({payload})=>{ if(payload?.id){ results[payload.id]=payload; check() } })
       .on('presence',{event:'sync'},()=>{ const st=ch.presenceState(), was=people; people={}; Object.values(st).flat().forEach(p=>people[p.id]=p);
@@ -454,13 +455,13 @@ if(askDrill){ askDrill(); $('#v-drill p').after(levelPicker(askDrill)) }
 /* ---------- mock test ---------- */
 function mockIntro(){
   const b=$('#mbox'); b.innerHTML=''; b.classList.remove('only-wrong');
-  const full=el('button','btn primary','Full length: 50 questions, 60 minutes'), go=el('button','btn','Short: 20 questions, 25 minutes');
+  const full=el('button','btn primary',`Full length: ${mockSize()[0]} questions, ${mockSize()[1]} minutes`), go=el('button','btn',`Short: ${mockSize()[2]} questions, ${mockSize()[3]} minutes`);
   const row=el('div','ctl'); row.append(full,go); row.hidden=!!mockRoom?.active();   // in a room, the host starts the paper for everyone
   b.append(el('h2',null,'Timed mock test'),
     el('p',null,KIT.mockNote||'A timed run through the kinds of question on the real paper.'),
     el('p','muted','Nothing is marked until the end. Then you get a score and every question explained.'),
     el('p','muted','You can jump to any question by its number and flag ones to come back to. Select words in a question or its tables to highlight them; click a highlight to clear it.'), row);
-  full.hidden=!HAS_GEN&&BANK.length<50;   // a full paper needs 50 questions to draw from
+  full.hidden=!HAS_GEN&&BANK.length<mockSize()[0];   // a full paper needs 50 questions to draw from
   full.onclick=()=>mockStart(true); go.onclick=()=>mockStart(false);
   b.append(levelPicker(), el('p','muted small','The leaderboard shows the difficulty each score was set at.'));
   const live=liveMock();
@@ -607,7 +608,7 @@ async function mockStart(full,shared,resume){
   if(!qs) qs=localPaper(full);
   const MOCK_N=qs.length, states=resume?.states||qs.map(()=>undefined), flags=new Set(resume?.flags||[]);
   let i=Math.min(resume?.i||0,MOCK_N-1), w, ended=false;
-  const endsAt=resume?.endsAt||Date.now()+(shared?.left??(full?60:25)*60)*1000, timeLeft=()=>Math.round((endsAt-Date.now())/1000); let left=timeLeft();
+  const endsAt=resume?.endsAt||Date.now()+(shared?.left??mockSize()[full?1:3]*60)*1000, timeLeft=()=>Math.round((endsAt-Date.now())/1000); let left=timeLeft();
   const answered=hasAnswer;
   const keep=()=>{ if(shared||ended) return; try{localStorage.setItem(LIVE_KEY,JSON.stringify({full,lvl,ticket,qs,states,flags:[...flags],i,endsAt}))}catch{} };   // a room mock is not kept: the room would be gone
   const timer=el('span','timer');
@@ -1201,8 +1202,9 @@ function mark(q,st){
   return q.pairs.filter((p,i)=>st.vals?.[i]===p[1]).length/q.pairs.length;
 }
 // A mock paper. A kit can lay out its own with KIT.mock; otherwise it is generated questions (if the kit has any) plus a random draw from the bank.
+const mockSize=()=>KIT.mockSize||[50,60,20,25];   // [full questions, full minutes, short questions, short minutes]
 function buildPaper(full){
-  const take=(t,n)=>shuf(BANK.filter(q=>q.t===t)).slice(0,n), gens=n=>Array.from({length:n},()=>gen()), N=full?50:20, G=full?14:8;
+  const take=(t,n)=>shuf(BANK.filter(q=>q.t===t)).slice(0,n), gens=n=>Array.from({length:n},()=>gen()), N=mockSize()[full?0:2], G=full?14:8;
   const paper=KIT.mock?KIT.mock(full,{take,gens}):typeof gen==='function'?[...gens(G),...shuf(BANK).slice(0,N-G)]:shuf(BANK).slice(0,N);
   return KIT.mockOrdered?paper:shuf(paper);   // mockOrdered: the kit lays its paper out in sections, like the real one
 }
@@ -1582,7 +1584,7 @@ const mockRoom=(()=>{
     ch=K.sb.channel('mock-'+KIT.id+'-'+c,{config:{broadcast:{self:true}}});
     ch.on('broadcast',{event:'paper'},({payload})=>{ if(sitting||(payload.to&&payload.to!==myId)||!Array.isArray(payload.qs)) return;
         // a latecomer is also told who has already finished
-        results=payload.results||{}; paper={qs:payload.qs,full:!!payload.full}; sitting=true; const limit=(paper.full?60:25)*60;
+        results=payload.results||{}; paper={qs:payload.qs,full:!!payload.full}; sitting=true; const limit=mockSize()[paper.full?1:3]*60;
         show('mock'); mockStart(paper.full,{qs:paper.qs,left:Math.max(30,limit-(Number(payload.elapsed)||0)),waiting,done}); paint() })
       .on('broadcast',{event:'done'},({payload})=>{ if(payload?.id){ results[payload.id]=payload; check() } })
       .on('presence',{event:'sync'},()=>{ const st=ch.presenceState(), was=people; people={}; Object.values(st).flat().forEach(p=>people[p.id]=p);
@@ -1623,13 +1625,13 @@ if(askDrill){ askDrill(); $('#v-drill p').after(levelPicker(askDrill)) }
 /* ---------- mock test ---------- */
 function mockIntro(){
   const b=$('#mbox'); b.innerHTML=''; b.classList.remove('only-wrong');
-  const full=el('button','btn primary','Full length: 50 questions, 60 minutes'), go=el('button','btn','Short: 20 questions, 25 minutes');
+  const full=el('button','btn primary',`Full length: ${mockSize()[0]} questions, ${mockSize()[1]} minutes`), go=el('button','btn',`Short: ${mockSize()[2]} questions, ${mockSize()[3]} minutes`);
   const row=el('div','ctl'); row.append(full,go); row.hidden=!!mockRoom?.active();   // in a room, the host starts the paper for everyone
   b.append(el('h2',null,'Timed mock test'),
     el('p',null,KIT.mockNote||'A timed run through the kinds of question on the real paper.'),
     el('p','muted','Nothing is marked until the end. Then you get a score and every question explained.'),
     el('p','muted','You can jump to any question by its number and flag ones to come back to. Select words in a question or its tables to highlight them; click a highlight to clear it.'), row);
-  full.hidden=!HAS_GEN&&BANK.length<50;   // a full paper needs 50 questions to draw from
+  full.hidden=!HAS_GEN&&BANK.length<mockSize()[0];   // a full paper needs 50 questions to draw from
   full.onclick=()=>mockStart(true); go.onclick=()=>mockStart(false);
   b.append(levelPicker(), el('p','muted small','The leaderboard shows the difficulty each score was set at.'));
   const live=liveMock();
@@ -1776,7 +1778,7 @@ async function mockStart(full,shared,resume){
   if(!qs) qs=localPaper(full);
   const MOCK_N=qs.length, states=resume?.states||qs.map(()=>undefined), flags=new Set(resume?.flags||[]);
   let i=Math.min(resume?.i||0,MOCK_N-1), w, ended=false;
-  const endsAt=resume?.endsAt||Date.now()+(shared?.left??(full?60:25)*60)*1000, timeLeft=()=>Math.round((endsAt-Date.now())/1000); let left=timeLeft();
+  const endsAt=resume?.endsAt||Date.now()+(shared?.left??mockSize()[full?1:3]*60)*1000, timeLeft=()=>Math.round((endsAt-Date.now())/1000); let left=timeLeft();
   const answered=hasAnswer;
   const keep=()=>{ if(shared||ended) return; try{localStorage.setItem(LIVE_KEY,JSON.stringify({full,lvl,ticket,qs,states,flags:[...flags],i,endsAt}))}catch{} };   // a room mock is not kept: the room would be gone
   const timer=el('span','timer');
@@ -2309,6 +2311,1018 @@ const FILLGENS=[
  ()=>['trig','Complete the trigger header so it runs before each new booking is added.','CREATE TRIGGER chk ___ INSERT ON Booking FOR EACH ___',[['before'],['row']],'BEFORE INSERT ON table FOR EACH ROW.'],
 ];
 function genFill(f){const[topic,q,code,a,why]=(f||pick(FILLGENS))(); return{t:'fill',topic,q,code,a,why,tables:BASE}}
+
+return {KIT,TOPICS,BANK,bankKey,mark,buildPaper,paperAt,strip};
+},
+"co2301":()=>{
+// The engine behind every kit. A kit page is: a <main id="v-notes"> written to the standard in kit.css,
+// then engine.js, then the kit's own kit.js, then boot(). The kit file defines, as plain globals:
+//   KIT     {id, title} plus optional drillName, drillIntro, mockNote, mock(full,{take,gens})
+//   TOPICS  {key: 'Topic name'}
+//   BANK    questions: {t:'mc'|'multi'|'fill'|'match', topic, q, why, ...} (mc/multi: opts, a; fill: code with ___, a; match: pairs)
+//   CARDS   flashcards: [topicKey, front, back]
+// and optionally gen(topic), GENS, genFill(), tablesNode(tables) for generated questions, and SECTION_TOPIC
+// ({sectionNumber: topicKey}) to put a "quiz yourself" button under each notes section.
+const $=(s,r=document)=>r.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.random()*a.length|0];
+const rnd=(lo,hi)=>lo+(Math.random()*(hi-lo+1)|0);
+const norm=s=>s.trim().replace(/\s+/g,' ').replace(/;$/,'').toLowerCase();
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const FORMATS={mc:'Multiple choice',multi:'Multiple answer',fill:'Fill in the blank',match:'Matching'};
+
+/* ---------- shared with the marking server (supabase/functions/mock): nothing in this block may touch the page ---------- */
+const bankKey=q=>q.q+'|'+(q.sql||q.code||'');
+// one answer marked from 0 to 1. `st` is what a question widget's state() returns.
+function mark(q,st){
+  if(!st) return 0;
+  // Partial marks, as the real tests give them: a share for each blank, pair or right option.
+  if(q.t==='mc') return st.sel?.length===1&&st.sel[0]===q.a?1:0;
+  // Multiple answer: each right tick earns a share and each wrong tick loses one, never below zero, so ticking everything scores nothing.
+  if(q.t==='multi'){ const right=new Set(q.a), sel=[...new Set(st.sel||[])], hit=sel.filter(x=>right.has(x)).length; return Math.max(0,hit-(sel.length-hit))/right.size }
+  if(q.t==='fill') return q.a.filter((ok,i)=>ok.includes(norm(String(st.vals?.[i]??'')))).length/q.a.length;
+  return q.pairs.filter((p,i)=>st.vals?.[i]===p[1]).length/q.pairs.length;
+}
+// A mock paper. A kit can lay out its own with KIT.mock; otherwise it is generated questions (if the kit has any) plus a random draw from the bank.
+const mockSize=()=>KIT.mockSize||[50,60,20,25];   // [full questions, full minutes, short questions, short minutes]
+function buildPaper(full){
+  const take=(t,n)=>shuf(BANK.filter(q=>q.t===t)).slice(0,n), gens=n=>Array.from({length:n},()=>gen()), N=mockSize()[full?0:2], G=full?14:8;
+  const paper=KIT.mock?KIT.mock(full,{take,gens}):typeof gen==='function'?[...gens(G),...shuf(BANK).slice(0,N-G)]:shuf(BANK).slice(0,N);
+  return KIT.mockOrdered?paper:shuf(paper);   // mockOrdered: the kit lays its paper out in sections, like the real one
+}
+// the same question with its answer removed, for sending to someone who is about to sit it
+function strip(q){ const {a,why,key,show,...rest}=q; if(q.t==='match'){rest.rights=q.rights||shuf(q.pairs.map(p=>p[1])); rest.pairs=q.pairs.map(p=>[p[0]])} return rest }
+
+/* ---------- difficulty ---------- */
+// One setting, kept in this browser, used by the quiz, the drill and practice mocks. harden() returns an adjusted
+// copy of a question and never changes the original:
+//   easy       fill-ins get a word bank; multiple choice loses one wrong option; multiple answer says how many are right
+//   normal     the question as written
+//   hard       fill-ins lose two more keywords; "what does this return" has no options, you type the result;
+//              matching gains two decoys; the quiz leans towards the harder formats
+//   nightmare  fill-ins only, with every structural keyword of the query blanked
+const LEVELS={easy:'Easy',normal:'Normal',hard:'Hard',nightmare:'Nightmare'};
+let level=(()=>{try{const v=localStorage.getItem('sk.level'); return LEVELS[v]?v:'normal'}catch{return 'normal'}})();
+const tough=()=>level==='hard'||level==='nightmare';
+// Keywords whose place in a query is fixed by SQL's grammar, so a blank there has exactly one right answer.
+// (Not AND/OR, ASC/DESC, LEFT/INNER or the aggregates: the question would have to say which, and it was not written to.)
+const STRUCTURAL=['GROUP BY','ORDER BY','INSERT INTO','DELETE FROM','ALTER TABLE','CREATE TRIGGER','FOR EACH ROW','FOREIGN KEY','REFERENCES','SELECT','FROM','WHERE','HAVING','JOIN','ON','VALUES','SET'];
+const STRUCT_RE=new RegExp('\\b('+STRUCTURAL.map(k=>k.replace(/ /g,'\\s+')).join('|')+')\\b','g');
+const WORD_BANK=['WHERE','HAVING','GROUP BY','ORDER BY','DISTINCT','LIKE','IN','BETWEEN','JOIN','ON','ASC','DESC','SET','VALUES','INTO','FROM','AND','OR'];
+function hardenFill(q){
+  if(level==='easy'){ const right=q.show||q.a.map(x=>x[0].toUpperCase()), decoys=shuf((KIT.wordBank||WORD_BANK).filter(w=>!right.includes(w))).slice(0,3);   // a kit that is not SQL brings its own words
+    return {...q,bank:shuf([...new Set(right),...decoys])} }
+  // the query as pieces of text and blanks, then cut more blanks out of the text
+  const parts=q.code.split('___'), pieces=[]; parts.forEach((t,i)=>{pieces.push({t}); if(i<parts.length-1) pieces.push({a:q.a[i]})});
+  const found=[]; pieces.forEach((p,pi)=>{ if(p.t==null) return; let m; STRUCT_RE.lastIndex=0; while((m=STRUCT_RE.exec(p.t))) found.push({pi,at:m.index,len:m[0].length,kw:m[0].replace(/\s+/g,' ')}) });
+  const cut=level==='nightmare'?found:shuf(found).slice(0,2); if(!cut.length) return q;
+  let code='', a=[];
+  pieces.forEach((p,pi)=>{ if(p.t==null){code+='___'; a.push(p.a); return}
+    let pos=0; cut.filter(c=>c.pi===pi).sort((x,y)=>x.at-y.at).forEach(c=>{code+=p.t.slice(pos,c.at)+'___'; a.push([c.kw.toLowerCase()]); pos=c.at+c.len}); code+=p.t.slice(pos) });
+  return {...q,code,a,hint:`${a.length} keywords are missing. Write them in capitals; the spelling has to be exact.`};
+}
+function harden(q){
+  if(level==='normal'||!q) return q;
+  if(q.t==='fill') return hardenFill(q);
+  if(q.t==='mc'){
+    if(level==='easy'){ const drop=pick(q.opts.map((_,i)=>i).filter(i=>i!==q.a)); return {...q,opts:q.opts.filter((_,i)=>i!==drop),a:q.a-(drop<q.a?1:0)} }
+    // a query with a short, plain result: take the options away and have it typed
+    const ans=String(q.opts[q.a]);
+    if(q.sql&&!q.pickOnly&&/^[\w .,'-]{1,40}$/.test(ans)&&!/^(no rows|null|none|an error)/i.test(ans))   // pickOnly: an answer that only makes sense as a choice
+      return {...q,t:'fill',code:'Result: ___',a:[[norm(ans)]],show:[ans],hint:KIT.typeHint||'No options this time: type the result exactly as the query would return it.'};
+    return q;
+  }
+  if(q.t==='multi') return level==='easy'?{...q,hint:`${q.a.length} of these are correct.`}:q;
+  if(q.t==='match'&&tough()&&!q.rights){ const own=q.pairs.map(p=>p[1]);
+    const decoys=shuf(BANK.filter(b=>b.t==='match'&&b!==q).flatMap(b=>b.pairs.map(p=>p[1])).filter(r=>!own.includes(r))).slice(0,2);
+    return {...q,rights:shuf([...own,...decoys])} }
+  return q;
+}
+// A whole mock paper at a given difficulty; Nightmare is fill-ins only. Shared with the marking server, which
+// rebuilds the same paper from a seed, so it must not touch the page.
+function paperAt(full,lvl){
+  const was=level; level=LEVELS[lvl]?lvl:'normal';
+  try{ const fills=level==='nightmare'&&typeof genFill==='function';
+    return (fills?shuf([...BANK.filter(q=>q.t==='fill'),...shuf(FILLGENS).map(f=>genFill(f))]).slice(0,full?50:20):buildPaper(full)).map(harden) }
+  finally{ level=was }
+}
+// the four-way switch shown on the quiz, the drill and the mock; `again` re-asks that tab's question
+function levelPicker(again){
+  const row=el('div','levels'); row.setAttribute('role','group'); row.setAttribute('aria-label','Difficulty');
+  const paint=()=>{ row.innerHTML='<span>Difficulty</span>'; Object.entries(LEVELS).forEach(([k,name])=>{ const b=el('button','chip',name); b.type='button'; b.setAttribute('aria-pressed',k===level);
+    b.onclick=()=>{ if(k===level) return; level=k; try{localStorage.setItem('sk.level',k)}catch{} dispatchEvent(new Event('sk-level')); again?.() }; row.append(b) }) };
+  addEventListener('sk-level',paint); paint(); return row;
+}
+
+const TABS_HTML=`<main id="v-cards" hidden>
+  <div class="ctl">
+    <select id="ctopic" aria-label="Topic"></select>
+    <button class="btn" id="creset">Restart deck</button>
+    <span class="statline" id="cstat"></span>
+  </div>
+  <button class="card" id="card"></button>
+  <div class="ctl" style="justify-content:center">
+    <button class="btn bad" id="cagain">Again</button>
+    <button class="btn good" id="cgot">Got it</button>
+  </div>
+</main>
+
+<main id="v-quiz" hidden>
+  <div class="ctl">
+    <select id="qtopic" aria-label="Topic"></select>
+    <select id="qfmt" aria-label="Question type">
+      <option value="all">All question types</option>
+      <option value="mc">Multiple choice</option>
+      <option value="multi">Multiple answer</option>
+      <option value="fill">Fill in the blank</option>
+      <option value="match">Matching</option>
+    </select>
+    <span class="statline" id="qstat"></span>
+  </div>
+  <div class="qbox" id="qbox"></div>
+</main>
+
+<main id="v-drill" hidden>
+  <p class="muted"></p>
+  <div class="ctl"><span class="statline" id="dstat"></span></div>
+  <div class="qbox" id="dbox"></div>
+</main>
+
+<main id="v-mock" hidden>
+  <div class="qbox" id="mbox"></div>
+</main>`;
+
+function boot(){
+const HAS_GEN=typeof gen==='function', HAS_FILL=typeof genFill==='function';
+const views=['notes','cards','quiz',...(HAS_GEN?['drill']:[]),'mock'];
+const TAB_NAME={notes:'Notes',cards:'Flashcards',quiz:'Quiz',drill:KIT.drillName||'Drill',mock:'Mock test'};
+document.body.prepend(el('div','bar',`<div class="bar-in"><span class="brand"><a href="../">git gud</a>${esc(KIT.title)}</span>${views.map((v,i)=>`<button class="tab" data-view="${v}" aria-selected="${i===0}">${TAB_NAME[v]}</button>`).join('')}</div>`));
+$('#v-notes').insertAdjacentHTML('afterend',TABS_HTML);
+$('#v-drill p').textContent=KIT.drillIntro||'Every question here is freshly generated, so no two are the same.';
+
+/* ---------- one question on screen ---------- */
+// Wraps the selected text in <mark class="hl">, one text node at a time so a selection can cross table cells.
+function highlightSelection(box){
+  const sel=getSelection(); if(!sel.rangeCount||sel.isCollapsed) return;
+  const range=sel.getRangeAt(0); if(!box.contains(range.commonAncestorContainer)) return;
+  const walker=document.createTreeWalker(box,NodeFilter.SHOW_TEXT,{acceptNode:n=>range.intersectsNode(n)&&n.parentElement.closest('.qt,pre,.tbls')&&!n.parentElement.closest('mark.hl')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+  const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n=>{ const from=n===range.startContainer?range.startOffset:0, to=n===range.endContainer?range.endOffset:n.length;
+    if(to<=from||!n.data.slice(from,to).trim()) return;
+    const part=n.splitText(from); part.splitText(to-from); const m=el('mark','hl'); part.replaceWith(m); m.append(part) });
+  sel.removeAllRanges();
+}
+function widget(q,st){
+  const box=el('div','qw'); let done=false, api;
+  if(q.tables&&typeof tablesNode==='function') box.append(tablesNode(q.tables));
+  box.append(el('p','qt',q.q));
+  if(q.sql) box.append(el('pre',null,esc(q.sql)));
+  // highlighter: select words in the question, the query or the tables and they stay marked; click a mark to clear it
+  const hlParts=()=>[...box.querySelectorAll(':scope>.qt,:scope>pre,:scope>.tbls')];
+  if(st?.hl) hlParts().forEach((n,i)=>{ if(st.hl[i]!=null) n.innerHTML=st.hl[i] });
+  const hlState=()=>box.querySelector('mark.hl')?{hl:hlParts().map(n=>n.innerHTML)}:{};
+  box.addEventListener('mouseup',()=>highlightSelection(box));
+  box.addEventListener('click',e=>{const m=e.target.closest('mark.hl'); if(m&&getSelection().isCollapsed) m.replaceWith(...m.childNodes)});
+  if(q.t==='mc'||q.t==='multi'){
+    const order=st?.order||(q.fixed?q.opts.map((_,i)=>i):shuf(q.opts.map((_,i)=>i)));
+    const sel=new Set(st?.sel||[]), correct=new Set(q.t==='mc'?[q.a]:q.a);
+    if(q.t==='multi') box.append(el('p','muted small','Select all that apply.'+(q.hint?' '+q.hint:'')));
+    const wrap=el('div','opts');
+    const btns=order.map((oi,k)=>{
+      const b=el('button','opt',`<span class="l">${'ABCDEF'[k]}</span><span>${q.opts[oi]}</span>`);
+      b.setAttribute('aria-pressed',sel.has(oi));
+      b.onclick=()=>{ if(done) return;
+        if(q.t==='mc'){sel.clear();sel.add(oi)} else sel.has(oi)?sel.delete(oi):sel.add(oi);
+        btns.forEach((x,i)=>x.setAttribute('aria-pressed',sel.has(order[i]))) };
+      wrap.append(b); return b });
+    box.append(wrap);
+    api={state:()=>({order,sel:[...sel],...hlState()}),
+      score:()=>mark(q,api.state()),
+      reveal(){btns.forEach((b,i)=>{const oi=order[i]; if(correct.has(oi)) b.classList.add('right'); else if(sel.has(oi)) b.classList.add('wrong')});
+        if(q.t==='multi'){ // say which options were judged right, so a part mark can be traced
+          const L=i=>'ABCDEF'[i], missed=order.map((oi,i)=>correct.has(oi)&&!sel.has(oi)?L(i):'').filter(Boolean), extra=order.map((oi,i)=>!correct.has(oi)&&sel.has(oi)?L(i):'').filter(Boolean);
+          box.append(el('p','small',`You judged ${order.length-missed.length-extra.length} of ${order.length} options correctly.`+(missed.length?` Missed: ${missed.join(', ')}.`:'')+(extra.length?` Ticked wrongly: ${extra.join(', ')}.`:''))) }}};
+  } else if(q.t==='fill'){
+    const line=el('div','fillc'), inputs=[];
+    q.code.split('___').forEach((part,i,arr)=>{ line.append(document.createTextNode(part));
+      if(i<arr.length-1){const inp=el('input'); inp.autocomplete='off'; inp.spellcheck=false; inp.setAttribute('aria-label','Blank '+(i+1)); inp.value=st?.vals?.[i]||''; inputs.push(inp); line.append(inp)} });
+    box.append(line, el('p','muted small',q.hint||'Type the missing keyword. Write SQL keywords in capitals, as you would in the test; the spelling has to be exact.'));
+    if(q.bank) box.append(el('p','small bank','Word bank: '+q.bank.map(w=>`<code>${esc(w)}</code>`).join(' ')));
+    const ok=i=>q.a[i].includes(norm(inputs[i].value));
+    api={state:()=>({vals:inputs.map(i=>i.value),...hlState()}),
+      score:()=>mark(q,api.state()),
+      reveal(){inputs.forEach((inp,i)=>{inp.classList.add(ok(i)?'right':'wrong'); inp.readOnly=true});
+        box.append(el('p','small','Answer: <code>'+(q.show||q.a.map(x=>x[0].toUpperCase())).map(esc).join('</code>, <code>')+'</code>'))}};
+  } else {
+    const rights=st?.rights||q.rights||shuf(q.pairs.map(p=>p[1])), sels=[];
+    const wrap=el('div');
+    q.pairs.forEach((p,i)=>{ const row=el('div','mrow'); row.append(el('b',null,esc(p[0])));
+      const s=el('select'); s.setAttribute('aria-label','Match for '+p[0]); s.append(new Option('Choose…',''));
+      rights.forEach(r=>s.append(new Option(r,r))); s.value=st?.vals?.[i]||''; sels.push(s); row.append(s); wrap.append(row) });
+    box.append(wrap);
+    api={state:()=>({rights,vals:sels.map(s=>s.value),...hlState()}),
+      score:()=>mark(q,api.state()),
+      reveal(){sels.forEach((s,i)=>{const good=s.value===q.pairs[i][1]; s.classList.add(good?'right':'wrong'); s.disabled=true;
+        if(!good) s.parentNode.append(el('span','fix','Correct: '+esc(q.pairs[i][1])))})}};
+  }
+  const reveal=api.reveal;
+  api.reveal=()=>{ if(done) return; done=true; reveal();
+    const s=api.score(); box.append(el('p','verdict '+(s===1?'ok':'no'),s===1?'Correct':s>0?'Partly correct':'Incorrect'));
+    if(q.why) box.append(el('p','why',q.why));
+    // ponytail: a native prompt for the note; swap for an inline field if people use this a lot
+    const rep=el('button','chip','Report a problem with this question'); rep.style.justifySelf='start';
+    rep.onclick=async()=>{ const note=prompt('What is wrong with this question?'); if(note===null) return;
+      const ok=await window.studyKit?.report(KIT.id,q.q+(q.sql?' | '+q.sql:q.code?' | '+q.code:''),note);
+      rep.textContent=ok?'Reported, thank you':'Could not send the report'; rep.disabled=true };
+    box.append(rep) };
+  api.node=box; return api;
+}
+const label=q=>`${q.review?'Review · ':''}${TOPICS[q.topic]} · ${FORMATS[q.t]}`;
+
+/* ---------- tabs ---------- */
+function show(v){ if(!views.includes(v)) v='notes';
+  views.forEach(x=>{$('#v-'+x).hidden=x!==v});
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.view===v));
+  if(location.hash.slice(1)!==v) history.replaceState(null,'','#'+v);
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.view));
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+// notes: contents chips (the phone-width contents list; wider screens get the rail from theme.js)
+if(!$('#toc')) $('#v-notes header')?.append(Object.assign(el('div','toc'),{id:'toc'}));
+document.querySelectorAll('#v-notes .wk').forEach(s=>{const c=el('button','chip',s.querySelector('h2').textContent); c.onclick=()=>s.scrollIntoView({behavior:'smooth'}); $('#toc').append(c)});
+
+// notes: each numbered section ends with a button that opens the quiz on that section's topic
+if(typeof SECTION_TOPIC!=='undefined') document.querySelectorAll('#v-notes .wk').forEach(s=>{const t=SECTION_TOPIC[parseInt(s.querySelector('h2')?.textContent)]; if(!t) return;
+  const b=el('button','btn selftest','Quiz yourself on this section'); b.onclick=()=>{$('#qtopic').value=t; show('quiz'); askQuiz()}; s.append(b)});
+
+const topicSelect=s=>{s.append(new Option('All topics','all')); Object.entries(TOPICS).forEach(([k,v])=>s.append(new Option(v,k)))};
+
+/* ---------- flashcards ---------- */
+let deck=[], flipped=false, total=0;
+topicSelect($('#ctopic'));
+function dealCards(){const t=$('#ctopic').value; deck=shuf(CARDS.filter(c=>t==='all'||c[0]===t)); total=deck.length; flipped=false; drawCard()}
+function drawCard(){
+  const c=$('#card'), has=deck.length>0;
+  $('#cagain').disabled=$('#cgot').disabled=!has;
+  $('#cstat').textContent=`${total-deck.length} of ${total} done`;
+  if(!has){c.innerHTML='<span class="meta"><span>Deck finished</span></span><span class="q">That is every card in this deck.</span><span class="hint">Restart the deck or pick another topic.</span>'; return}
+  const [t,f,b]=deck[0];
+  c.innerHTML=`<span class="meta"><span>${TOPICS[t]}</span><span>${deck.length} left</span></span><span class="q">${esc(f)}</span>`+(flipped?`<span class="ans">${esc(b)}</span>`:'<span class="hint">Say the answer, then click to check.</span>');
+}
+$('#card').onclick=()=>{ if(deck.length){flipped=!flipped; drawCard()} };
+$('#cagain').onclick=()=>{deck.push(deck.shift()); flipped=false; drawCard()};
+$('#cgot').onclick=()=>{deck.shift(); flipped=false; drawCard()};
+$('#creset').onclick=dealCards; $('#ctopic').onchange=dealCards; dealCards();
+
+/* ---------- spaced review of missed questions (successive relearning) ---------- */
+// A bank question answered wrong comes back after 10 minutes, then after 1, 3 and 7 days of being answered right.
+// ponytail: only the written bank is scheduled; generated questions are never the same twice, so they are logged by topic only.
+BANK.forEach(q=>q.key=bankKey(q));
+const DUE_KEY='sk.due.'+KIT.id, STEPS=[10*60e3,864e5,3*864e5,7*864e5];
+const due=(()=>{try{return JSON.parse(localStorage.getItem(DUE_KEY))||{}}catch{return {}}})();
+const dueNow=()=>BANK.filter(q=>due[q.key]&&due[q.key].at<=Date.now());
+function record(q,s){
+  window.studyKit?.log(KIT.id,q.topic,s);
+  if(!q.key) return;
+  const d=due[q.key];
+  if(s<1) due[q.key]={step:0,at:Date.now()+STEPS[0]};
+  else if(d){ d.step++; if(d.step>=STEPS.length) delete due[q.key]; else d.at=Date.now()+STEPS[d.step] }
+  try{localStorage.setItem(DUE_KEY,JSON.stringify(due))}catch{}
+}
+
+/* ---------- practice loop, shared by Quiz and Query drill ---------- */
+function runner(box,stat,nextQ){
+  let right=0, seen=0, streak=0;
+  const paint=()=>stat.textContent=seen?`${Math.round(right*10)/10} / ${seen} correct · streak ${streak}`:'';
+  function ask(){
+    const q=harden(nextQ()); box.innerHTML='';
+    if(!q){box.append(el('p','muted',level==='nightmare'?'Nightmare is fill-ins only, and this topic has none. Try another topic.':'No questions for that combination. Try another topic or question type.')); return}
+    const w=widget(q), check=el('button','btn primary','Check'), next=el('button','btn primary','Next question');
+    box.append(el('span','eyebrow',label(q)), w.node, check);
+    check.onclick=()=>{w.reveal(); const s=w.score(); record(q,s); seen++; right+=s; streak=s===1?streak+1:0; paint(); check.replaceWith(next); next.focus()};
+    next.onclick=ask;
+  }
+  paint(); return ask;
+}
+
+// quiz
+topicSelect($('#qtopic'));
+const queues={};
+function nextQuizQ(){
+  const topic=$('#qtopic').value, fmt=level==='nightmare'?'fill':$('#qfmt').value, key=topic+'|'+fmt;   // Nightmare is fill-ins only
+  const rv=dueNow().filter(q=>(topic==='all'||q.topic===topic)&&(fmt==='all'||q.t===fmt));
+  if(rv.length) return {...pick(rv),review:true};
+  if(level==='nightmare'&&HAS_FILL&&Math.random()<.65) for(let k=0;k<12;k++){ const g=genFill(); if(topic==='all'||g.topic===topic) return g }
+  const canGen=HAS_GEN&&(fmt==='all'||fmt==='mc')&&(topic==='all'||GENS.some(g=>g[0]===topic));
+  if(!queues[key]||!queues[key].length) queues[key]=shuf(BANK.filter(q=>(topic==='all'||q.topic===topic)&&(fmt==='all'||q.t===fmt)));
+  if(canGen&&(Math.random()<.25||!queues[key].length)) return gen(topic==='all'?null:topic);
+  // on the harder levels, an "all types" quiz reaches for multiple answer, matching and fill-ins before plain multiple choice
+  if(fmt==='all'&&tough()&&Math.random()<.6){ const k=queues[key].findLastIndex(q=>q.t!=='mc'); if(k>=0) return queues[key].splice(k,1)[0] }
+  return queues[key].pop();
+}
+const askQuiz=runner($('#qbox'),$('#qstat'),nextQuizQ);
+let inRoom=false;                                   // while in a room, the quiz box belongs to the room
+const soloAsk=()=>{ if(!inRoom) askQuiz() };
+$('#qtopic').onchange=$('#qfmt').onchange=soloAsk; askQuiz();
+$('#v-quiz').prepend(levelPicker(soloAsk));
+const lockType=()=>{ $('#qfmt').disabled=level==='nightmare'; $('#qfmt').title=level==='nightmare'?'Nightmare is fill-ins only':'' };
+addEventListener('sk-level',lockType); lockType();
+
+/* ---------- rooms: play the quiz or sit a mock with friends ---------- */
+// Both run over a Supabase Realtime channel named after a four-letter code; nothing is stored. The person who
+// creates a room is the host. Everything received from other players is treated as untrusted text.
+const myId=Math.random().toString(36).slice(2,10);
+// the "name, create, code, join" form shared by both kinds of room; `extra` is an optional control beside Create
+function joinForm(panel,summary,blurb,enter,extra){
+  panel.innerHTML=`<summary>${summary}</summary>`;
+  const K=window.studyKit, name=el('input'), room=el('input'), join=el('button','btn','Join'), make=el('button','btn primary','Create a room'), form=el('div','ctl'), note=el('p','muted small',blurb);
+  name.placeholder='Your name'; name.maxLength=20; name.setAttribute('aria-label','Your name'); name.value=K.profile?.name||localStorage.getItem('sk.nick')||'';
+  room.placeholder='Room code'; room.maxLength=4; room.setAttribute('aria-label','Room code'); room.style.textTransform='uppercase';
+  const go=host=>{ const nm=name.value.trim(), c=host?Array.from({length:4},()=>pick('ABCDEFGHJKLMNPQRSTUVWXYZ')).join(''):room.value.trim().toUpperCase();
+    if(!nm){note.textContent='Type a name first.'; return} if(!host&&!/^[A-Z]{4}$/.test(c)){note.textContent='A room code is four letters.'; return}
+    try{localStorage.setItem('sk.nick',nm)}catch{} enter(c,nm,host) };
+  join.onclick=()=>go(false); make.onclick=()=>go(true); form.append(name,make,...(extra?[extra]:[]),room,join); panel.append(note,form);
+}
+
+// Quiz room: everyone gets the same question at the same moment and it is revealed together. The host's browser
+// picks each question (their topic, type and difficulty) and can set how many questions the game lasts.
+// ponytail: if the host leaves, the room ends; hand-over to another player if rooms get used a lot.
+(()=>{
+  const K=window.studyKit; if(!K?.sb) return;
+  const panel=el('details','room'); $('#qbox').before(panel);
+  let ch=null, isHost=false, code='', n=0, of=0, cur=null, w=null, locked=false, revealed=false, over=false, people={}, answers={}, totals={};
+  const send=(event,payload)=>ch?.send({type:'broadcast',event,payload});
+  const everyone=()=>Object.values(people), r1=v=>Math.round((Number(v)||0)*10)/10;
+  function lobby(msg){
+    const len=el('select'); len.setAttribute('aria-label','Number of questions'); [[10,'10 questions'],[20,'20 questions'],[30,'30 questions'],[0,'No limit']].forEach(([v,t])=>len.append(new Option(t,v)));
+    joinForm(panel,'Play with friends',msg||'Everyone in a room gets the same question at the same time, then the answer is revealed together. One person creates a room, picks how many questions, and shares the four-letter code.',
+      (c,name,host)=>enter(c,name,host,+len.value),len);
+  }
+  function enter(c,name,host,limit){
+    code=c; isHost=host; of=host?limit:0; n=0; cur=w=null; over=false; people={}; answers={}; totals={}; inRoom=true;
+    ch=K.sb.channel('room-'+KIT.id+'-'+c,{config:{broadcast:{self:true}}});
+    ch.on('broadcast',{event:'q'},({payload})=>{ n=payload.n; of=payload.of||0; cur=payload.q; w=widget(cur); locked=revealed=over=false; answers={}; if(n===1) totals={}; paint() })
+      .on('broadcast',{event:'a'},({payload})=>{ if(payload.n!==n||revealed) return; answers[payload.id]=payload.s; paint();
+        if(isHost&&everyone().every(p=>p.id in answers)) send('reveal',{n}) })
+      .on('broadcast',{event:'reveal'},({payload})=>{ if(payload.n!==n||revealed||!w) return; revealed=true; w.node.classList.remove('locked'); w.reveal(); record(cur,w.score());
+        everyone().forEach(p=>totals[p.id]=(totals[p.id]||0)+(Number(answers[p.id])||0)); paint() })
+      .on('broadcast',{event:'end'},()=>{ over=true; paint() })
+      .on('broadcast',{event:'state'},({payload})=>{ if(isHost||payload.to!==myId) return; totals=payload.totals||{}; n=payload.n; of=payload.of||0; answers=payload.answers||{}; revealed=payload.revealed; over=payload.over;
+        if(payload.q&&!w){ cur=payload.q; w=widget(cur); if(revealed){locked=true; w.reveal()} } paint() })
+      .on('presence',{event:'sync'},()=>{ const st=ch.presenceState(), was=people; people={}; Object.values(st).flat().forEach(p=>people[p.id]=p);
+        if(isHost) everyone().filter(p=>!was[p.id]&&p.id!==myId).forEach(p=>send('state',{to:p.id,n,of,q:cur,revealed,over,answers,totals}));   // catch a newcomer up
+        paint() })
+      .subscribe(async status=>{ if(status!=='SUBSCRIBED') return; await ch.track({id:myId,name,host});
+        if(!host) setTimeout(()=>{ if(inRoom&&!everyone().some(p=>p.host)) leave('There is no room with that code right now.') },2500) });
+    panel.open=true; paint();
+  }
+  function leave(msg){ ch?.unsubscribe(); ch=null; inRoom=false; lobby(msg); askQuiz() }
+  function paint(){
+    if(!inRoom) return;
+    panel.innerHTML=`<summary>Room ${esc(code)}</summary>`;
+    const ranked=everyone().sort((a,b)=>(totals[b.id]||0)-(totals[a.id]||0)), who=el('div','ctl players');
+    ranked.forEach(p=>who.append(el('span','chip'+(p.id in answers&&!revealed?' in':''),`${esc(p.name)}${p.host?' (host)':''} · ${r1(totals[p.id])}`)));
+    const out=el('button','btn','Leave'); out.onclick=()=>leave();
+    panel.append(el('p',null,`Room code <b class="code">${esc(code)}</b>. Friends open the Quiz tab, choose "Play with friends" and join with it.`),who,out);
+    const box=$('#qbox'); box.innerHTML='';
+    const next=()=>{ const q=harden(nextQuizQ()); if(q) send('q',{n:over?1:n+1,of,q}) };
+    if(!everyone().some(p=>p.host)&&everyone().length){ box.append(el('p',null,'The host has left, so this room is over.')); return }
+    if(over){ // the game reached its question limit: final table
+      box.append(el('h2',null,ranked.length>1&&(totals[ranked[0].id]||0)>(totals[ranked[1].id]||0)?`${esc(ranked[0].name)} wins`:'Final scores'),
+        el('table',null,'<tr><th>#</th><th>Name</th><th>Score</th></tr>'+ranked.map((p,k)=>`<tr><td>${k+1}</td><td>${esc(p.name)}</td><td>${r1(totals[p.id])} / ${n}</td></tr>`).join('')));
+      if(isHost){ const again=el('button','btn primary','Play again'); again.onclick=next; box.append(again) } else box.append(el('p','muted','The host can start another game.'));
+      return }
+    if(!cur){ box.append(el('p','muted',isHost?`Share the code. Start when everyone is in. ${of?of+' questions':'No question limit'}, following your topic, type and difficulty settings above.`:'You are in. Waiting for the host to start.'));
+      if(isHost){ const go=el('button','btn primary','Start'); go.onclick=next; box.append(go) } return }
+    box.append(el('span','eyebrow',`Question ${n}${of?' of '+of:''} · ${label(cur)}`),w.node);
+    if(!revealed){
+      if(!locked){ const lock=el('button','btn primary','Lock in'); lock.onclick=()=>{ locked=true; w.node.classList.add('locked'); send('a',{n,id:myId,s:w.score()}); paint() }; box.append(lock) }
+      else box.append(el('p','muted',`Locked in. ${Object.keys(answers).length} of ${everyone().length} have answered.`));
+      if(isHost){ const rv=el('button','btn','Reveal now'); rv.onclick=()=>send('reveal',{n}); box.append(rv) }
+    } else {
+      const got=everyone().filter(p=>answers[p.id]===1).length, all=everyone().length, last=of&&n>=of;
+      box.append(el('p','verdict '+(got===all?'ok':'no'),got===all?'Everyone got it.':`${got} of ${all} got it.`));
+      if(isHost){ const nx=el('button','btn primary',last?'Show final scores':'Next question'); nx.onclick=last?()=>send('end',{}):next; box.append(nx) }
+      else box.append(el('p','muted',last?'That was the last question. Waiting for the host to show the scores.':'Waiting for the host to move on.'));
+    }
+  }
+  lobby();
+})();
+
+// Mock room: the host sets one paper and everyone sits that same paper at their own pace, each with their own
+// timer. Nothing is shown to anyone until the whole room has finished; then scores and week-by-week graphs are
+// compared and each person sees their own answers. Room mocks are never ranked.
+const mockRoom=(()=>{
+  const K=window.studyKit; if(!K?.sb) return null;
+  const panel=el('details','room');
+  let ch=null, active=false, isHost=false, code='', myName='', people={}, results={}, paper=null, startedAt=0, sitting=false, settle=null, waitBox=null;
+  const send=(event,payload)=>ch?.send({type:'broadcast',event,payload});
+  const everyone=()=>Object.values(people), running=()=>!!paper&&!everyone().every(p=>results[p.id]);
+  const lobby=msg=>joinForm(panel,'Mock with friends',msg||'Everyone in the room sits the same paper at their own pace. Nobody sees scores or answers until everyone has finished; then you compare scores and graphs. One person creates a room and shares the code.',enter);
+  function enter(c,name,host){
+    code=c; isHost=host; myName=name; people={}; results={}; paper=null; sitting=false; active=true;
+    ch=K.sb.channel('mock-'+KIT.id+'-'+c,{config:{broadcast:{self:true}}});
+    ch.on('broadcast',{event:'paper'},({payload})=>{ if(sitting||(payload.to&&payload.to!==myId)||!Array.isArray(payload.qs)) return;
+        // a latecomer is also told who has already finished
+        results=payload.results||{}; paper={qs:payload.qs,full:!!payload.full}; sitting=true; const limit=mockSize()[paper.full?1:3]*60;
+        show('mock'); mockStart(paper.full,{qs:paper.qs,left:Math.max(30,limit-(Number(payload.elapsed)||0)),waiting,done}); paint() })
+      .on('broadcast',{event:'done'},({payload})=>{ if(payload?.id){ results[payload.id]=payload; check() } })
+      .on('presence',{event:'sync'},()=>{ const st=ch.presenceState(), was=people; people={}; Object.values(st).flat().forEach(p=>people[p.id]=p);
+        if(isHost&&running()) everyone().filter(p=>!was[p.id]&&p.id!==myId).forEach(p=>send('paper',{...paper,to:p.id,results,elapsed:Math.round((Date.now()-startedAt)/1000)}));   // a latecomer joins the paper in progress
+        check() })
+      .subscribe(async status=>{ if(status!=='SUBSCRIBED') return; await ch.track({id:myId,name,host});
+        if(!host) setTimeout(()=>{ if(active&&!everyone().some(p=>p.host)&&!paper) leave('There is no room with that code right now.') },2500) });
+    panel.open=true; paint(); if($('#mbox h2')?.textContent==='Timed mock test') mockIntro();
+  }
+  function leave(msg){ ch?.unsubscribe(); ch=null; active=false; paper=null; lobby(msg); if($('#mbox h2')?.textContent==='Timed mock test') mockIntro() }
+  // called by the mock when this person finishes: resolves, with the comparison, once everyone has
+  function done(summary){ sitting=false; results[myId]={id:myId,name:myName,...summary}; send('done',results[myId]); return new Promise(res=>{settle=res; check()}) }
+  function waiting(){ waitBox=el('div','ctl players'); check(); return waitBox }
+  function check(){
+    if(waitBox){ waitBox.innerHTML=''; everyone().forEach(p=>waitBox.append(el('span','chip'+(results[p.id]?' in':''),`${esc(p.name)} · ${results[p.id]?'finished':'still going'}`))) }
+    if(settle&&everyone().every(p=>results[p.id])){ const r=settle; settle=null; waitBox=null; r(compareChart(Object.values(results))) }
+    paint();
+  }
+  function paint(){
+    if(!active) return;
+    panel.innerHTML=`<summary>Room ${esc(code)}</summary>`;
+    const who=el('div','ctl players'); everyone().forEach(p=>who.append(el('span','chip'+(results[p.id]?' in':''),`${esc(p.name)}${p.host?' (host)':''}${running()?(results[p.id]?' · finished':' · sitting it'):''}`)));
+    panel.append(el('p',null,`Room code <b class="code">${esc(code)}</b>. Friends open the Mock test tab, choose "Mock with friends" and join with it.`),who);
+    if(isHost&&!running()){ const row=el('div','ctl'), go=full=>()=>{ paper={qs:localPaper(full),full}; startedAt=Date.now(); send('paper',{...paper,elapsed:0}) };
+      const f=el('button','btn primary','Start the full paper for everyone'), sh=el('button','btn','Start the short paper for everyone'); f.hidden=!HAS_GEN&&BANK.length<50; f.onclick=go(true); sh.onclick=go(false); row.append(f,sh);
+      panel.append(row,el('p','muted small','The paper is set at your difficulty level and is not ranked.')) }
+    else if(!running()) panel.append(el('p','muted',everyone().some(p=>p.host)?'Waiting for the host to start the paper.':'The host has left. Leave and make a new room to sit another.'));
+    const out=el('button','btn','Leave'); out.onclick=()=>leave(); panel.append(out);
+  }
+  lobby();
+  return {panel,active:()=>active};
+})();
+
+// query drill
+const askDrill=HAS_GEN?runner($('#dbox'),$('#dstat'),()=>HAS_FILL&&(level==='nightmare'||Math.random()<.4)?genFill():gen()):null;
+if(askDrill){ askDrill(); $('#v-drill p').after(levelPicker(askDrill)) }
+
+/* ---------- mock test ---------- */
+function mockIntro(){
+  const b=$('#mbox'); b.innerHTML=''; b.classList.remove('only-wrong');
+  const full=el('button','btn primary',`Full length: ${mockSize()[0]} questions, ${mockSize()[1]} minutes`), go=el('button','btn',`Short: ${mockSize()[2]} questions, ${mockSize()[3]} minutes`);
+  const row=el('div','ctl'); row.append(full,go); row.hidden=!!mockRoom?.active();   // in a room, the host starts the paper for everyone
+  b.append(el('h2',null,'Timed mock test'),
+    el('p',null,KIT.mockNote||'A timed run through the kinds of question on the real paper.'),
+    el('p','muted','Nothing is marked until the end. Then you get a score and every question explained.'),
+    el('p','muted','You can jump to any question by its number and flag ones to come back to. Select words in a question or its tables to highlight them; click a highlight to clear it.'), row);
+  full.hidden=!HAS_GEN&&BANK.length<mockSize()[0];   // a full paper needs 50 questions to draw from
+  full.onclick=()=>mockStart(true); go.onclick=()=>mockStart(false);
+  b.append(levelPicker(), el('p','muted small','The leaderboard shows the difficulty each score was set at.'));
+  const live=liveMock();
+  if(live&&!mockRoom?.active()){ const box=el('div','wk'), go=el('button','btn primary','Resume it'), drop=el('button','btn','Discard it'), acts=el('div','ctl');
+    const secs=Math.round((live.endsAt-Date.now())/1000), done=live.states.filter(hasAnswer).length;
+    box.append(el('h3',null,'You have a mock in progress'), el('p',null,secs>0
+      ?`${done} of ${live.qs.length} answered, ${secs/60|0} min ${secs%60} s left. The clock kept running while you were away.`
+      :`${done} of ${live.qs.length} answered. Its time ran out while you were away: resume it to have what you answered marked.`));
+    go.onclick=()=>mockStart(live.full,null,live); drop.onclick=()=>{dropLive(); mockIntro()}; acts.append(go,drop); box.append(acts);
+    b.querySelector('h2').after(box) }
+  const past=historyBox(); if(past) b.append(past);
+  if(mockRoom) b.append(mockRoom.panel);
+  if(window.studyKit) b.append(accountBox());
+}
+
+/* ---------- leaderboard and score saving. Signing in itself lives in the top bar (theme.js). ---------- */
+function accountBox(){
+  const box=el('div','wk'), K=window.studyKit;
+  (async()=>{
+    const r=el('div','ctl');
+    if(K.profile) r.append(el('span',null,`Signed in as <b>${esc(K.profile.name)}</b>. Finished mocks are saved to the leaderboard.`));
+    else { const b=el('button','btn','Sign in'); b.onclick=()=>K.account(); r.append(el('span','muted','Sign in to save your mock scores and appear on the leaderboard.'),b) }
+    box.append(r);
+    if(!K.sb) return;
+    // ponytail: best-per-name worked out in the browser from the top 500 rows; move to a SQL view if the table outgrows that
+    // ponytail: best-per-name worked out in the browser from the top 1000 rows; move to a SQL view if the table outgrows that
+    const {data}=await K.sb.from('scores').select('name,score,n,full_len,level,created_at').eq('kit',KIT.id).order('score',{ascending:false}).limit(1000);
+    const monday=new Date(); monday.setHours(0,0,0,0); monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
+    const boards=el('div','boards'), range=el('div','ctl'); let week=true;
+    const draw=()=>{ boards.innerHTML=''; range.innerHTML='';
+      [['This week',true],['All time',false]].forEach(([t,w])=>{const c=el('button','chip',t); c.setAttribute('aria-pressed',w===week); c.onclick=()=>{week=w; draw()}; range.append(c)});
+      [[true,'Full length (50)'],[false,'Short (20)']].forEach(([full,title])=>{
+        const seen=new Set(), top=(data||[]).filter(r=>r.full_len===full&&(!week||new Date(r.created_at)>=monday)&&!seen.has(r.name)&&seen.add(r.name)).slice(0,10);
+        boards.append(el('h3',null,'Leaderboard · '+title), top.length
+          ?el('table',null,'<tr><th>#</th><th>Name</th><th>Best</th><th>Difficulty</th></tr>'+top.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.name)}</td><td>${r.score} / ${r.n}</td><td>${esc(LEVELS[r.level]||'Normal')}</td></tr>`).join(''))
+          :el('p','muted',week?'No scores yet this week. The board resets every Monday.':'No scores yet.'));
+      }) };
+    box.append(range,boards); draw();
+  })();
+  return box;
+}
+addEventListener('sk-auth',()=>{ if($('#mbox h2')?.textContent==='Timed mock test') mockIntro() });
+addEventListener('sk-sync',()=>{ for(const k in due) delete due[k]; try{Object.assign(due,JSON.parse(localStorage.getItem(DUE_KEY))||{})}catch{} });
+// After a mock: how much of each week's content was answered right. One bar per week (or per topic when the
+// kit has no KIT.weeks), this mock only, with the all-time figure from the activity log in the label.
+function weekGroups(qs,marks){
+  return (KIT.weeks||Object.entries(TOPICS).map(([k,name])=>[name,[k]])).map(([name,topics])=>{
+    let got=0,of=0; qs.forEach((q,k)=>{ if(topics.includes(q.topic)){of++; got+=marks[k]} });
+    const all=topics.map(t=>window.studyKit?.act.topics[KIT.id+':'+t]).filter(Boolean), an=sum(all.map(x=>x.n)), ac=sum(all.map(x=>x.c));
+    return {name,got,of,ever:an?Math.round(100*ac/an):null} }).filter(g=>g.of);
+}
+const splitBar=(got,of)=>(got>0?`<i class="g" style="flex:${got}"></i>`:'')+(of-got>0?`<i class="r" style="flex:${of-got}"></i>`:'');
+// After a room mock: everyone's score, then each week with one bar per person. Everything here came from other
+// people's browsers, so names are escaped and numbers are forced to be numbers.
+function compareChart(list){
+  const r1=n=>Math.round(n*10)/10, num=v=>Number(v)||0;
+  list=[...list].sort((a,b)=>num(b.total)-num(a.total)||num(b.left)-num(a.left));
+  const box=el('div','mastery compare'); box.append(el('h3',null,'The room'),
+    el('table',null,'<tr><th>#</th><th>Name</th><th>Score</th><th>Time left</th></tr>'+list.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.name)}</td><td>${num(r.total)} / ${num(r.n)}</td><td>${num(r.left)/60|0} min ${num(r.left)%60} s</td></tr>`).join('')),
+    el('p','mkey','<i class="g"></i>right <i class="r"></i>wrong or left blank'));
+  [...new Set(list.flatMap(r=>(r.groups||[]).map(g=>String(g.name))))].forEach(week=>{ const rows=el('div','mrows');
+    list.forEach(r=>{ const g=(r.groups||[]).find(x=>String(x.name)===week); if(!g) return; const got=num(g.got), of=num(g.of), row=el('div','mbar');
+      row.title=`${r.name}, ${week}: ${r1(got)} right and ${r1(of-got)} wrong out of ${of}`;
+      row.append(el('span','mname',esc(r.name)), el('span','mtrack',splitBar(got,of)), el('span','mval',`${r1(got)} right, ${r1(of-got)} wrong`)); rows.append(row) });
+    box.append(el('h4',null,esc(week)),rows) });
+  return box;
+}
+function masteryChart(qs,marks){
+  const groups=weekGroups(qs,marks);
+  // One full-width bar per week, split in two: what was answered right (green, from the left) against what was not
+  // (red, the rest). The counts are written beside every bar, so the colours are never the only way to read it.
+  const box=el('div','mastery'), r1=n=>Math.round(n*10)/10;
+  box.append(el('h3',null,KIT.weeks?'How this mock went, week by week':'How this mock went, topic by topic'),
+    el('p','mkey','<i class="g"></i>right <i class="r"></i>wrong or left blank'));
+  const list=el('div','mrows'); list.setAttribute('role','list');
+  groups.forEach(g=>{ const pct=Math.round(100*g.got/g.of), lost=r1(g.of-g.got), row=el('div','mbar'); row.setAttribute('role','listitem');
+    row.title=`${g.name}: ${r1(g.got)} right and ${lost} wrong out of ${g.of} in this mock (${pct}%)`+(g.ever!=null?`. All time: ${g.ever}%.`:'');
+    row.append(el('span','mname',esc(g.name)),
+      el('span','mtrack',splitBar(g.got,g.of)),
+      el('span','mval',`${r1(g.got)} right, ${lost} wrong`+(g.ever!=null?` <small>all time ${g.ever}%</small>`:'')));
+    list.append(row) });
+  box.append(list); return box;
+}
+/* ---------- mock history: each finished mock is kept in this browser, so a result survives a refresh and can be set against the one before ---------- */
+// ponytail: this browser only, newest 15. The server already keeps each signed-in score with its missed questions; sync from there if people ask.
+const rnd1=n=>Math.round(n*10)/10, HIST_KEY='sk.mocks.'+KIT.id, when=t=>new Date(t).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const pastMocks=()=>{try{const h=JSON.parse(localStorage.getItem(HIST_KEY)); return Array.isArray(h)?h:[]}catch{return []}};
+function remember(rec){ const h=[rec,...pastMocks()].slice(0,15);
+  while(h.length){ try{localStorage.setItem(HIST_KEY,JSON.stringify(h)); return}catch{h.pop()} } }   // storage full: drop the oldest until it fits
+const marksOf=rec=>rec.qs.map((q,k)=>mark(q,rec.states[k]));   // marked afresh each time, so old mocks follow the current marking rules
+// what changed since the mock before it of the same length and difficulty
+function versusLast(rec){
+  const N=rec.qs.length, prev=pastMocks().find(h=>h.at<rec.at&&h.qs.length===N&&h.level===rec.level); if(!prev) return null;
+  const now=marksOf(rec), then=marksOf(prev), diff=rnd1(sum(now)-sum(then)), lostThen=new Set(prev.qs.filter((q,k)=>then[k]<1).map(q=>q.q));
+  const again=[...new Set(rec.qs.filter((q,k)=>now[k]<1&&lostThen.has(q.q)).map(q=>q.q))];
+  const box=el('div','wk'); box.append(el('h3',null,'Against your last one'),
+    el('p',null,`${when(prev.at)}: ${rnd1(sum(then))} / ${N}. `+(diff>0?`<b>Up ${diff}.</b>`:diff<0?`<b>Down ${-diff}.</b>`:'<b>The same score.</b>')));
+  if(again.length) box.append(el('p',null,`Missed both times (${again.length}):`), el('ul',null,again.map(t=>`<li>${esc(t)}</li>`).join('')));
+  else if(lostThen.size) box.append(el('p','muted','Nothing you missed last time was missed again.'));
+  return box;
+}
+// the result page, for a mock just finished or one opened from the history
+function showResult(rec,{note,compare,past}={}){
+  const b=$('#mbox'), N=rec.qs.length; b.innerHTML='';
+  const ws=rec.qs.map((q,k)=>widget(q,rec.states[k])), total=sum(ws.map(x=>x.score()));
+  const again=el('button','btn primary',past?'Back to the mock menu':'Take another mock'); again.onclick=()=>{b.classList.remove('only-wrong'); mockIntro()};
+  b.append(el('h2',null,(rec.level!=='normal'?`Result · ${LEVELS[rec.level]}`:'Result')+(past?' · '+when(rec.at):'')), el('p','score',`${rnd1(total)} / ${N}`),
+    el('p','muted',rec.left<=0?'Time ran out.':`Finished with ${rec.left/60|0} min ${rec.left%60} s to spare.`), again);
+  if(note) b.append(el('p','muted',note));
+  if(compare) b.append(compare);
+  const vs=versusLast(rec); if(vs) b.append(vs);
+  b.append(masteryChart(rec.qs,ws.map(x=>x.score())));
+  const missed=ws.filter(x=>x.score()<1).length, only=el('button','chip',`Only show the ${missed} I got wrong`); only.setAttribute('aria-pressed',missed>0);
+  only.onclick=()=>{const on=only.getAttribute('aria-pressed')!=='true'; only.setAttribute('aria-pressed',on); b.classList.toggle('only-wrong',on)};
+  b.classList.toggle('only-wrong',missed>0); if(missed) b.append(only);
+  ws.forEach((x,k)=>{x.reveal(); const s=el('div','wk res'+(x.score()===1?' ok':'')); s.append(el('span','eyebrow',`Question ${k+1} · ${label(rec.qs[k])}`),x.node); b.append(s)});
+  window.scrollTo(0,0);
+}
+function historyBox(){
+  const h=pastMocks(), box=el('div','wk'); if(!h.length) return null;
+  const t=el('table',null,'<tr><th>When</th><th>Paper</th><th>Score</th><th></th></tr>');
+  h.forEach(rec=>{ const tr=el('tr',null,`<td>${when(rec.at)}</td><td>${rec.qs.length} questions · ${esc(LEVELS[rec.level]||'Normal')}</td><td>${rnd1(sum(marksOf(rec)))} / ${rec.qs.length}</td>`),
+    td=el('td'), open=el('button','chip','Review'); open.onclick=()=>showResult(rec,{past:true}); td.append(open); tr.append(td); t.append(tr) });
+  box.append(el('h3',null,'Your past mocks'),t,el('p','muted small','Kept in this browser: the newest 15, with every question and your answers.'));
+  return box;
+}
+const localPaper=full=>paperAt(full,level);   // a paper set on this device at the current difficulty
+// `shared` is set for a room mock: {qs, left, waiting(), done(summary)}, see mockRoom
+// A mock in progress is kept in this browser as it is sat, so a refresh or a closed tab does not lose it.
+// The clock is a finishing time, not a countdown: it keeps running while the page is away.
+const LIVE_KEY='sk.mock.live.'+KIT.id;
+const liveMock=()=>{try{const m=JSON.parse(localStorage.getItem(LIVE_KEY)); return m&&Array.isArray(m.qs)&&Array.isArray(m.states)&&m.endsAt?m:null}catch{return null}};
+const dropLive=()=>{try{localStorage.removeItem(LIVE_KEY)}catch{}};
+const hasAnswer=s=>!!s&&((s.sel&&s.sel.length>0)||(s.vals&&s.vals.some(v=>v&&String(v).trim())));
+// `resume` is what liveMock() returned, when a paper is being picked up again
+async function mockStart(full,shared,resume){
+  const b=$('#mbox'), K=window.studyKit, lvl=resume?.lvl||level, ranked=resume?!!resume.ticket:!shared&&!!(K?.sb&&K.profile);
+  // Signed in: the server sets the paper and marks it, so a leaderboard score cannot be posted by hand.
+  // Guests, or anyone whose connection to the server fails, sit a paper set on their own device, unranked.
+  let qs=resume?.qs||shared?.qs||null, ticket=resume?.ticket||null;
+  if(ranked&&!resume){ b.innerHTML=''; b.append(el('p','muted','Setting your paper…'));
+    const r=await K.sb.functions.invoke('mock',{body:{action:'start',kit:KIT.id,full,level:lvl}}).catch(()=>({}));
+    if(r.data?.qs){ qs=r.data.qs; ticket=r.data.ticket } }
+  if(!qs) qs=localPaper(full);
+  const MOCK_N=qs.length, states=resume?.states||qs.map(()=>undefined), flags=new Set(resume?.flags||[]);
+  let i=Math.min(resume?.i||0,MOCK_N-1), w, ended=false;
+  const endsAt=resume?.endsAt||Date.now()+(shared?.left??mockSize()[full?1:3]*60)*1000, timeLeft=()=>Math.round((endsAt-Date.now())/1000); let left=timeLeft();
+  const answered=hasAnswer;
+  const keep=()=>{ if(shared||ended) return; try{localStorage.setItem(LIVE_KEY,JSON.stringify({full,lvl,ticket,qs,states,flags:[...flags],i,endsAt}))}catch{} };   // a room mock is not kept: the room would be gone
+  const timer=el('span','timer');
+  const tick=()=>{timer.textContent=`${String(left/60|0).padStart(2,'0')}:${String(left%60).padStart(2,'0')} left`; timer.classList.toggle('low',left<180)};
+  const save=()=>{ if(w) states[i]=w.state() };
+  const clock=setInterval(()=>{left=timeLeft(); tick(); if(left%5===0){save(); keep()} if(left<=0) finish()},1000);   // every 5 s, so typing is kept too
+  function paint(){
+    b.innerHTML=''; w=widget(qs[i],states[i]);
+    const head=el('div','ctl'); head.append(el('span','eyebrow',`Question ${i+1} of ${MOCK_N} · ${FORMATS[qs[i].t]}`),timer);
+    const nav=el('div','ctl'), back=el('button','btn','Back'), next=el('button','btn primary',i<MOCK_N-1?'Next':'Finish and mark');
+    back.disabled=i===0; back.onclick=()=>{save(); i--; paint()};
+    next.onclick=()=>{save(); if(i<MOCK_N-1){i++; paint()} else finish()};
+    const flag=el('button','btn',flags.has(i)?'Remove flag':'Flag for later'); flag.onclick=()=>{flags.has(i)?flags.delete(i):flags.add(i); save(); paint()};
+    // every question by number: filled = answered, ringed = flagged
+    const grid=el('div','qnav'); grid.setAttribute('aria-label','Jump to a question');
+    qs.forEach((_,k)=>{ const done=answered(states[k]), g=el('button','qn'+(k===i?' cur':'')+(done?' done':'')+(flags.has(k)?' flag':''),k+1);
+      g.setAttribute('aria-label',`Question ${k+1}${done?', answered':', not answered'}${flags.has(k)?', flagged':''}`); if(k===i) g.setAttribute('aria-current','true');
+      g.onclick=()=>{save(); i=k; paint()}; grid.append(g) });
+    nav.append(back,next,flag); b.append(head,w.node,nav,grid); window.scrollTo(0,0); keep();
+  }
+  async function finish(){
+    if(ended) return; save(); keep(); ended=true; clearInterval(clock); w=null; b.innerHTML='';   // kept once more, in case marking cannot be reached
+    let compare=null;
+    if(shared){ // a room mock: nothing is shown until everyone has finished, so nobody can pass answers on
+      const m=qs.map((q,k)=>mark(q,states[k]));
+      b.append(el('h2',null,'Finished'),el('p',null,'Your answers are in. Scores, graphs and the answers appear for everyone once the whole room has finished.'),shared.waiting());
+      compare=await shared.done({total:Math.round(sum(m)*10)/10,n:MOCK_N,left:Math.max(left,0),groups:weekGroups(qs,m).map(g=>({name:g.name,got:g.got,of:g.of}))});
+      b.innerHTML=''; }
+    let note=shared?'A room mock: these are not ranked.':ranked?'This paper was set on your device because the marking server could not be reached, so it is not on the leaderboard.':'Sign in from the top bar to put your mock scores on the leaderboard.';
+    if(ticket){ // the paper on this device has no answers in it: the server marks it and sends the answers back
+      b.append(el('p','muted','Marking…'));
+      const r=await K.sb.functions.invoke('mock',{body:{action:'submit',ticket,states:states.map(s=>{if(!s) return s; const {hl,...answer}=s; return answer})}}).catch(()=>({}));
+      b.innerHTML='';
+      if(!r.data?.qs){ const again=el('button','btn primary','Try marking again'); again.onclick=()=>{ended=false; finish()};
+        b.append(el('h2',null,'Not marked yet'),el('p',null,'The marking server could not be reached. Your answers are still here.'),again); return }
+      qs=r.data.qs; note=r.data.saved?`Score saved to the leaderboard${lvl!=='normal'?' as '+LEVELS[lvl]:''}.`:'Score not saved: '+r.data.reason+'.';
+    }
+    qs.forEach((q,k)=>record(q,mark(q,states[k])));
+    const rec={at:Date.now(),level:lvl,left:Math.max(left,0),qs,states:states.map(st=>{if(!st) return null; const {hl,...answer}=st; return answer})};
+    dropLive(); remember(rec); showResult(rec,{note,compare});
+  }
+  tick(); left<=0?finish():paint();   // a paper picked up after its time ran out is marked as it stood
+}
+mockIntro();
+show(location.hash.slice(1)||'notes');
+}
+
+// CO2301 Project Management online test (Friday 11 December 2026: 30 questions, 45 minutes, closed book).
+// Written from the lecture slides for Lectures 3 to 10, including the slides that are only a picture.
+// Every calculated answer comes from cpm() and the earned value sums below; scripts/test-co2301.mjs checks them
+// against the worked examples in Lectures 7 and 9 and against a second way of working each one out.
+const KIT={id:'co2301',title:'CO2301 Project Management',drillName:'Calculation drill',
+  weeks:[['Lecture 3: the project team',['team']],['Lecture 4: careers and employability',['emp']],['Lecture 5: the project sponsor',['sponsor']],
+    ['Lecture 6: scheduling 1, work breakdown',['wbs']],['Lecture 7: scheduling 2, critical path',['cpm']],['Lecture 8: managing risk',['risk']],
+    ['Lecture 9: managing costs',['cost']],['Lecture 10: software development methodologies',['sdlc']]],
+  drillIntro:'Freshly generated every time: critical path questions (completion time, float, earliest and latest starts) and earned value questions (EV, PV, the two variances and their percentages). Work each one out on paper first.',
+  mockNote:'Shaped like the real test: 30 questions in 45 minutes, closed book, in lecture order. The harder questions on the real paper carry more marks, and the calculations (critical path and earned value) are the likely ones, so have paper and a calculator ready.',
+  typeHint:'No options this time: work it out and type the answer.',
+  mockSize:[30,45,15,22], mockOrdered:true,
+  mock:full=>{ const by=(t,n)=>shuf(BANK.filter(q=>q.topic===t)).slice(0,n), g=genSet;
+    return full
+      ?[...by('team',4),...by('emp',1),...by('sponsor',3),...by('wbs',3),...by('cpm',2),...g('cpm',3),...by('risk',4),...by('cost',2),...g('cost',3),...by('sdlc',5)]
+      :[...by('team',2),...by('sponsor',2),...by('wbs',2),...by('cpm',1),...g('cpm',2),...by('risk',2),...by('cost',1),...g('cost',1),...by('sdlc',2)] }};
+const TOPICS={team:'The project team',emp:'Careers and employability',sponsor:'The project sponsor',wbs:'Work breakdown and Gantt charts',cpm:'Critical path',risk:'Managing risk',cost:'Managing costs',sdlc:'Development methodologies'};
+const SECTION_TOPIC={3:'team',4:'emp',5:'sponsor',6:'wbs',7:'cpm',8:'risk',9:'cost',10:'sdlc'};   // keyed by the number that starts each section's heading
+
+/* ---------- question bank ---------- */
+const BANK=[];
+const M=(topic,q,opts,a,why,x)=>BANK.push({t:'mc',topic,q,opts,a,why,...x});
+const X=(topic,q,opts,a,why,x)=>BANK.push({t:'multi',topic,q,opts,a,why,...x});
+const P=(topic,q,pairs,why,x)=>BANK.push({t:'match',topic,q,pairs,why,...x});
+const S=sql=>({sql,pickOnly:true});   // a scenario or table shown above the options
+
+// Lecture 3: the project team
+X('team',"The lecture's Venn diagram of team management has three overlapping needs. Which are they?",['The project','The team','The individual','The supplier','The budget'],[0,1,2],"Get the job done (project), look after the group (team), and meet each person's needs such as development and leave (individual).");
+P('team','Match each of the three needs a project manager balances to what it means.',[['The project','Get the job done and deliver'],['The team','Look after the group, so no one puts their own needs first'],['The individual','Personal development and sufficient leave']],'Leadership sits where the three circles overlap.');
+M('team','A project team is best described as…',['a group of people working together, in collaboration or cooperation, towards a common goal','everyone employed by the organisation paying for the project','the senior managers who approve the budget','the people who will use the finished product'],0,'Some teams are co-located, some span several organisations, and virtual team-working is increasingly common.');
+X('team','Which of these does the lecture list as members of an IT project team?',['Business analyst','UI/UX designer','Software testers','Applications architect','Shareholders'],[0,1,2,3],'The full list: project manager, software developers, business analyst, UI/UX designer, software testers, applications architect, quality assurance and IT trainer.');
+X('team',"The lecture sums up the project manager's job in four phrases. Which are they?",['Lead the team','Manage project processes','Achieve project objectives','Apply tools and techniques','Provide the funding'],[0,1,2,3],'Funding and resources come from the sponsor, not the project manager.');
+X('team','Which are day-to-day responsibilities of the project manager, according to the lecture?',['Manage the day-to-day activities of the team','Deliver the project deliverables to the client','Identify potential stakeholders','Plan and organise the work',"Set the organisation's strategy"],[0,1,2,3],"Strategic direction is the sponsor's job.");
+X('team',"The lecture groups a project manager's competences under three headings. Which?",['Knowledge','Personal','Performance','Political','Financial'],[0,1,2],'Knowledge (what you know), performance (what you can do with it), personal (how you behave while doing it).');
+M('team','What is another name for a skills matrix?',['Competency matrix','Risk register','Work breakdown structure','Probability/impact matrix'],0,'It shows the skill levels of team members in a grid that is easy to read at a glance.');
+M('team','How does a skills matrix usually present its information?',['A grid of simple numbers rating each person on each task or skill','A bar chart of tasks against time','A tree of deliverables','A list of risks with owners'],0,'People down the side, skills along the top, a number in each cell.');
+X('team','What do managers use a skills matrix for?',['Monitoring the balance of the team','Predicting how members will perform on different tasks','Assigning work appropriately',"Tracking the team's development",'Working out the critical path'],[0,1,2,3],'They also adjust the matrix when somebody has improved.');
+P('team',"In the lecture's example skills matrix, each score has a meaning. Match them.",[['1','Training required'],['3','Basic training received'],['4','Skilled enough'],['5','Can coach']],'2 is "currently being trained". The scale runs from needing training to being able to coach others.');
+X('team','Which are steps in developing a skills matrix?',['Discuss with each member their skills, knowledge and interests','Find out how interested each person is in the tasks you propose','Put the information into a matrix and review it with the team',"Consult the team members' functional managers",'Ask the client to score each team member'],[0,1,2,3],"Functional managers give a second opinion on each person's skills, knowledge and interests.");
+M('team','Who carried out the research into group dynamics behind the five stages of team development?',['Bruce Tuckman','Henry Gantt','Frederick Taylor','Meredith Belbin'],0,'Bruce Wayne Tuckman, an American psychological researcher.');
+M('team',"What is the correct order of Tuckman's stages?",['Forming, Storming, Norming, Performing, Adjourning','Forming, Norming, Storming, Performing, Adjourning','Storming, Forming, Norming, Performing, Adjourning','Forming, Storming, Performing, Norming, Adjourning'],0,'Meet, clash, settle, deliver, wrap up.');
+P('team',"Match each of Tuckman's stages to what the team is like.",[['Forming','Orientation and socialising; members rely on the leader'],['Storming','Conflict, competition and resistance to leadership'],['Norming','Cohesion and unity; roles and standards are agreed'],['Performing','Task focused; disagreements handled maturely'],['Adjourning','Wrapping up; the team disbands']],'Each stage has its own mood.');
+P('team',"Match each of Tuckman's stages to what the leader should do.",[['Forming','Help team members get to know each other'],['Storming','Encourage every member to take part'],['Norming','Emphasise unity and help clarify norms and values'],['Performing','Manage high-risk tasks; coach and develop members'],['Adjourning','Hold ceremonies or give awards for closure']],"The leader's job changes as the team matures.");
+M('team',"Two developers keep arguing over who decides the design, and one openly questions the team leader's plan. Which stage is the team in?",['Storming','Forming','Norming','Performing'],0,'Storming: resistance to leadership and the task, conflict, competition and a lack of unity.');
+M('team','A new team meets for the first time. Members are polite, unsure of the rules, and look to the leader for guidance. Which stage?',['Forming','Storming','Norming','Adjourning'],0,'Forming: orientation, uncertainty about rules and tasks, and dependence on the leader.');
+M('team','The team has settled its differences, agreed how it will work, and members have taken on clear roles. Which stage?',['Norming','Storming','Performing','Forming'],0,'Norming: cohesion, conflicts resolved, group norms established and roles adopted.');
+M('team','The team is focused on problem solving, members depend on each other and handle disagreements maturely. Which stage?',['Performing','Norming','Storming','Adjourning'],0,'Performing: task focused, interdependent, getting the goal done.');
+M('team','The project has been delivered. Some members are anxious about what comes next, and the leader hands out awards. Which stage?',['Adjourning','Performing','Norming','Forming'],0,'Adjourning: wrapping up, disbanding, anxiety about separation. Ceremonies give a feeling of completeness.');
+M('team','In which stage do members usually accept whatever authority the leader offers?',['Forming','Storming','Norming','Performing'],0,'In forming, members depend on the leader. The resistance comes next, in storming.');
+
+// Lecture 4: careers and employability
+P('emp','Match each employability learning objective to how you evidence it.',[['10a: I can articulate my strengths and skills','CV and/or LinkedIn'],['10b: I can articulate my motivations for a future opportunity','Cover letter and/or personal statement']],'Strengths and skills go in the CV; motivations go in the letter.');
+M('emp','What is the most a CV should run to?',['2 sides of A4','1 side of A4','3 sides of A4','There is no limit'],0,'Clear and concise: no more than two sides, and no paragraphs.');
+M('emp','In what order should a CV list education and experience?',['Most recent first','Oldest first','Alphabetical','Most impressive first'],0,'Logical order, most recent first.');
+X('emp','Which are guiding principles for a CV?',['Short and concise, no paragraphs','Positive and achievement focused','Specific examples','Truthful, and tailored to the role','The same CV for every application'],[0,1,2,3],'Every CV should be different: tailored to the job and matched to its essential criteria.');
+X('emp','Which are core sections of a CV, rather than additional ones?',['Personal details','Personal profile or career objective','Education','Experience','Key skills','Clubs and societies'],[0,1,2,3,4],'Additional sections: awards and achievements, positions of responsibility, clubs and societies, interests, references.');
+M('emp','The cover letter structure I.C.M.E. stands for…',['Introduction, Capabilities, Motivation, Ending','Interests, Career, Motivation, Experience','Introduction, CV, Motivation, Education','Identity, Capabilities, Money, Ending'],0,'One page, traditional letter format, addressed to a named person if you can.');
+M('emp','What is the purpose of a cover letter?',['To give context and a direct link between you and the job','To repeat the CV in full sentences','To list your references','To state the salary you expect'],0,'Capabilities and motivations. Do not repeat the CV: put it into context.');
+P('emp','Match each letter of the STARS technique to its meaning.',[['S','Situation: briefly set the scene'],['T','Task: what was the aim?'],['A','Action: what did you do?'],['R','Results: what was the outcome?'],['S (last)','Self-reflection: what did you learn?']],'STARS is used to evidence skills, for example in a personal statement.');
+M('emp','How does a personal statement differ from a cover letter?',['Similar content, but without the letter format','It must be two pages','It replaces the CV','It lists only qualifications'],0,'One page or the stated word limit, sometimes with more room for detail on experience and motivation.');
+X('emp','What does the lecture say LinkedIn is?',['An online CV','A social but professional network','A recruitment platform','A university jobs board'],[0,1,2],'The university jobs board is MyCareers.');
+
+// Lecture 5: the project sponsor
+X('sponsor','The lecture sums up the role of the project sponsor in three words. Which?',['Accountability','Influence','Authority','Administration','Coding'],[0,1,2],'The sponsor is accountable for the project, and has the influence and authority to back it.');
+M('sponsor','According to the APM definition, the sponsor is accountable for…',['ensuring the work is governed effectively and delivers objectives that meet identified needs','managing the day-to-day activities of the team','writing the work breakdown structure','testing the deliverables'],0,'The sponsor has a critical role on the governance board of any project, programme or portfolio.');
+M('sponsor','Which publication does the lecture take its definition of sponsorship from?',['The APM Body of Knowledge, 8th edition','The PMBOK Guide','PRINCE2','The Scrum Guide'],0,'APM is the Association for Project Management.');
+X('sponsor','Sponsors are business leaders who play a key role in doing what to project work?',['Promoting it','Advocating it','Shaping it','Programming it'],[0,1,2],'They oversee the project and programme management functions.');
+M('sponsor','What does the sponsor remain accountable for over time?',['The realisation of the specified benefits',"Each team member's timesheet",'The unit tests','The Gantt chart'],0,'The project manager delivers the outputs. The sponsor answers for the benefits being realised.');
+X('sponsor','What do sponsors bring together to help decision-makers judge their confidence in the projected returns?',['Financial considerations','Non-financial considerations','Risk analysis for the investment','Source code reviews'],[0,1,2],'Together these show how confident decision-makers can be in the returns.');
+M('sponsor','What is the Project Steering Committee (or Group)?',['The top management team of the project','The developers who steer the design','The users who test the product','An external auditor'],0,'It sits above the project manager in the project organisation.');
+M('sponsor','On a smaller project, who may take on all the roles of the Project Steering Group?',['A single sponsor','The team leader','The supplier','The newest team member'],0,'A smaller project may have one sponsor doing all the PSG roles.');
+M('sponsor','At what level of the organisation does a project sponsor sit?',['Senior management','Team member','Supplier','End user'],0,'The project sponsor, or executive sponsor, is a person or group at senior management level.');
+X('sponsor','What does the sponsor provide to the project team and manager?',['Guidance','Resources','Strategic direction','Day-to-day task management'],[0,1,2],'Day-to-day management of the team belongs to the project manager.');
+X('sponsor',"Which are on the lecture's list of the sponsor's responsibilities?",['Providing strategic direction','Defining project outcomes','Evaluating and managing risks','Key decision making','Monitoring project quality','Setting project timelines and budgets','Writing the code'],[0,1,2,3,4,5],'Six responsibilities, all about direction, decisions and oversight.');
+P('sponsor','Match each responsibility to who holds it.',[["Managing the team's day-to-day activities",'Project manager'],['Providing strategic direction and resources','Project sponsor'],['Being the top management team of the project','Project steering group']],'Manager runs it, sponsor backs it, steering group governs it.');
+M('sponsor',"The Tottenham Hotspur stadium was the lecture's case study. Which two constraints did it meet?",['Scope and quality','Time and money','Time and scope','Money and quality'],0,'Scope: over 60,000 seats wanted, 62,062 built. Quality: Premier League standards, called "the best in the world".');
+M('sponsor','How did the Tottenham Hotspur stadium do against its time target?',['Late: due by August 2018, opened April 2019','Early: opened in 2017','On time','It never opened'],0,'It missed the time constraint.');
+M('sponsor','How did the Tottenham Hotspur stadium do against its budget?',['Target £400 million, outcome £1 billion','Target £1 billion, outcome £400 million','On budget at £400 million','Target £62 million, outcome £60 million'],0,'It missed the money constraint by a wide margin, yet met scope and quality.');
+X('sponsor','Which groups does the lecture list as sponsors of the Tottenham Hotspur regeneration programme?',['Local authority or council','Corporate sponsors','Home owners and tenants','Local schools, businesses and charities','The Premier League referees'],[0,1,2,3],'A regeneration programme has many sponsors, not one.');
+X('sponsor','Which are ways to forge a good relationship with your sponsor?',['Be clear on your own role','Establish reporting protocols: how often and in what format','Use examples and scenarios to agree what happens if things go wrong',"Ask about the sponsor's past projects and managers",'Take time to build personal rapport','Avoid contact until the project is finished'],[0,1,2,3,4],"Five habits from the lecture's last slide.");
+M('sponsor','Why should a project manager be clear on their own role when dealing with the sponsor?',['It gives the sponsor confidence that you are the right person for the job','It lets you avoid reporting','It transfers accountability to the sponsor','It removes the need for a steering group'],0,'That is the reason the slide gives.');
+M('sponsor',"Why ask about your sponsor's past projects and project managers?",['To establish their style of working','To find faults to report','To copy their old plans','To estimate their salary'],0,'Knowing how they like to work helps you fit your reporting and interaction to them.');
+M('sponsor','"Establish reporting protocols" means agreeing…',['how frequently you report and in what format','which programming language to use','who pays the suppliers','when the team takes leave'],0,'Frequency and format.');
+
+// Lecture 6: scheduling part 1
+M('wbs','In the story of Everybody, Somebody, Anybody and Nobody, why did the important job not get done?',['No one was clearly responsible, so each assumed another would do it','The job was too difficult','There was no budget','The deadline had passed'],0,'Everybody blamed Somebody when Nobody did what Anybody could have done. A schedule gives each task an owner and a deadline.');
+M('wbs','Why is project scheduling important?',['It helps ensure the project is delivered on time and within budget','It guarantees there will be no risks','It replaces the need for a sponsor','It removes the need for testing'],0,'A well-planned schedule also improves communication and resource use, and shows risks early.');
+X('wbs','What can a well-planned schedule do?',['Improve communication, by defining roles, responsibilities and deadlines','Improve resource utilisation','Identify risks and bottlenecks early','Guarantee the project makes a profit'],[0,1,2],'Three benefits from the lecture.');
+M('wbs','A work breakdown structure is…',['a hierarchical structure of the things the project will make or the outcomes it will deliver','a bar chart of activities against time','a list of risks and their owners',"a grid of team members' skills"],0,'It breaks the main project product into its parts. Also called a product breakdown structure.');
+M('wbs',"The lecture says a WBS can be thought of as the project's…",['shopping list','diary','bank statement','contract'],0,'Everything the project has to produce, listed.');
+M('wbs','What is a work package?',['A task at the lowest level of the WBS','The top box of the WBS','A group of suppliers','The budget for one month'],0,'The WBS is broken down until it reaches work packages.');
+M('wbs','What does "decomposition" mean when building a WBS?',['Subdividing project deliverables into smaller pieces','Removing tasks that are finished','Merging small tasks into one','Ranking risks by impact'],0,'Keep subdividing until the tasks are manageable.');
+M('wbs','A WBS is described as a ___-oriented grouping of the work in a project.',['deliverable','time','cost','risk'],0,'A deliverable-oriented grouping that defines the total scope of the project.');
+M('wbs','What does a WBS define?',['The total scope of the project','The order in which tasks happen','The critical path',"Each person's salary"],0,'It says what is in the project. It does not show order or timing: that is the Gantt chart and network diagram.');
+X('wbs','A WBS is a foundation document. It provides the basis for planning and managing which of these?',['Schedules','Costs','Resources','Changes','Team morale'],[0,1,2,3],'Schedules, costs, resources and changes.');
+M('wbs','What is the first step in producing a WBS?',['Identify the major deliverables','Assign resources and estimate time','Review and refine','Draw the Gantt chart'],0,'Start from the key deliverables or outcomes, then break them down.');
+M('wbs','Put these WBS steps in order: (1) organise the tasks into a hierarchy, (2) identify the major deliverables, (3) assign resources and estimate time, (4) break deliverables into sub-deliverables.',['2, 4, 1, 3','2, 1, 4, 3','4, 2, 3, 1','1, 2, 3, 4'],0,'Identify, break down (and keep breaking down), organise, assign resources and estimate, then review and refine, then use it as a reference.');
+M('wbs','What are the last two of the seven steps to producing a WBS?',['Review and refine, then use the WBS as a reference','Assign resources, then identify deliverables','Organise the tasks, then break them down','Draw the network diagram, then find the float'],0,'Check it reflects the whole scope, then use it throughout the project to stay on track.');
+M('wbs',"A construction project's WBS is divided into plumbers, electricians, suppliers, bricklayers and surveyors. What kind of WBS is this?",['Organisational-oriented','Activity-oriented','Time-oriented','Risk-oriented'],0,'It is organised around the departments or vendors, each responsible for its own tasks.');
+M('wbs','A conference WBS is divided into programme, venue and logistics, speakers, marketing, and budget. What kind of WBS is this?',['Activity-oriented','Organisational-oriented','Cost-oriented','Supplier-oriented'],0,'It is based on the interdependent tasks and activities needed to get the conference running.');
+M('wbs','In the house-building WBS, "1.2 Site prep" has "1.2.1 Mobilisation", "1.2.2 Excavation" and "1.2.3 Piling" beneath it. What are those three?',['Work packages','Milestones','Risks','Sponsors'],0,'They are at the lowest level of the tree. The numbering shows the parent: 1.2.3 belongs to 1.2.');
+M('wbs','What is a Gantt chart?',['A bar chart that illustrates a project schedule','A tree of deliverables','A grid of probability against impact','A table of risks'],0,'Activities as horizontal bars against time.');
+M('wbs','Who designed and popularised the Gantt chart, and roughly when?',['Henry Gantt, around 1910 to 1915','Bruce Tuckman, in 1965','Henry Ford, in 1903','Winston Royce, in 1970'],0,'Henry Gantt, around 1910 to 1915.');
+X('wbs','What do modern Gantt charts also show, according to Lecture 6?',['Dependency relationships between activities','The current schedule status',"Each team member's skill score",'The risk register'],[0,1],'Lecture 7 adds the catch: on their own, plain Gantt charts do not show dependencies.');
+
+// Lecture 7: scheduling part 2
+M('cpm','A Gantt chart is defined as a graphical representation of…',['activity against time','cost against time','probability against impact','skills against people'],0,'It helps project professionals monitor progress.');
+X('cpm','What can the bars on a Gantt chart show?',['Start and end dates','Dependencies and deadlines','How much of the task is complete','Who owns the task','The float of every activity'],[0,1,2,3],'Float comes from the critical path method, not from a Gantt bar.');
+M('cpm','When are Gantt charts typically drawn up?',['After the tasks have been identified using a work breakdown structure','Before the project has a sponsor','Only after the project has finished','Before any tasks are known'],0,'The WBS gives the tasks; the Gantt chart puts them against time.');
+X('cpm','Which are advantages of a Gantt chart?',['A clear, visual representation of the plan','Generally well understood and fairly simple to create','Can show progress and help plan resources','Copes easily with change'],[0,1,2],'Coping with change is a weakness, not a strength.');
+X('cpm','Which are disadvantages of a Gantt chart?',['On their own they do not show dependencies','There is a limit to the size of schedule that can be read and understood','They cannot easily cope with change from progress or scope change','They are hard for most people to understand'],[0,1,2],'They are generally well understood: that is one of the advantages.');
+M('cpm','What is the critical path method also known as?',['Critical path analysis (CPA)','Earned value management','PESTLE','Work breakdown'],0,'CPM and CPA are the same technique.');
+M('cpm','What does the critical path method use to represent the task sequences of a project?',['A network diagram','A skills matrix','A risk register','A pie chart'],0,'Once the paths are drawn, their durations are calculated to find the critical path.');
+M('cpm','The critical path is…',['the longest sequence of tasks that must be completed to finish the project','the shortest sequence of tasks','the sequence with the most tasks','the sequence with the most float'],0,'It is the longest path, and it sets the minimum completion time.');
+M('cpm','Why are tasks on the critical path called critical activities?',['If they are delayed, the whole project is delayed','They cost the most','They are done by the most senior staff','They have the most float'],0,'They have no float, so any delay pushes back the finish.');
+M('cpm',"The length of the critical path gives the project's…",['minimum completion time','maximum budget','number of work packages','total float'],0,'The project cannot finish sooner than its longest chain of dependent tasks.');
+P('cpm','Match each label on an activity box to its meaning.',[['ES','Earliest start time'],['EF','Earliest finish time'],['LS','Latest start time'],['LF','Latest finish time'],['t','Duration of the activity']],'Earliest times on the top row from the forward pass, latest times from the backward pass.');
+M('cpm','Which formula is used on the forward pass?',['EF = ES + t','LS = LF − t','Float = LS − ES','EV = % complete × budget'],0,'Earliest finish is earliest start plus the duration.');
+M('cpm','Which formula is used on the backward pass?',['LS = LF − t','EF = ES + t','ES = EF + t','LF = LS − t'],0,'Latest start is latest finish minus the duration.');
+M('cpm','On the forward pass, an activity has two predecessors that finish at week 6 and week 8. What is its earliest start?',['Week 8','Week 6','Week 14','Week 7'],0,'Always take the longest: it cannot start until both have finished.');
+M('cpm','On the backward pass, an activity is followed by two activities whose latest starts are week 6 and week 10. What is its latest finish?',['Week 6','Week 10','Week 16','Week 8'],0,'Always take the shortest: it must finish in time for the one that starts first.');
+M('cpm','What is float (or slack)?',['The time a task can be delayed without affecting later deadlines or the final delivery date','The time a task takes','The gap between two projects','The extra budget kept in reserve'],0,'Critical activities have none.');
+X('cpm',"Which formulas give an activity's float?",['LS − ES','LF − EF','EF − ES','LF − LS'],[0,1],'Latest start minus earliest start, or latest finish minus earliest finish. Both give the same answer. EF − ES and LF − LS are just the duration.');
+M('cpm','How much float does an activity on the critical path have?',['0','1','It depends on its duration','The same as the project length'],0,'No slack: that is how you spot the critical path.');
+M('cpm',"In the lecture's worked example, what is the completion time?",['22 weeks','37 weeks','20 weeks','17 weeks'],0,'A (6) + C (11) + E (5) = 22. Adding every duration (37) is the classic mistake: A and B run in parallel.',S('Activity   Predecessors   Weeks\nA          none           6\nB          none           8\nC          A              11\nD          A, B           7\nE          C, D           5'));
+M('cpm',"In the lecture's worked example, what is the critical path?",['A → C → E','A → D → E','B → D → E','A → B → C → D → E'],0,'A-C-E takes 22 weeks, A-D-E takes 18 and B-D-E takes 20. The longest is critical.',S('Activity   Predecessors   Weeks\nA          none           6\nB          none           8\nC          A              11\nD          A, B           7\nE          C, D           5'));
+M('cpm',"In the lecture's worked example, how much float do B and D each have?",['2 weeks','0 weeks','4 weeks','8 weeks'],0,'D: ES 8, LS 10. B: ES 0, LS 2. Each can slip 2 weeks without delaying the finish.',S('Activity   Predecessors   Weeks\nA          none           6\nB          none           8\nC          A              11\nD          A, B           7\nE          C, D           5'));
+M('cpm','An activity has ES = 8, EF = 15, LS = 10 and LF = 17. Which statement is true?',['It has 2 weeks of float and is not critical','It is on the critical path','It has 7 weeks of float','It has 9 weeks of float'],0,'Float = LS − ES = 10 − 8 = 2. Seven is its duration.');
+M('cpm',"What does PERT stand for, as named in the lecture's learning outcomes?",['Programme Evaluation Review Technique','Project Estimation and Risk Tool','Planned Earned Resource Total','Programme Expenditure Reporting Table'],0,'It is named in the learning outcomes alongside critical path analysis.');
+X('cpm','What does constructing a CPM (or CPA) diagram let you do?',['Determine the project completion time','Identify the critical path',"Score each team member's skills",'Calculate earned value'],[0,1],'The two results the lecture summary names.');
+
+// Lecture 8: managing risk
+M('risk','Which definition of project risk covers both kinds of risk?',['An uncertainty that can have a negative or positive effect on meeting project objectives','The possibility of loss or injury','A problem that has already happened','A task with no owner'],0,'"The possibility of loss or injury" is the dictionary definition, which only covers negative risk.');
+M('risk','What are positive risks sometimes called?',['Opportunities','Issues','Threats','Contingencies'],0,'Risks that result in good things happening.');
+M('risk','The lecture says negative risk management is like…',['a form of insurance: it is an investment','gambling','a tax','a penalty clause'],0,'You pay up front to be covered against problems that might occur.');
+M('risk','What is the goal of project risk management?',['Minimise potential negative risks while maximising potential positive risks','Remove all risk from the project','Transfer every risk to the sponsor','Record risks after they happen'],0,'Risk cannot be removed entirely, and some of it is opportunity.');
+M('risk','Project risk management is called "the art and science" of identifying, analysing and responding to risk. What is the "science"?',['Using a more numerical approach to evaluate a risk','Different people forming different opinions','Following the law','Drawing a WBS'],0,'The "art" is that it depends on the person and their perspective, like two people judging the same painting.');
+X('risk','How can risk management help improve project success?',['Helping select good projects','Determining project scope','Developing realistic estimates','Guaranteeing no delays'],[0,1,2],'Three ways from the lecture.');
+M('risk','What is PESTLE used for?',['Tracking the environment in which a business operates','Scheduling tasks','Measuring earned value','Rating team skills'],0,'A concept from marketing: Political, Economic, Social, Technological, Legal, Environmental/Ethical.');
+P('risk','Match each PESTLE category to one of its examples.',[['Political','Government spending and tax policies'],['Economic','Interest rates and exchange rates'],['Social','Demographic change'],['Technological','Disruptive technologies'],['Legal','Employment law'],['Environmental / Ethical','Pollution and carbon emissions']],'One clear example of each.');
+P('risk','Match each PESTLE category to another of its examples.',[['Political','Industry regulation and competition policy'],['Economic','Consumer spending and income'],['Social','Consumer tastes and fashions'],['Technological','Big data and dynamic pricing'],['Legal','Health and safety laws'],['Environmental / Ethical','Ethical sources (supply chain)']],'A second set.');
+M('risk','Under which PESTLE heading does the lecture put "environmental legislation"?',['Legal','Environmental / Ethical','Political','Social'],0,'A trap: it is legislation, so it is Legal. Environmental/Ethical covers sustainability, ethical sourcing, tax practices, and pollution and carbon emissions.');
+M('risk','Under which PESTLE heading does the lecture put "tax practices"?',['Environmental / Ethical','Political','Economic','Legal'],0,"A trap: government tax policies are Political, but a company's own tax practices are an ethical matter.");
+M('risk','Under which PESTLE heading does the lecture put the minimum or living wage?',['Legal','Economic','Social','Political'],0,'It is set in law, alongside employment law and health and safety laws.');
+M('risk','Under which PESTLE heading do "the impact of pressure groups" and "changing lifestyles" fall?',['Social','Political','Environmental / Ethical','Economic'],0,'Social: demographic change, tastes and fashions, pressure groups, lifestyles.');
+M('risk','Under which PESTLE heading do "new production processes" and "adoption of mobile technology" fall?',['Technological','Economic','Social','Legal'],0,'Technology: disruptive technologies, new production processes, mobile adoption, big data and dynamic pricing.');
+M('risk','What is the main output of planning risk management?',['A risk management plan','A risk register','A Gantt chart','A skills matrix'],0,'A plan that documents the procedures for managing risk throughout the project.');
+M('risk','Before writing the risk management plan, whose approaches to risk should the team understand?',["The organisation's and the sponsor's","The competitors'","The suppliers'","The end users'"],0,'The team reviews project documents and learns how the organisation and the sponsor approach risk.');
+P('risk','Match each area of risk in IT projects to its examples.',[['Business','Competitors, suppliers, cash flow'],['Technical','Hardware, software, network'],['Organisational','Executive support, user support, team support'],['Project management','Estimates, communication, resources']],"The four branches of the lecture's diagram of risk in IT projects.");
+M('risk',"A key supplier may go out of business during the project. In the lecture's diagram of IT project risk, which area is this?",['Business','Technical','Organisational','Project management'],0,'Business risks: competitors, suppliers, cash flow.');
+M('risk','Senior executives may lose interest and stop backing the project. Which area of IT project risk is this?',['Organisational','Business','Technical','Project management'],0,'Organisational risks are about support: executive, user and team.');
+M('risk','The time estimates may turn out to be badly wrong. Which area of IT project risk is this?',['Project management','Technical','Business','Organisational'],0,'Project management risks: estimates, communication, resources.');
+M('risk','What are the two axes of a probability/impact matrix?',['The probability of a risk occurring and the impact if it does','Cost and time','Earned value and planned value','Skills and people'],0,'Each risk is labelled high, medium or low on both.');
+M('risk','What is a "risk factor"?',['A number representing the overall risk of an event, from its probability and its consequences','The person who owns a risk','A risk that has already happened','The budget set aside for risks'],0,'Probability of occurring combined with the consequence to the project if it does.');
+M('risk',"On the lecture's chart of probability of failure against consequence of failure, where are the high risks?",['Furthest from the origin: high probability, high consequence, or both','Nearest the origin','Only along the bottom axis','In the middle band'],0,'Low risk sits near the origin, medium in the middle band, high beyond it.');
+M('risk','What is a risk register?',['A document holding the results of the risk management processes, often as a table or spreadsheet','A chart of activities against time',"A list of the team's skills",'The project budget'],0,'A tool for documenting potential risk events and related information.');
+M('risk','What is the main output of risk identification?',['A list of identified risks, used to start the risk register','A risk management plan','A critical path','A cover letter'],0,'Planning gives the risk management plan. Identification gives the list of risks.');
+M('risk','What are "risk events"?',['Specific, uncertain events that may occur to the detriment or enhancement of the project','Meetings held to discuss risk','Risks that have been closed','Tasks on the critical path'],0,'Detriment or enhancement: negative or positive.');
+P('risk','Match each column of the risk register to what goes in it.',[['Owner','The person who will manage the risk'],['Severity','A rating based on impact and likelihood'],['Mitigating action','Action to reduce the risk, for example its likelihood'],['Contingent action','Action to be taken if the risk happens']],'The register also has an ID, date raised, category, description, progress on actions and status.');
+M('risk','A risk register entry says: "Include late penalties in contracts and build lead time into the schedule." Which column is this?',['Mitigating action','Contingent action','Severity','Owner'],0,'It is done in advance to reduce the risk. A contingent action is what you do if the risk actually happens.');
+M('risk','A risk register entry says: "If the contractor is late, escalate to the project sponsor and implement the late clauses." Which column is this?',['Contingent action','Mitigating action','Risk description','Status'],0,'It only happens if the risk occurs.');
+M('risk',"Which categories does the lecture's risk register template use for each risk?",['The six PESTLE categories','The five Tuckman stages','The seven lifecycle stages','Business, technical, organisational, project management'],0,'The template lists: political, economical, social, technological, legal, environmental/ethical.');
+M('risk','Risk management looks at two things about an event. Which?',['Its likelihood and its impact','Its cost and its owner','Its start and its finish','Its float and its duration'],0,'From the lecture summary.');
+
+// Lecture 9: managing costs
+X('cost','Why is effective cost monitoring important throughout a project?',['It lets you give the sponsor a true picture of progress','It reduces risk','It identifies areas of inefficiency','It provides valuable information for future planning','It removes the need for a budget'],[0,1,2,3],'Four reasons from the lecture.');
+M('cost','How is a financial value put on the time your internal team spends?',["From timesheets, using each worker's salary broken down into an hourly rate",'By dividing the budget equally among staff','From the number of lines of code','By asking the sponsor'],0,'Then overheads are added.');
+X('cost',"Which are overhead costs, in the lecture's examples?",['Heating','Lighting','Office space',"A developer's hourly rate"],[0,1,2],'Overheads are added on top of the salary cost.');
+M('cost','Besides tracking time, what do timesheets provide a mechanism for?',['Charging costs back to the right client or cost centre','Calculating float','Rating skills','Choosing a methodology'],0,'They tie the cost of time to who should pay for it.');
+M('cost','You are responsible for a budget and an unforeseen expense arrives. What should you do before authorising payment?',['Be clear on the reasons for it','Pay it at once','Charge it to another project','Ignore it'],0,'Make sure you understand any unforeseen expenditure first.');
+X('cost','Earned value management integrates which three things to measure project performance?',['Schedule','Costs','Scope','Team morale'],[0,1,2],'From planned and actual values it predicts the future, so the manager can adjust.');
+P('cost','Match each earned value term to its meaning.',[['Planned value (PV)','Budgeted cost of the work scheduled to be done by the date'],['Earned value (EV)','Budgeted cost of the work actually completed by the date'],['Actual cost (AC)','Costs actually incurred for the work completed by the date']],'Planned: should have done. Earned: did, at planned prices. Actual: what it really cost.');
+P('cost','Match each earned value term to its older abbreviation.',[['Planned value','BCWS'],['Earned value','BCWP'],['Actual cost','ACWP']],'Budgeted Cost of Work Scheduled, Budgeted Cost of Work Performed, Actual Cost of Work Performed.');
+P('cost','Match each variance to its formula.',[['Schedule variance (SV)','EV − PV'],['Cost variance (CV)','EV − AC'],['Schedule variance %','SV ÷ PV × 100'],['Cost variance %','CV ÷ EV × 100']],'Both variances start from earned value. Note the different bottoms of the two percentages.');
+M('cost','A negative schedule variance means the project is…',['behind schedule','ahead of schedule','over budget','under budget'],0,'SV = EV − PV. Negative: less work has been done than planned.');
+M('cost','A negative cost variance means the project is…',['over budget','under budget','behind schedule','ahead of schedule'],0,'CV = EV − AC. Negative: the work cost more than it was worth at planned prices.');
+M('cost','A project is ahead of schedule and under budget. What are the signs of SV and CV?',['Both positive','Both negative','SV positive, CV negative','SV negative, CV positive'],0,'Positive is good for both.');
+M('cost','Planned value £5,000, earned value £6,000, actual cost £6,000. What is the position?',['Ahead of schedule and on budget','On schedule and over budget','Behind schedule and on budget','Ahead of schedule and under budget'],0,"EV is above PV, so ahead. EV equals AC, so the work cost exactly what was planned for it. This is the lecture's Example 1.");
+M('cost','Planned value £5,000, earned value £5,000, actual cost £6,000. What is the position?',['On schedule and over budget by £1,000','Ahead of schedule and on budget','Behind schedule and under budget','On schedule and under budget by £1,000'],0,'EV equals PV, so on schedule. AC is £1,000 above EV, so over budget. This is Example 2.');
+M('cost','Planned value £5,000, earned value £7,000, actual cost £6,000. What is the position?',['Ahead of schedule and under budget','Ahead of schedule and over budget','Behind schedule and under budget','On schedule and on budget'],0,'£7,000 of work done against £5,000 planned, and it cost only £6,000. This is Example 3.');
+M('cost',"In the lecture's PC installation example, what is the earned value on day 8?",['£187,500','£240,000','£223,000','£300,000'],0,'300 ÷ 480 = 62.5% complete. 0.625 × £300,000 = £187,500.',S('Install 480 PCs. Budget £300,000. Planned duration 10 days.\nOn day 8: 300 PCs installed, £223,000 spent.'));
+M('cost',"In the lecture's PC installation example, what is the planned value on day 8?",['£240,000','£187,500','£300,000','£223,000'],0,'£300,000 ÷ 10 days = £30,000 a day. 8 days = £240,000.',S('Install 480 PCs. Budget £300,000. Planned duration 10 days.\nOn day 8: 300 PCs installed, £223,000 spent.'));
+M('cost',"In the lecture's PC installation example, what are the schedule variance and its percentage?",['−£52,500 and −21.88%','−£35,500 and −18.93%','£52,500 and 21.88%','−£52,500 and −28.00%'],0,'SV = 187,500 − 240,000 = −52,500. SV% = −52,500 ÷ 240,000 × 100 = −21.88%. Behind schedule.',S('Install 480 PCs. Budget £300,000. Planned duration 10 days.\nOn day 8: 300 PCs installed, £223,000 spent.'));
+M('cost',"In the lecture's PC installation example, what are the cost variance and its percentage?",['−£35,500 and −18.93%','−£52,500 and −21.88%','£35,500 and 18.93%','−£35,500 and −15.92%'],0,'CV = 187,500 − 223,000 = −35,500. CV% = −35,500 ÷ 187,500 × 100 = −18.93%. Over budget. Dividing by actual cost instead gives the wrong −15.92%.',S('Install 480 PCs. Budget £300,000. Planned duration 10 days.\nOn day 8: 300 PCs installed, £223,000 spent.'));
+M('cost','In the law firm case study, what pushed the average time per file up to 2 hours 15 minutes?',['Low morale and staff turnover meant constantly inducting new staff','The files were longer than expected','The software failed','The client changed the scope'],0,'The original estimate of two hours was accurate for experienced staff. The volume and tight schedule hurt morale and turnover rose.');
+M('cost','In the law firm case study, the job was priced at £900,000. What would the 12.5% overshoot have cost?',['£112,500','£90,000','£225,000','£12,500'],0,'12.5% of £900,000 = £112,500 in lost revenue.');
+X('cost','In the law firm case study, how did the head of department get the project back on track?',['Negotiated secondments from other departments to spread the workload','Offered incentives to raise morale','Cancelled the contract','Raised the price to the client'],[0,1],'Early intervention brought productivity back under two hours a file, and the project hit its profit margin.');
+M('cost','What does the law firm case study show about cost monitoring?',['Spotting a problem early lets you intervene before the loss happens','Estimates are always wrong','Morale has no effect on cost','Budgets should never be fixed'],0,'The overshoot was caught after the first thousand of 6,000 files.');
+P('cost',"The lecture's earned value chart labels several other terms. Match them.",[['Budget at completion','The total planned budget for the whole project'],['Estimate at completion','What the project is now expected to cost in total'],['Estimate to complete','What it is expected to cost from today to the end'],['Variance at completion','The gap between the budget and the estimate at completion']],'These appear on the chart only; the sums in the lecture use PV, EV and AC.');
+
+// Lecture 10: software development methodologies
+X('sdlc','A software development methodology is a framework used to do what to the development of an information system?',['Structure it','Plan it','Control it','Sell it'],[0,1,2],'Structure, plan and control.');
+M('sdlc','Which model was the first process model to be introduced?',['Waterfall','Agile','Iterative','Scrum'],0,'Also called the linear-sequential life cycle model.');
+M('sdlc','What is the waterfall model also referred to as?',['A linear-sequential life cycle model','An incremental model','A sprint model','A spiral model'],0,'Each phase follows the last, in a line.');
+X('sdlc','Which statements about the waterfall model are true?',['Each phase depends on the deliverables of the previous one','The phases do not overlap','It is simple to understand and use','It is typical for certain areas of engineering design','Working software is delivered every few weeks'],[0,1,2,3],'Frequent delivery is agile, not waterfall.');
+M('sdlc','What is the correct order of the software development lifecycle?',['Feasibility study, requirements analysis, design, implementation, test, deploy, operate/maintain','Requirements analysis, feasibility study, design, implementation, test, deploy, operate/maintain','Feasibility study, design, requirements analysis, implementation, deploy, test, operate/maintain','Feasibility study, requirements analysis, implementation, design, test, deploy, operate/maintain'],0,'Seven stages. Check it can be done, find out what is wanted, design it, build it, test it, release it, keep it running.');
+M('sdlc',"How many stages does the lecture's software development lifecycle have?",['7','5','4','6'],0,'Feasibility, requirements, design, implementation, test, deploy, operate/maintenance.');
+X('sdlc','What does the feasibility study ask about completing the project?',['Can it be done on time?','Can it be done within budget?','Can it be done with existing staff?','Which unit tests will be written?'],[0,1,2],'A buy versus build decision may also be made at this point.');
+M('sdlc','At which stage may a "buy vs build" analysis be performed?',['Feasibility study','Design','Test','Deploy'],0,'Before committing to building anything.');
+M('sdlc','Who builds the complete requirements specification?',['Business analysts','Programmers','Testers','The enterprise architect'],0,'It includes business rules, security requirements (roles), use cases, sample screen designs and sample reports.');
+X('sdlc','What does the requirements specification include?',['Business rules','Security requirements (roles)','Use cases','Sample screen designs and reports','The source code'],[0,1,2,3],'It describes what is wanted, not how it is coded.');
+M('sdlc','Who must approve the requirements before design work starts?',['The customer','The programmers','The testers','Operations'],0,'Requirements are approved by the customer prior to design work.');
+X('sdlc','Software designers map the requirements onto two types of design. Which?',['Logical design','Physical design','Financial design','Social design'],[0,1],'Logical and physical.');
+X('sdlc','Who reviews the designs for approval?',['Software development','The enterprise architect','Operations','Customers','The competitors'],[0,1,2,3],'Four groups review the designs.');
+X('sdlc','What happens during implementation?',['Programmers write code to meet the business requirements','Code from previous projects is reused to save time','Unit testing begins','Many projects begin demonstrations','The system is released to live production'],[0,1,2,3],'Release to live is the deploy stage.');
+M('sdlc','At which stage should unit testing begin?',['Implementation','Design','Deploy','Feasibility study'],0,'Unit testing starts while the code is being written, before the test stage proper.');
+P('sdlc','Match each kind of testing to what it checks.',[['Unit test','An individual unit or component works as intended'],['Integration test','Modules work together when combined'],['Load test','The system copes with normal and high demand'],['User acceptance test','The software does what it was designed to do in real-world use']],'Four layers of testing.');
+P('sdlc',"Match each kind of testing to the lecture's example.",[['Unit test','A fee payment is validated'],['Integration test','Barcode scanning at the till working with the warehouse system'],['Load test','Customers rushing an online ticket office for a new concert'],['User acceptance test','Users of a student management system trying its modules']],'One example each.');
+M('sdlc','What is the purpose of integration testing?',['To expose defects in the interaction between modules when they are integrated','To check one function in isolation','To check the system under heavy demand',"To get the customer's sign-off"],0,'A project has many modules, coded by different programmers. They are combined and tested as a group.');
+M('sdlc','Which is the final stage of testing before go-live?',['User acceptance testing','Unit testing','Integration testing','Load testing'],0,'UAT decides whether the software does what it was designed to do in real-world situations.');
+M('sdlc','When is load testing typically applied?',['When the project nears completion','Before any code is written','During the feasibility study','After the system is retired'],0,'It examines behaviour under normal and high loads.');
+M('sdlc','What happens at the deploy stage?',['The software is released to the customer in a live production environment','Requirements are approved','Designs are reviewed','Patching begins'],0,'Complex systems may be rolled out in phases.');
+X('sdlc','What begins at the operate/maintenance stage?',['Support operations','Development of software fixes','Patching and maintenance','Requirements analysis'],[0,1,2],'Keeping the live system running smoothly.');
+M('sdlc','How does the iterative model start?',['With a simple implementation of a subset of the requirements, enhanced in each cycle','With a complete specification that is never changed','With a full release to all users','With user acceptance testing'],0,'It develops the system through repeated cycles (iterative) and in smaller portions at a time (incremental).');
+X('sdlc','When is the iterative model suitable, according to the lecture?',['When requirements are clearly defined and easy to understand','When the software application is large','When changes will be required in future','When the project has no customer'],[0,1,2],'Three conditions from the slide.');
+M('sdlc','Agile is an approach that centres on…',['incremental and iterative steps, in short development cycles','one long phase per stage with no overlap','a fixed plan followed from the top down','completing all documentation before coding'],0,'It prioritises quick delivery, adapting to change and collaboration.');
+X('sdlc','What does agile prioritise?',['Quick delivery','Adapting to change','Collaboration','Top-down management','Following a set plan'],[0,1,2],'Agile puts these ahead of top-down management and following a set plan.');
+M('sdlc','In agile, what is emphasised rather than process and tools?',['People and interactions','Contracts','Documentation','Budgets'],0,'Customers, developers and testers constantly interact with each other.');
+M('sdlc','How often is working software delivered in agile?',['Frequently: weeks rather than months','Once, at the end','Once a year','Only after user acceptance testing'],0,'Customer satisfaction comes from rapid, continuous delivery of useful software.');
+M('sdlc','What is Scrum?',['An agile project management framework','A kind of waterfall model','A testing tool','A risk category'],0,'It helps teams structure and manage their work through a set of values, principles and practices.');
+M('sdlc','Where does Scrum get its name?',['Rugby','Chess','Sailing','American football'],0,'Like a rugby team training for the big game.');
+X('sdlc','What does Scrum encourage teams to do?',['Learn through experiences','Self-organise while working on a problem','Reflect on wins and losses to keep improving','Wait for detailed instructions from senior management'],[0,1,2],'Continuous improvement by a self-organising team.');
+P('sdlc',"Match each part of the Scrum process in the lecture's diagram to its description.",[['Product backlog','The list of everything wanted in the product'],['Sprint backlog','The work chosen for one sprint'],['Sprint','A cycle of 1 to 4 weeks'],['Daily stand-up','A short meeting every 24 hours'],['Sprint review and retrospective','Held at the end of each sprint']],'Product backlog, sprint planning meeting, sprint backlog, sprint, review and retrospective, finished work.');
+X('sdlc',"Which roles appear in the lecture's Scrum diagram?",['Product owner','Scrum master','Team','Project sponsor'],[0,1,2],'Three roles.');
+M('sdlc',"How long is a sprint in the lecture's Scrum diagram?",['1 to 4 weeks','24 hours','6 months','One day a week'],0,'The daily stand-up is the 24-hour cycle inside it.');
+M('sdlc','A client is unsure what they want and expects their needs to change often. Which approach suits best?',['Agile','Waterfall','No methodology','Feasibility study only'],0,'Agile adapts to change through short cycles. Waterfall needs each phase finished before the next begins.');
+M('sdlc',"In which model can a phase begin only when the previous phase's deliverables are complete?",['Waterfall','Agile','Scrum','Iterative'],0,'Each phase depends on the deliverables of the one before, with no overlap.');
+
+/* ---------- flashcards ---------- */
+const CARDS=[
+['team','Three needs of team management','The project (get it done), the team (look after the group), the individual (development, leave).'],
+['team','Project manager in four phrases','Lead the team, manage project processes, achieve project objectives, apply tools and techniques.'],
+['team','PM competences','Knowledge, personal, performance.'],
+['team','Skills matrix','Also called a competency matrix: a grid of numbers rating each person on each skill. Used to balance the team, predict performance, assign work and track development.'],
+['team',"Tuckman's five stages",'Forming, storming, norming, performing, adjourning.'],
+['team','Forming','Orientation; members unsure and dependent on the leader. Leader: help them get to know each other.'],
+['team','Storming','Conflict, competition, resistance to leadership. Leader: encourage everyone to take part.'],
+['team','Norming','Cohesion; conflicts resolved; norms and roles agreed. Leader: emphasise unity, clarify norms and values.'],
+['team','Performing','Task focused, interdependent, mature. Leader: manage high-risk tasks, coach and develop.'],
+['team','Adjourning','Wrapping up and disbanding; anxiety about the future. Leader: ceremonies and awards.'],
+['emp','CV rules','No more than 2 sides of A4, no paragraphs, most recent first, truthful, tailored.'],
+['emp','I.C.M.E.','Cover letter structure: Introduction, Capabilities, Motivation, Ending.'],
+['emp','STARS','Situation, Task, Action, Results, Self-reflection.'],
+['sponsor','Role of the sponsor in three words','Accountability, influence, authority.'],
+['sponsor','Sponsor (APM)','On the governance board. Accountable for the work being governed effectively and delivering objectives that meet identified needs.'],
+['sponsor','Sponsor vs project manager','Sponsor: senior management; direction, resources, benefits. Manager: day-to-day running and delivery.'],
+['sponsor','Project steering group','The top management team of the project. On a small project a single sponsor may take all its roles.'],
+['sponsor','Six sponsor responsibilities','Strategic direction, defining outcomes, evaluating and managing risks, key decisions, monitoring quality, setting timelines and budgets.'],
+['sponsor','Tottenham stadium','Time: no (Aug 2018 → Apr 2019). Money: no (£400m → £1bn). Scope: yes (62,062 seats). Quality: yes.'],
+['sponsor','Good sponsor relationship','Be clear on your role, agree reporting (how often, what format), agree what happens if things go wrong, learn their working style, build rapport.'],
+['wbs','Work breakdown structure','A deliverable-oriented, hierarchical grouping of the work that defines the total scope. The project "shopping list".'],
+['wbs','Work package','A task at the lowest level of the WBS.'],
+['wbs','Decomposition','Subdividing deliverables into smaller pieces.'],
+['wbs','Seven WBS steps','Identify major deliverables, break down, keep breaking down, organise, assign resources and estimate time, review and refine, use as a reference.'],
+['wbs','Organisational vs activity WBS','By departments or vendors (construction: plumbers, electricians) vs by tasks and activities (conference: venue, speakers, marketing).'],
+['wbs','Gantt chart','A bar chart of the schedule: activity against time. Henry Gantt, 1910 to 1915.'],
+['cpm','Gantt pros and cons','Pros: clear, well understood, shows progress. Cons: no dependencies on its own, hard to read when big, copes badly with change.'],
+['cpm','Critical path','The longest sequence of dependent tasks. It sets the minimum completion time. Its activities have zero float.'],
+['cpm','Forward pass','EF = ES + t. With several predecessors, take the longest (largest EF).'],
+['cpm','Backward pass','LS = LF − t. With several successors, take the shortest (smallest LS).'],
+['cpm','Float (slack)','LS − ES, or LF − EF. The delay a task can take without moving the finish date.'],
+['risk','Risk','An uncertainty that can have a negative or positive effect on meeting project objectives.'],
+['risk','Positive risk','A risk that results in good things: an opportunity.'],
+['risk','Goal of risk management','Minimise negative risks, maximise positive ones.'],
+['risk','PESTLE','Political, Economic, Social, Technological, Legal, Environmental/Ethical.'],
+['risk','PESTLE traps','Environmental legislation and minimum wage are Legal. Tax policies are Political; tax practices are Ethical.'],
+['risk','Risk in IT projects','Business (competitors, suppliers, cash flow), technical (hardware, software, network), organisational (executive, user, team support), project management (estimates, communication, resources).'],
+['risk','Risk management plan','The main output of planning: documents the procedures for managing risk throughout the project.'],
+['risk','Probability/impact matrix','Probability on one axis, impact on the other; each risk rated high, medium or low.'],
+['risk','Risk register','A table of risks: description, category, owner, likelihood, impact, severity, mitigating action, contingent action, status.'],
+['risk','Mitigating vs contingent action','Mitigating: done beforehand to reduce the risk. Contingent: done if the risk happens.'],
+['cost','Why monitor costs','True picture for the sponsor, reduces risk, shows inefficiency, informs future planning.'],
+['cost','Earned value management','Integrates schedule, cost and scope to measure performance.'],
+['cost','PV, EV, AC','Planned value: work scheduled (BCWS). Earned value: work done, at planned prices (BCWP). Actual cost: what it really cost (ACWP).'],
+['cost','Earned value','% of work complete × total budget.'],
+['cost','Schedule variance','SV = EV − PV. Positive: ahead. Negative: behind. SV% = SV ÷ PV × 100.'],
+['cost','Cost variance','CV = EV − AC. Positive: under budget. Negative: over budget. CV% = CV ÷ EV × 100.'],
+['cost','Law firm case study','£900k job; 2 h per file slipped to 2 h 15 (12.5%, £112.5k). Fixed early with secondments and incentives.'],
+['sdlc','Methodology','A framework to structure, plan and control the development of an information system.'],
+['sdlc','Waterfall',"The first process model. Linear-sequential: each phase needs the last one's deliverables; no overlap."],
+['sdlc','Seven lifecycle stages','Feasibility study, requirements analysis, design, implementation, test, deploy, operate/maintenance.'],
+['sdlc','Iterative model','Start with a subset of requirements and enhance in repeated cycles, in small portions (incremental).'],
+['sdlc','Agile','Incremental and iterative, short cycles. Quick delivery, adapting to change, collaboration; people over process; software every few weeks.'],
+['sdlc','Scrum','An agile framework named after rugby. Product owner, scrum master, team; sprints of 1 to 4 weeks; daily stand-up; review and retrospective.'],
+['sdlc','Four kinds of testing','Unit (one component), integration (modules together), load (high demand), user acceptance (real-world use, last before go-live).'],
+];
+
+/* ---------- generated calculation questions ---------- */
+const commas=n=>n.toLocaleString('en-GB'), money=n=>(n<0?'−':'')+'£'+commas(Math.abs(n)), pct=x=>(x<0?'−':'')+Math.abs(x).toFixed(2)+'%';
+// options for a numeric answer (ascending) and for a text answer (shuffled); null when there are not three distinct wrong ones
+const numQ=(ans,wrongs,fmt=String)=>{ const w=[...new Set(wrongs.filter(x=>x!==ans&&Number.isFinite(x)))]; if(w.length<3) return null;
+  const all=[ans,...shuf(w).slice(0,3)].sort((x,y)=>x-y); return {opts:all.map(fmt),a:all.indexOf(ans)} };
+const strQ=(ans,wrongs)=>{ const w=[...new Set(wrongs.filter(x=>x!==ans))]; if(w.length<3) return null;
+  const all=shuf([ans,...shuf(w).slice(0,3)]); return {opts:all,a:all.indexOf(ans)} };
+
+// Critical path: net is {activity:[predecessors]} with activities in an order where predecessors come first; t is {activity:weeks}.
+const NETS=[{A:[],B:[],C:['A'],D:['A','B'],E:['C','D']}, {A:[],B:['A'],C:['A'],D:['B','C'],E:['D']},
+  {A:[],B:[],C:['A'],D:['B'],E:['C','D'],F:['E']}, {A:[],B:['A'],C:['A'],D:['B'],E:['C'],F:['D','E']}, {A:[],B:['A'],C:['A'],D:['A'],E:['B','C'],F:['D','E']}];
+function cpm(net,t){
+  const ids=Object.keys(net), r={};
+  for(const k of ids){ const es=Math.max(0,...net[k].map(p=>r[p].ef)); r[k]={es,ef:es+t[k]} }                       // forward pass: the largest
+  const end=Math.max(...ids.map(k=>r[k].ef));
+  for(const k of [...ids].reverse()){ const next=ids.filter(j=>net[j].includes(k)); r[k].lf=Math.min(end,...next.map(j=>r[j].ls)); r[k].ls=r[k].lf-t[k]; r[k].float=r[k].ls-r[k].es }   // backward pass: the smallest
+  return {r,end,critical:ids.filter(k=>r[k].float===0)};
+}
+const pathsOf=net=>{ const ids=Object.keys(net), last=ids.filter(k=>!ids.some(j=>net[j].includes(k))), walk=k=>net[k].length?net[k].flatMap(p=>walk(p).map(x=>[...x,k])):[[k]]; return last.flatMap(walk) };
+const cpmTable=(net,t)=>'Activity   Predecessors   Weeks\n'+Object.keys(net).map(k=>k.padEnd(11)+(net[k].join(', ')||'none').padEnd(15)+t[k]).join('\n');
+const arrow=p=>p.join(' → ');
+// a network with exactly one critical path, so no question has two right answers
+const cpmCase=()=>{ for(;;){ const net=pick(NETS), t=Object.fromEntries(Object.keys(net).map(k=>[k,rnd(2,12)])), c=cpm(net,t), paths=pathsOf(net), len=p=>p.reduce((s,k)=>s+t[k],0);
+  if(paths.filter(p=>len(p)===c.end).length===1) return {net,t,...c,paths,len,sql:cpmTable(net,t),ids:Object.keys(net)} } };
+const evmCase=()=>{ for(;;){ const n=pick([100,200,250,400,500]), unit=pick([200,400,500,1000]), bac=n*unit, days=pick([10,20,25]), day=rnd(2,days-2), pv=bac/days*day,
+  done=Math.round(n*day/days*pick([.7,.8,.9,1.1,1.2])), ev=done*unit, ac=ev+pick([-1,1])*rnd(2,30)*500;
+  if(done>0&&done<n&&ev!==pv&&ac>0) return {n,unit,bac,days,day,pv,done,ev,ac,sv:ev-pv,cv:ev-ac,
+    sql:`Install ${n} workstations. Budget ${money(bac)}. Planned duration ${days} days.\nAt the end of day ${day}: ${done} installed, ${money(ac)} spent.`} } };
+const position=(pv,ev,ac)=>(ev>pv?'Ahead of schedule':ev<pv?'Behind schedule':'On schedule')+' and '+(ev>ac?'under budget':ev<ac?'over budget':'on budget');
+
+const GENS=[
+ ['cpm',()=>{ const c=cpmCase(), o=numQ(c.end,[c.ids.reduce((s,k)=>s+c.t[k],0),...c.paths.map(c.len),c.end+pick([1,2,3]),c.end-pick([1,2])]);
+   return o&&{q:'What is the minimum completion time of this project, in weeks?',sql:c.sql,...o,pickOnly:true,why:`The paths are ${c.paths.map(p=>`${arrow(p)} (${c.len(p)})`).join(', ')}. The longest sets the completion time: ${c.end} weeks. Adding every duration is wrong, because some activities run in parallel.`,chk:{k:'end',net:c.net,t:c.t,ans:c.end}} }],
+ ['cpm',()=>{ const c=cpmCase(), crit=c.paths.find(p=>c.len(p)===c.end), o=strQ(arrow(crit),[...c.paths.map(arrow),arrow(c.ids),arrow(crit.slice(1)),arrow(crit.slice(0,-1))]);
+   return o&&{q:'What is the critical path?',sql:c.sql,...o,pickOnly:true,why:`The paths are ${c.paths.map(p=>`${arrow(p)} (${c.len(p)} weeks)`).join(', ')}. The critical path is the longest, and every activity on it has zero float.`,chk:{k:'crit',net:c.net,t:c.t,ans:arrow(crit)}} }],
+ ['cpm',()=>{ const c=cpmCase(), k=pick(c.ids.filter(x=>c.r[x].float>0)), x=c.r[k], o=numQ(x.float,[0,c.t[k],x.es,x.ls,x.lf-x.es,x.float+1,x.float+2,x.float*2]);
+   return o&&{q:`How many weeks of float (slack) does activity ${k} have?`,sql:c.sql,...o,pickOnly:true,why:`Forward pass: ${k} has ES ${x.es} and EF ${x.ef}. Backward pass from the finish at week ${c.end}: LF ${x.lf}, LS ${x.ls}. Float = LS − ES = ${x.ls} − ${x.es} = ${x.float}.`,chk:{k:'float',net:c.net,t:c.t,act:k,ans:x.float}} }],
+ ['cpm',()=>{ const c=cpmCase(), k=pick(c.ids.filter(x=>c.net[x].length>1)), x=c.r[k], efs=c.net[k].map(p=>c.r[p].ef), o=numQ(x.es,[...efs,efs.reduce((s,v)=>s+v,0),x.ef,Math.min(...efs)-1,x.es+1,x.es+2]);
+   return o&&{q:`What is the earliest start time of activity ${k}?`,sql:c.sql,...o,pickOnly:true,why:`${k} needs ${c.net[k].join(' and ')} to finish first. Their earliest finishes are ${c.net[k].map(p=>`${p}: ${c.r[p].ef}`).join(', ')}. On the forward pass take the longest: week ${x.es}.`,chk:{k:'es',net:c.net,t:c.t,act:k,ans:x.es}} }],
+ ['cpm',()=>{ const c=cpmCase(), k=pick(c.ids.filter(x=>c.r[x].float>0)), x=c.r[k], o=numQ(x.ls,[x.es,x.ef,x.lf,x.lf+c.t[k],x.ls+1,x.ls-1,c.end-x.ef].filter(v=>v>=0));
+   return o&&{q:`What is the latest start time of activity ${k}?`,sql:c.sql,...o,pickOnly:true,why:`Working back from the finish at week ${c.end}, the latest ${k} can finish is week ${x.lf}. LS = LF − t = ${x.lf} − ${c.t[k]} = ${x.ls}.`,chk:{k:'ls',net:c.net,t:c.t,act:k,ans:x.ls}} }],
+ ['cost',()=>{ const e=evmCase(), o=numQ(e.ev,[e.pv,e.ac,e.bac,e.bac-e.ev,e.pv*e.done/e.n],money);
+   return o&&{q:'What is the earned value?',sql:e.sql,...o,pickOnly:true,why:`${e.done} ÷ ${e.n} = ${+(100*e.done/e.n).toFixed(1)}% complete. Earned value = % complete × budget = ${money(e.ev)}.`,chk:{k:'ev',e,ans:e.ev}} }],
+ ['cost',()=>{ const e=evmCase(), o=numQ(e.pv,[e.ev,e.ac,e.bac,e.bac/e.days,e.bac-e.pv,e.bac/e.days*(e.day+1)],money);
+   return o&&{q:'What is the planned value at this point?',sql:e.sql,...o,pickOnly:true,why:`${money(e.bac)} ÷ ${e.days} days = ${money(e.bac/e.days)} a day. After ${e.day} days: ${money(e.pv)}.`,chk:{k:'pv',e,ans:e.pv}} }],
+ ['cost',()=>{ const e=evmCase(), o=numQ(e.sv,[-e.sv,e.cv,-e.cv,e.pv-e.ac,e.ac-e.pv,e.ev-e.bac],money);
+   return o&&{q:'What is the schedule variance?',sql:e.sql,...o,pickOnly:true,why:`EV = ${money(e.ev)} and PV = ${money(e.pv)}. SV = EV − PV = ${money(e.sv)}: ${e.sv>0?'ahead of':'behind'} schedule.`,chk:{k:'sv',e,ans:e.sv}} }],
+ ['cost',()=>{ const e=evmCase(), o=numQ(e.cv,[-e.cv,e.sv,-e.sv,e.pv-e.ac,e.ac-e.pv,e.bac-e.ac],money);
+   return o&&{q:'What is the cost variance?',sql:e.sql,...o,pickOnly:true,why:`EV = ${money(e.ev)} and the actual cost is ${money(e.ac)}. CV = EV − AC = ${money(e.cv)}: ${e.cv>0?'under':'over'} budget.`,chk:{k:'cv',e,ans:e.cv}} }],
+ ['cost',()=>{ const e=evmCase(), v=100*e.sv/e.pv, o=strQ(pct(v),[pct(-v),pct(100*e.sv/e.ev),pct(100*e.cv/e.ev),pct(100*e.sv/e.bac),pct(100*e.cv/e.pv)]);
+   return o&&{q:'What is the schedule variance percentage?',sql:e.sql,...o,pickOnly:true,why:`SV = ${money(e.ev)} − ${money(e.pv)} = ${money(e.sv)}. SV% = SV ÷ PV × 100 = ${pct(v)}.`,chk:{k:'svp',e,ans:pct(v)}} }],
+ ['cost',()=>{ const e=evmCase(), v=100*e.cv/e.ev, o=strQ(pct(v),[pct(-v),pct(100*e.cv/e.ac),pct(100*e.cv/e.pv),pct(100*e.sv/e.pv),pct(100*e.cv/e.bac)]);
+   return o&&{q:'What is the cost variance percentage?',sql:e.sql,...o,pickOnly:true,why:`CV = ${money(e.ev)} − ${money(e.ac)} = ${money(e.cv)}. CV% = CV ÷ EV × 100 = ${pct(v)}. Divide by earned value, not by actual cost.`,chk:{k:'cvp',e,ans:pct(v)}} }],
+ ['cost',()=>{ const pv=rnd(8,40)*500, ev=pv+pick([-1,1])*rnd(1,6)*500, ac=ev+pick([-1,1])*rnd(1,6)*500, ans=position(pv,ev,ac);
+   const o=strQ(ans,['Ahead of schedule and under budget','Ahead of schedule and over budget','Behind schedule and under budget','Behind schedule and over budget']);
+   return o&&{q:'What is the position of this project?',sql:`Planned value of the work to date: ${money(pv)}\nEarned value of the work done:    ${money(ev)}\nActual cost of the work done:     ${money(ac)}`,...o,pickOnly:true,
+     why:`SV = EV − PV = ${money(ev-pv)}, so ${ev>pv?'ahead of':'behind'} schedule. CV = EV − AC = ${money(ev-ac)}, so ${ev>ac?'under':'over'} budget.`,chk:{k:'pos',pv,ev,ac,ans}} }],
+];
+const genFrom=g=>{ for(;;){const q=g[1](); if(q&&new Set(q.opts).size===q.opts.length) return {t:'mc',topic:g[0],fixed:true,...q}} };
+function gen(topic){ const pool=GENS.filter(g=>!topic||g[0]===topic); return genFrom(pick(pool.length?pool:GENS)) }
+// n different questions on a topic for one paper: a different kind of calculation each time
+function genSet(topic,n){
+  const pool=shuf(GENS.filter(g=>g[0]===topic)), out=[], seen=new Set();
+  for(let i=0;out.length<n;i++){ const q=genFrom(pool[i%pool.length]), key=q.q+'|'+(q.sql||''); if(!seen.has(key)){seen.add(key); out.push(q)} }
+  return out;
+}
 
 return {KIT,TOPICS,BANK,bankKey,mark,buildPaper,paperAt,strip};
 }

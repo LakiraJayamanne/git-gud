@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CO2301 Project Management: git gud</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=JetBrains+Mono:wght@400..800&display=swap">
+<link rel="stylesheet" href="../engine.css">
+<link rel="stylesheet" href="../kit.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../theme.js"></script>
+<style>
+/* diagrams in these notes: drawn with the theme's colours */
+.dg{margin:0;display:grid;gap:8px}
+.dg svg{width:100%;max-width:760px;height:auto;display:block}
+.dg figcaption{color:var(--muted);font-size:.9rem;max-width:46em}
+.dg text{fill:var(--fg);font:600 13px var(--mono)}
+.dg text.s{fill:var(--muted);font-weight:400;font-size:12px}
+.dg text.m{font-weight:400;font-size:14px;letter-spacing:.5px}
+.dg text.hot{fill:var(--accent);font-weight:700}
+.dg .b{fill:var(--sunk);stroke:var(--line)}
+.dg .a{fill:color-mix(in srgb,var(--accent) 24%,var(--surface));stroke:var(--accent)}
+.dg .band{fill:color-mix(in srgb,var(--accent) 14%,var(--surface));stroke:var(--line)}
+.dg .ln{stroke:var(--muted);stroke-width:1.5;fill:none}
+.dg .ln.hot{stroke:var(--accent)}
+.dg .ah{fill:var(--muted)}
+.dg .life{stroke:var(--line);stroke-width:1.5;stroke-dasharray:4 4}
+.dg .grid{stroke:var(--line);stroke-dasharray:3 4}
+.dg .wave{stroke:var(--accent);stroke-width:3;fill:none;stroke-linejoin:round}
+.dg .edge{stroke:var(--muted);stroke-width:2}
+.dg .edge.hot{stroke:var(--accent);stroke-width:4}
+</style>
+</head>
+<body>
+
+<main id="v-notes">
+  <header style="display:grid;gap:10px">
+    <h1>Project Management: online test revision</h1>
+    <p class="muted">Friday 11 December: 30 questions, 45 minutes, closed book, harder questions worth more. Lectures 3 to 10 below (1 and 2 to follow). Sections 7 and 9 are calculation: drill them.</p>
+    <div class="toc" id="toc"></div>
+  </header>
+
+<section class="wk" data-ref>
+<h2 id="sheet">Formulas to know</h2>
+<p><b>Critical path</b><br>EF = ES + t (forward: take the <b>largest</b>)<br>LS = LF − t (backward: take the <b>smallest</b>)<br>Float = LS − ES = LF − EF<br>Critical = float 0 = longest path</p>
+<p><b>Earned value</b><br>EV = % complete × budget<br>SV = EV − PV · SV% = SV ÷ PV<br>CV = EV − AC · CV% = CV ÷ EV<br>Negative = bad (behind / over)</p>
+<p><b>Lists</b><br>Tuckman: form, storm, norm, perform, adjourn<br>PESTLE: political, economic, social, technological, legal, environmental/ethical<br>Lifecycle: feasibility, requirements, design, implementation, test, deploy, maintenance<br>Tests: unit, integration, load, user acceptance</p>
+<p class="small">Highlights: <mark>what a term means</mark> <mark class="s">how it behaves</mark> <mark class="x">limits and traps</mark></p>
+</section>
+
+<section class="wk" data-title="3 The project team">
+<h2 id="team">3 The project team (Lecture 3)</h2>
+<ul>
+<li><b>Project team</b>: <mark>people working together towards a common goal</mark>. Co-located, multi-organisation or virtual.</li>
+<li>Team management balances three needs: <mark>the project</mark> (deliver), <mark>the team</mark> (no one puts themselves first), <mark>the individual</mark> (development, leave).</li>
+<li>IT team: project manager, developers, business analyst, UI/UX designer, testers, applications architect, quality assurance, IT trainer.</li>
+</ul>
+<h3>Project manager</h3>
+<ul>
+<li>Four phrases: <mark>lead the team</mark>, <mark>manage project processes</mark>, <mark>achieve project objectives</mark>, <mark>apply tools and techniques</mark>.</li>
+<li>Day to day: manage the team's activities, deliver to the client, identify stakeholders, plan and organise the work.</li>
+<li>Competences: <mark>knowledge, personal, performance</mark>.</li>
+</ul>
+<h3>Skills matrix</h3>
+<ul>
+<li>Also called a <mark>competency matrix</mark>: a grid of numbers, people against skills.</li>
+<li>Used to: <mark class="s">balance the team, predict performance, assign work, track development</mark>.</li>
+<li>Example scale: 1 training required · 2 being trained · 3 basic training · 4 skilled enough · 5 can coach.</li>
+<li>Build it: discuss skills and interests with each member → gauge interest in the tasks → draw it up and review → consult functional managers.</li>
+</ul>
+<h3>Tuckman's stages</h3>
+<!--dg:tuckman--><figure class="dg"><svg viewBox="0 0 756 60" role="img" aria-label="Tuckman: forming, storming, norming, performing, adjourning"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs><rect class="b" x="4" y="4" width="132" height="52" rx="8"/><text x="70.0" y="27.0" text-anchor="middle">1 Forming</text><text class="s" x="70.0" y="44.0" text-anchor="middle">meet</text><line class="ln" x1="139" y1="30.0" x2="155" y2="30.0" marker-end="url(#ah)"/><rect class="b" x="158" y="4" width="132" height="52" rx="8"/><text x="224.0" y="27.0" text-anchor="middle">2 Storming</text><text class="s" x="224.0" y="44.0" text-anchor="middle">clash</text><line class="ln" x1="293" y1="30.0" x2="309" y2="30.0" marker-end="url(#ah)"/><rect class="b" x="312" y="4" width="132" height="52" rx="8"/><text x="378.0" y="27.0" text-anchor="middle">3 Norming</text><text class="s" x="378.0" y="44.0" text-anchor="middle">settle</text><line class="ln" x1="447" y1="30.0" x2="463" y2="30.0" marker-end="url(#ah)"/><rect class="b" x="466" y="4" width="132" height="52" rx="8"/><text x="532.0" y="27.0" text-anchor="middle">4 Performing</text><text class="s" x="532.0" y="44.0" text-anchor="middle">deliver</text><line class="ln" x1="601" y1="30.0" x2="617" y2="30.0" marker-end="url(#ah)"/><rect class="b" x="620" y="4" width="132" height="52" rx="8"/><text x="686.0" y="27.0" text-anchor="middle">5 Adjourning</text><text class="s" x="686.0" y="44.0" text-anchor="middle">wrap up</text></svg><figcaption>Tuckman’s five stages of team development, in order.</figcaption></figure>
+<table>
+<tr><th>Stage</th><th>The team</th><th>The leader should</th></tr>
+<tr><td><b>Forming</b></td><td>Orientation; unsure of rules; <mark class="s">depends on the leader</mark></td><td>Help members get to know each other</td></tr>
+<tr><td><b>Storming</b></td><td><mark class="x">Conflict, competition, resistance to leadership</mark></td><td>Encourage everyone to take part</td></tr>
+<tr><td><b>Norming</b></td><td>Cohesion; conflicts resolved; <mark class="s">norms and roles agreed</mark></td><td>Emphasise unity; clarify norms and values</td></tr>
+<tr><td><b>Performing</b></td><td>Task focused; interdependent; mature</td><td>Manage high-risk tasks; coach and develop</td></tr>
+<tr><td><b>Adjourning</b></td><td>Wrapping up; disbanding; anxiety about the future</td><td>Ceremonies and awards for closure</td></tr>
+</table>
+</section>
+
+<section class="wk" data-title="4 Careers and employability">
+<h2 id="emp">4 Careers and employability (Lecture 4)</h2>
+<table>
+<tr><th>Objective</th><th>Evidence</th></tr>
+<tr><td>10a: strengths and skills</td><td>CV and/or LinkedIn</td></tr>
+<tr><td>10b: motivations</td><td>Cover letter and/or personal statement</td></tr>
+</table>
+<ul>
+<li><b>CV</b>: <mark class="x">2 sides of A4 at most</mark>, no paragraphs, most recent first, achievement focused, truthful, <mark>tailored to each job</mark>.</li>
+<li>Core sections: personal details, profile, education, experience, key skills.</li>
+<li><b>Cover letter</b>: one page, links you to the job. Structure <mark>I.C.M.E.</mark>: introduction, capabilities, motivation, ending.</li>
+<li><b>Personal statement</b>: same content, no letter format.</li>
+<li><b>STARS</b>: <mark>situation, task, action, results, self-reflection</mark>.</li>
+<li><b>LinkedIn</b>: online CV, professional network, recruitment platform.</li>
+</ul>
+</section>
+
+<section class="wk" data-title="5 The project sponsor">
+<h2 id="sponsor">5 The project sponsor (Lecture 5)</h2>
+<ul>
+<li>Role in three words: <mark>accountability, influence, authority</mark>.</li>
+<li><b>Sponsor</b> (APM): on the governance board; <mark>accountable for the work being governed effectively and delivering objectives that meet identified needs</mark>.</li>
+<li>A business leader at <mark class="s">senior management level</mark> (also "executive sponsor"). Promotes, advocates and shapes the project.</li>
+<li>Stays accountable for <mark>the benefits being realised</mark> over time.</li>
+<li>Provides <mark class="s">guidance and resources</mark>. Brings together financial and non-financial considerations and risk analysis.</li>
+<li><b>Project steering group</b>: <mark>the top management team of the project</mark>. Small project: one sponsor takes all its roles.</li>
+</ul>
+<table>
+<tr><th>Sponsor's six responsibilities</th></tr>
+<tr><td>Strategic direction · defining outcomes · evaluating and managing risks · key decisions · monitoring quality · setting timelines and budgets</td></tr>
+</table>
+<p><mark class="x">Day-to-day management is the project manager's job, not the sponsor's.</mark></p>
+<h3>Case study: Tottenham Hotspur stadium</h3>
+<table>
+<tr><th>Constraint</th><th>Target</th><th>Outcome</th><th>Met?</th></tr>
+<tr><td>Time</td><td>August 2018</td><td>April 2019</td><td><mark class="x">No</mark></td></tr>
+<tr><td>Money</td><td>£400 million</td><td>£1 billion</td><td><mark class="x">No</mark></td></tr>
+<tr><td>Scope</td><td>Over 60,000 seats</td><td>62,062</td><td>Yes</td></tr>
+<tr><td>Quality</td><td>Premier League standards</td><td>"Best in the world"</td><td>Yes</td></tr>
+</table>
+<p>Sponsors of the regeneration programme: council, corporate sponsors, home owners and tenants, local schools, businesses, charities.</p>
+<h3>A good sponsor relationship</h3>
+<ul>
+<li>Be clear on your own role (<mark class="s">gives the sponsor confidence in you</mark>).</li>
+<li>Reporting protocols: <mark>how often, what format</mark>.</li>
+<li>Use scenarios to agree what happens if things go wrong.</li>
+<li>Ask about their past projects: <mark class="s">learn their working style</mark>.</li>
+<li>Build personal rapport.</li>
+</ul>
+</section>
+
+<section class="wk" data-title="6 Work breakdown and Gantt">
+<h2 id="wbs">6 Scheduling 1: work breakdown (Lecture 6)</h2>
+<ul>
+<li>Why schedule: <mark>on time, within budget</mark>. Also better communication, better use of resources, risks spotted early.</li>
+<li>The "Everybody, Somebody, Anybody, Nobody" story: <mark class="x">no clear owner, so nobody did it</mark>.</li>
+</ul>
+<h3>Work breakdown structure (WBS)</h3>
+<ul>
+<li><mark>A deliverable-oriented, hierarchical grouping of the work that defines the total scope</mark>. The project "shopping list".</li>
+<li>Also called a product breakdown structure.</li>
+<li><b>Work package</b>: <mark>a task at the lowest level</mark>.</li>
+<li><b>Decomposition</b>: <mark>subdividing deliverables into smaller pieces</mark>.</li>
+<li>Foundation for: <mark class="s">schedules, costs, resources, changes</mark>.</li>
+<li><mark class="x">Shows what, not when or in what order.</mark></li>
+</ul>
+<table>
+<tr><th>Type</th><th>Organised by</th><th>Example</th></tr>
+<tr><td>Organisational-oriented</td><td>Departments or vendors</td><td>Construction: plumbers, electricians, bricklayers</td></tr>
+<tr><td>Activity-oriented</td><td>Tasks and activities</td><td>Conference: venue, speakers, marketing</td></tr>
+</table>
+<p><b>Seven steps</b>: major deliverables → sub-deliverables → keep breaking down → organise into a hierarchy → assign resources and estimate time → review and refine → use as a reference.</p>
+<p>Numbering shows the parent: 1.2.3 Piling sits under 1.2 Site prep.</p>
+<h3>Gantt chart</h3>
+<ul>
+<li><mark>A bar chart of the schedule: activity against time</mark>. Henry Gantt, 1910 to 1915.</li>
+<li>Bars show: start and end dates, deadlines, % complete, owner.</li>
+<li>Drawn <mark class="s">after the WBS</mark> has identified the tasks.</li>
+</ul>
+<table>
+<tr><th>Pros</th><th>Cons</th></tr>
+<tr><td>Clear and visual</td><td><mark class="x">No dependencies on its own</mark> (modern ones add them)</td></tr>
+<tr><td>Well understood, simple to make</td><td>Unreadable when the schedule is big</td></tr>
+<tr><td>Shows progress, helps plan resources</td><td>Copes badly with change</td></tr>
+</table>
+</section>
+
+<section class="wk" data-title="7 Critical path">
+<h2 id="cpm">7 Scheduling 2: critical path (Lecture 7)</h2>
+<ul>
+<li><b>Critical path method</b> (CPM) = critical path analysis (CPA). Uses a <mark>network diagram</mark>.</li>
+<li><b>Critical path</b>: <mark>the longest sequence of dependent tasks</mark> = <mark class="s">the minimum completion time</mark>.</li>
+<li><b>Critical activities</b>: delay one and <mark class="x">the whole project is late</mark>.</li>
+<li><b>Float</b> (slack): <mark>how long a task can slip without moving the finish</mark>.</li>
+</ul>
+<h3>Method</h3>
+<ol>
+<li><b>Forward pass</b>: EF = ES + t. Several predecessors → take the <mark>largest</mark> EF.</li>
+<li><b>Backward pass</b> from the finish: LS = LF − t. Several successors → take the <mark>smallest</mark> LS.</li>
+<li><b>Float</b> = LS − ES (or LF − EF).</li>
+<li><b>Critical path</b> = the activities with <mark>float 0</mark>.</li>
+</ol>
+<h3>The lecture's example</h3>
+<table>
+<tr><th>Activity</th><th>After</th><th>Weeks</th><th>ES</th><th>EF</th><th>LS</th><th>LF</th><th>Float</th></tr>
+<tr><td>A</td><td>none</td><td>6</td><td>0</td><td>6</td><td>0</td><td>6</td><td><mark>0</mark></td></tr>
+<tr><td>B</td><td>none</td><td>8</td><td>0</td><td>8</td><td>2</td><td>10</td><td>2</td></tr>
+<tr><td>C</td><td>A</td><td>11</td><td>6</td><td>17</td><td>6</td><td>17</td><td><mark>0</mark></td></tr>
+<tr><td>D</td><td>A, B</td><td>7</td><td>8</td><td>15</td><td>10</td><td>17</td><td>2</td></tr>
+<tr><td>E</td><td>C, D</td><td>5</td><td>17</td><td>22</td><td>17</td><td>22</td><td><mark>0</mark></td></tr>
+</table>
+<!--dg:network--><figure class="dg"><svg viewBox="0 0 808 304" role="img" aria-label="Network diagram for the lecture example: critical path A, C, E, 22 weeks"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs><rect class="b" x="4" y="127" width="56" height="40" rx="8"/><text x="32.0" y="152.0" text-anchor="middle">Start</text><rect class="a" x="742" y="127" width="62" height="40" rx="8"/><text x="773.0" y="152.0" text-anchor="middle">Finish</text><line class="ln hot" x1="63" y1="147" x2="147" y2="62.0" marker-end="url(#ah)"/><line class="ln" x1="63" y1="147" x2="147" y2="232.0" marker-end="url(#ah)"/><line class="ln hot" x1="285" y1="62.0" x2="347" y2="62.0" marker-end="url(#ah)"/><line class="ln" x1="285" y1="62.0" x2="347" y2="232.0" marker-end="url(#ah)"/><line class="ln" x1="285" y1="232.0" x2="347" y2="232.0" marker-end="url(#ah)"/><line class="ln hot" x1="485" y1="62.0" x2="547" y2="147.0" marker-end="url(#ah)"/><line class="ln" x1="485" y1="232.0" x2="547" y2="147.0" marker-end="url(#ah)"/><line class="ln hot" x1="685" y1="147.0" x2="739" y2="147" marker-end="url(#ah)"/><rect class="a" x="150" y="20" width="132" height="84" rx="8"/><line class="grid" x1="150" y1="48" x2="282" y2="48"/><line class="grid" x1="150" y1="76" x2="282" y2="76"/><text class="s" x="172" y="39" text-anchor="middle">0</text><text class="s" x="216" y="39" text-anchor="middle">6</text><text class="s" x="260" y="39" text-anchor="middle">6</text><text class="hot" x="216.0" y="67" text-anchor="middle">A</text><text class="s" x="172" y="95" text-anchor="middle">0</text><text class="s" x="216" y="95" text-anchor="middle">0</text><text class="s" x="260" y="95" text-anchor="middle">6</text><rect class="b" x="150" y="190" width="132" height="84" rx="8"/><line class="grid" x1="150" y1="218" x2="282" y2="218"/><line class="grid" x1="150" y1="246" x2="282" y2="246"/><text class="s" x="172" y="209" text-anchor="middle">0</text><text class="s" x="216" y="209" text-anchor="middle">8</text><text class="s" x="260" y="209" text-anchor="middle">8</text><text class="" x="216.0" y="237" text-anchor="middle">B</text><text class="s" x="172" y="265" text-anchor="middle">2</text><text class="s" x="216" y="265" text-anchor="middle">2</text><text class="s" x="260" y="265" text-anchor="middle">10</text><rect class="a" x="350" y="20" width="132" height="84" rx="8"/><line class="grid" x1="350" y1="48" x2="482" y2="48"/><line class="grid" x1="350" y1="76" x2="482" y2="76"/><text class="s" x="372" y="39" text-anchor="middle">6</text><text class="s" x="416" y="39" text-anchor="middle">11</text><text class="s" x="460" y="39" text-anchor="middle">17</text><text class="hot" x="416.0" y="67" text-anchor="middle">C</text><text class="s" x="372" y="95" text-anchor="middle">6</text><text class="s" x="416" y="95" text-anchor="middle">0</text><text class="s" x="460" y="95" text-anchor="middle">17</text><rect class="b" x="350" y="190" width="132" height="84" rx="8"/><line class="grid" x1="350" y1="218" x2="482" y2="218"/><line class="grid" x1="350" y1="246" x2="482" y2="246"/><text class="s" x="372" y="209" text-anchor="middle">8</text><text class="s" x="416" y="209" text-anchor="middle">7</text><text class="s" x="460" y="209" text-anchor="middle">15</text><text class="" x="416.0" y="237" text-anchor="middle">D</text><text class="s" x="372" y="265" text-anchor="middle">10</text><text class="s" x="416" y="265" text-anchor="middle">2</text><text class="s" x="460" y="265" text-anchor="middle">17</text><rect class="a" x="550" y="105" width="132" height="84" rx="8"/><line class="grid" x1="550" y1="133" x2="682" y2="133"/><line class="grid" x1="550" y1="161" x2="682" y2="161"/><text class="s" x="572" y="124" text-anchor="middle">17</text><text class="s" x="616" y="124" text-anchor="middle">5</text><text class="s" x="660" y="124" text-anchor="middle">22</text><text class="hot" x="616.0" y="152" text-anchor="middle">E</text><text class="s" x="572" y="180" text-anchor="middle">17</text><text class="s" x="616" y="180" text-anchor="middle">0</text><text class="s" x="660" y="180" text-anchor="middle">22</text><text class="s" x="4" y="296">Top row: ES · t · EF      Bottom row: LS · float · LF      Highlighted: the critical path A → C → E, 22 weeks</text></svg><figcaption>Forward pass (top rows): D starts at 8, the larger of A’s 6 and B’s 8. Backward pass (bottom rows): A must finish by 6, the smaller of C’s 6 and D’s 10.</figcaption></figure>
+<ul>
+<li>Completion: <mark>22 weeks</mark>. Critical path: <mark>A → C → E</mark>.</li>
+<li><mark class="x">Do not add every duration</mark> (37): A and B run side by side.</li>
+<li>Quick check: list the paths. A-C-E 22, B-D-E 20, A-D-E 18. Longest wins.</li>
+</ul>
+<p class="small">PERT (Programme Evaluation Review Technique) is named in the learning outcomes only.</p>
+</section>
+
+<section class="wk" data-title="8 Managing risk">
+<h2 id="risk">8 Managing risk (Lecture 8)</h2>
+<ul>
+<li><b>Risk</b>: <mark>an uncertainty that can have a negative or positive effect on project objectives</mark>.</li>
+<li><b>Negative risk</b>: possible problems. Managing it is <mark class="s">like insurance: an investment</mark>.</li>
+<li><b>Positive risk</b> = <mark>opportunity</mark>.</li>
+<li>Goal: <mark>minimise negative, maximise positive</mark>.</li>
+<li>"Art and science": art = depends on the person's view; science = numbers.</li>
+<li>Helps: select good projects, set scope, make realistic estimates.</li>
+</ul>
+<h3>PESTLE</h3>
+<p>Tracks <mark>the environment a business operates in</mark>.</p>
+<table>
+<tr><th></th><th>Examples</th></tr>
+<tr><td><b>P</b>olitical</td><td>Competition policy, government spending and <mark class="x">tax policies</mark>, industry regulation, business incentives</td></tr>
+<tr><td><b>E</b>conomic</td><td>Interest rates, exchange rates, consumer spending and income</td></tr>
+<tr><td><b>S</b>ocial</td><td>Demographic change, tastes and fashions, pressure groups, lifestyles</td></tr>
+<tr><td><b>T</b>echnological</td><td>Disruptive technologies, new production processes, mobile adoption, big data and dynamic pricing</td></tr>
+<tr><td><b>L</b>egal</td><td>Employment law, health and safety, <mark class="x">minimum wage</mark>, <mark class="x">environmental legislation</mark></td></tr>
+<tr><td><b>E</b>nvironmental / Ethical</td><td>Sustainability, ethical sourcing, <mark class="x">tax practices</mark>, pollution and carbon emissions</td></tr>
+</table>
+<h3>Risk in IT projects</h3>
+<table>
+<tr><th>Area</th><th>Risks</th></tr>
+<tr><td>Business</td><td>Competitors, suppliers, cash flow</td></tr>
+<tr><td>Technical</td><td>Hardware, software, network</td></tr>
+<tr><td>Organisational</td><td>Executive support, user support, team support</td></tr>
+<tr><td>Project management</td><td>Estimates, communication, resources</td></tr>
+</table>
+<h3>Process and tools</h3>
+<ul>
+<li>Planning → <b>risk management plan</b>: <mark>the procedures for managing risk throughout the project</mark>. Know the organisation's and sponsor's approach to risk first.</li>
+<li>Identification → <mark class="s">a list of risks</mark>, the start of the risk register.</li>
+<li><b>Probability/impact matrix</b>: probability on one axis, impact on the other; rate each high, medium or low.</li>
+<li><b>Risk factor</b>: <mark>a number for overall risk, from probability and consequence</mark>.</li>
+</ul>
+<!--dg:matrix--><figure class="dg"><svg viewBox="0 0 480 196" role="img" aria-label="Probability and impact matrix: severity rises with both"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs><text class="s" x="96" y="33" text-anchor="end">High</text><rect class="band" x="104" y="4" width="120" height="44" rx="8"/><text x="164.0" y="31.0" text-anchor="middle">Medium</text><rect class="a" x="228" y="4" width="120" height="44" rx="8"/><text x="288.0" y="31.0" text-anchor="middle">High</text><rect class="a" x="352" y="4" width="120" height="44" rx="8"/><text x="412.0" y="31.0" text-anchor="middle">High</text><text class="s" x="96" y="81" text-anchor="end">Medium</text><rect class="b" x="104" y="52" width="120" height="44" rx="8"/><text x="164.0" y="79.0" text-anchor="middle">Low</text><rect class="band" x="228" y="52" width="120" height="44" rx="8"/><text x="288.0" y="79.0" text-anchor="middle">Medium</text><rect class="a" x="352" y="52" width="120" height="44" rx="8"/><text x="412.0" y="79.0" text-anchor="middle">High</text><text class="s" x="96" y="129" text-anchor="end">Low</text><rect class="b" x="104" y="100" width="120" height="44" rx="8"/><text x="164.0" y="127.0" text-anchor="middle">Low</text><rect class="b" x="228" y="100" width="120" height="44" rx="8"/><text x="288.0" y="127.0" text-anchor="middle">Low</text><rect class="band" x="352" y="100" width="120" height="44" rx="8"/><text x="412.0" y="127.0" text-anchor="middle">Medium</text><text class="s" x="164" y="166" text-anchor="middle">Low</text><text class="s" x="288" y="166" text-anchor="middle">Medium</text><text class="s" x="412" y="166" text-anchor="middle">High</text><text x="290" y="188" text-anchor="middle">Impact if it happens</text><text x="14" y="80" transform="rotate(-90 14 80)" text-anchor="middle">Probability</text></svg><figcaption>Rate each risk high, medium or low on both. The severity comes from the two together. (A typical layout; the lecture’s chart plots the same two axes.)</figcaption></figure>
+<h3>Risk register</h3>
+<p><mark>A table holding the results of the risk management processes</mark>. Risk events can harm or enhance the project.</p>
+<table>
+<tr><th>Column</th><th>Holds</th></tr>
+<tr><td>Category</td><td>One of the six PESTLE headings</td></tr>
+<tr><td>Owner</td><td>The person who will manage the risk</td></tr>
+<tr><td>Likelihood, impact</td><td>High, medium or low</td></tr>
+<tr><td>Severity</td><td>Rating from impact and likelihood</td></tr>
+<tr><td><b>Mitigating action</b></td><td><mark>Done beforehand, to reduce the risk</mark></td></tr>
+<tr><td><b>Contingent action</b></td><td><mark>Done if the risk happens</mark></td></tr>
+<tr><td>Also</td><td>ID, date raised, description, progress, status</td></tr>
+</table>
+</section>
+
+<section class="wk" data-title="9 Managing costs">
+<h2 id="cost">9 Managing costs (Lecture 9)</h2>
+<ul>
+<li>Why monitor: <mark class="s">true picture for the sponsor, less risk, shows inefficiency, informs future planning</mark>.</li>
+<li>Tracking: timesheets × hourly rate (from salary) + <mark>overheads</mark> (heating, lighting, office space).</li>
+<li>Timesheets charge costs to the right client or cost centre.</li>
+<li>Unforeseen spending: <mark class="x">know the reason before you authorise it</mark>.</li>
+</ul>
+<h3>Earned value management</h3>
+<p>Integrates <mark>schedule, cost and scope</mark> to measure performance.</p>
+<table>
+<tr><th>Term</th><th>Means</th><th>Also</th></tr>
+<tr><td><b>Planned value</b> (PV)</td><td>Budgeted cost of work <mark>scheduled</mark> by now</td><td>BCWS</td></tr>
+<tr><td><b>Earned value</b> (EV)</td><td>Budgeted cost of work <mark>actually done</mark> by now</td><td>BCWP</td></tr>
+<tr><td><b>Actual cost</b> (AC)</td><td>What the work done <mark>really cost</mark></td><td>ACWP</td></tr>
+</table>
+<pre>EV  = % complete × total budget
+SV  = EV − PV        SV% = SV ÷ PV × 100
+CV  = EV − AC        CV% = CV ÷ EV × 100</pre>
+<table>
+<tr><th></th><th>Positive</th><th>Zero</th><th>Negative</th></tr>
+<tr><td>SV</td><td>Ahead of schedule</td><td>On schedule</td><td><mark class="x">Behind schedule</mark></td></tr>
+<tr><td>CV</td><td>Under budget</td><td>On budget</td><td><mark class="x">Over budget</mark></td></tr>
+</table>
+<h3>Worked example</h3>
+<pre>480 PCs, budget £300,000, 10 days. Day 8: 300 installed, £223,000 spent.
+EV  = 300 ÷ 480 × 300,000      = £187,500
+PV  = 300,000 ÷ 10 × 8         = £240,000
+SV  = 187,500 − 240,000        = −£52,500   (behind)
+SV% = −52,500 ÷ 240,000 × 100  = −21.88%
+CV  = 187,500 − 223,000        = −£35,500   (over budget)
+CV% = −35,500 ÷ 187,500 × 100  = −18.93%</pre>
+<table>
+<tr><th>PV</th><th>EV</th><th>AC</th><th>Position</th></tr>
+<tr><td>£5,000</td><td>£6,000</td><td>£6,000</td><td>Ahead, on budget</td></tr>
+<tr><td>£5,000</td><td>£5,000</td><td>£6,000</td><td>On schedule, £1,000 over</td></tr>
+<tr><td>£5,000</td><td>£7,000</td><td>£6,000</td><td>Ahead, under budget</td></tr>
+</table>
+<p><b>Law firm case study</b>: £900k for 6,000 files at 2 h each. Morale fell, turnover rose, time went to 2 h 15 = <mark>12.5% over, £112.5k</mark>. Fixed early with <mark class="s">secondments and incentives</mark>.</p>
+<p class="small">On the chart only: budget at completion, estimate at completion, estimate to complete, variance at completion.</p>
+</section>
+
+<section class="wk" data-title="10 Development methodologies">
+<h2 id="sdlc">10 Software development methodologies (Lecture 10)</h2>
+<p><b>Methodology</b>: a framework to <mark>structure, plan and control</mark> the development of an information system.</p>
+<!--dg:sdlc--><figure class="dg"><svg viewBox="0 0 714 134" role="img" aria-label="The seven stages of the software development lifecycle"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs><rect class="b" x="4" y="4" width="160" height="52" rx="8"/><text x="84.0" y="27.0" text-anchor="middle">1 Feasibility</text><text class="s" x="84.0" y="44.0" text-anchor="middle">can it be done?</text><line class="ln" x1="167" y1="30.0" x2="183" y2="30.0" marker-end="url(#ah)"/><rect class="b" x="186" y="4" width="160" height="52" rx="8"/><text x="266.0" y="27.0" text-anchor="middle">2 Requirements</text><text class="s" x="266.0" y="44.0" text-anchor="middle">what is wanted</text><line class="ln" x1="349" y1="30.0" x2="365" y2="30.0" marker-end="url(#ah)"/><rect class="b" x="368" y="4" width="160" height="52" rx="8"/><text x="448.0" y="27.0" text-anchor="middle">3 Design</text><text class="s" x="448.0" y="44.0" text-anchor="middle">logical, physical</text><line class="ln" x1="531" y1="30.0" x2="547" y2="30.0" marker-end="url(#ah)"/><rect class="b" x="550" y="4" width="160" height="52" rx="8"/><text x="630.0" y="27.0" text-anchor="middle">4 Implementation</text><text class="s" x="630.0" y="44.0" text-anchor="middle">write the code</text><rect class="b" x="4" y="78" width="160" height="52" rx="8"/><text x="84.0" y="101.0" text-anchor="middle">5 Test</text><text class="s" x="84.0" y="118.0" text-anchor="middle">unit to UAT</text><line class="ln" x1="167" y1="104.0" x2="183" y2="104.0" marker-end="url(#ah)"/><rect class="b" x="186" y="78" width="160" height="52" rx="8"/><text x="266.0" y="101.0" text-anchor="middle">6 Deploy</text><text class="s" x="266.0" y="118.0" text-anchor="middle">go live</text><line class="ln" x1="349" y1="104.0" x2="365" y2="104.0" marker-end="url(#ah)"/><rect class="b" x="368" y="78" width="160" height="52" rx="8"/><text x="448.0" y="101.0" text-anchor="middle">7 Maintenance</text><text class="s" x="448.0" y="118.0" text-anchor="middle">fixes, patches</text></svg><figcaption>The software development lifecycle. In waterfall each stage must finish before the next begins.</figcaption></figure>
+<table>
+<tr><th>Stage</th><th>Key facts</th></tr>
+<tr><td>1 Feasibility study</td><td>On time? Within budget? With existing staff? <mark class="s">Buy vs build</mark>.</td></tr>
+<tr><td>2 Requirements analysis</td><td><mark>Business analysts</mark> write the specification: business rules, security roles, use cases, sample screens and reports. <mark class="s">Customer approves</mark> before design.</td></tr>
+<tr><td>3 Design</td><td><mark>Logical and physical</mark>. Reviewed by development, enterprise architect, operations, customers.</td></tr>
+<tr><td>4 Implementation</td><td>Code written, old code reused. <mark class="s">Unit testing starts here.</mark> Demonstrations begin.</td></tr>
+<tr><td>5 Test</td><td>Unit, integration, load, user acceptance.</td></tr>
+<tr><td>6 Deploy</td><td>Released to a <mark>live production environment</mark>. Complex systems in phases.</td></tr>
+<tr><td>7 Operate / maintenance</td><td>Support, fixes, patching.</td></tr>
+</table>
+<h3>Testing</h3>
+<table>
+<tr><th>Test</th><th>Checks</th><th>Example</th></tr>
+<tr><td>Unit</td><td><mark>One component</mark> works as intended</td><td>Fee payment validated</td></tr>
+<tr><td>Integration</td><td><mark>Modules together</mark>: defects in their interaction</td><td>Barcode scanner with warehouse system</td></tr>
+<tr><td>Load</td><td>Normal and <mark>high demand</mark>; near completion</td><td>Rush on online concert tickets</td></tr>
+<tr><td>User acceptance</td><td>Does its job in the real world; <mark class="s">last before go-live</mark></td><td>Users trying a student management system</td></tr>
+</table>
+<h3>Models</h3>
+<table>
+<tr><th>Model</th><th>Key facts</th></tr>
+<tr><td><b>Waterfall</b></td><td><mark>First process model</mark>; linear-sequential. Each phase needs the last one's deliverables; <mark class="x">no overlap</mark>. Simple. Typical in engineering design.</td></tr>
+<tr><td><b>Iterative</b></td><td>Start with a <mark>subset of requirements</mark>; enhance in repeated cycles, small portions (incremental). Suits: clear requirements, large software, future changes.</td></tr>
+<tr><td><b>Agile</b></td><td>Incremental and iterative, <mark>short cycles</mark>. Quick delivery, adapting to change, collaboration. <mark class="s">People and interactions over process and tools.</mark> Working software in weeks, not months.</td></tr>
+<tr><td><b>Scrum</b></td><td>An <mark>agile framework</mark>, named after rugby. Self-organising team that learns and reflects.</td></tr>
+</table>
+<!--dg:scrum--><figure class="dg"><svg viewBox="0 0 600 134" role="img" aria-label="Scrum: product backlog, sprint planning, sprint backlog, sprint, review and retrospective, finished work"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs><rect class="b" x="4" y="4" width="180" height="52" rx="8"/><text x="94.0" y="27.0" text-anchor="middle">Product backlog</text><text class="s" x="94.0" y="44.0" text-anchor="middle">everything wanted</text><line class="ln" x1="187" y1="30.0" x2="207" y2="30.0" marker-end="url(#ah)"/><rect class="b" x="210" y="4" width="180" height="52" rx="8"/><text x="300.0" y="27.0" text-anchor="middle">Sprint planning</text><text class="s" x="300.0" y="44.0" text-anchor="middle">choose the work</text><line class="ln" x1="393" y1="30.0" x2="413" y2="30.0" marker-end="url(#ah)"/><rect class="b" x="416" y="4" width="180" height="52" rx="8"/><text x="506.0" y="27.0" text-anchor="middle">Sprint backlog</text><text class="s" x="506.0" y="44.0" text-anchor="middle">this sprint’s work</text><rect class="a" x="4" y="78" width="180" height="52" rx="8"/><text x="94.0" y="101.0" text-anchor="middle">Sprint</text><text class="s" x="94.0" y="118.0" text-anchor="middle">1 to 4 weeks</text><line class="ln" x1="187" y1="104.0" x2="207" y2="104.0" marker-end="url(#ah)"/><rect class="b" x="210" y="78" width="180" height="52" rx="8"/><text x="300.0" y="101.0" text-anchor="middle">Review + retro</text><text class="s" x="300.0" y="118.0" text-anchor="middle">end of sprint</text><line class="ln" x1="393" y1="104.0" x2="413" y2="104.0" marker-end="url(#ah)"/><rect class="b" x="416" y="78" width="180" height="52" rx="8"/><text x="506.0" y="101.0" text-anchor="middle">Finished work</text><text class="s" x="506.0" y="118.0" text-anchor="middle">delivered</text></svg><figcaption>Scrum. Roles: product owner, scrum master, team. Inside the sprint, a daily stand-up every 24 hours.</figcaption></figure>
+</section>
+</main>
+
+<script src="../engine.js"></script>
+<script src="kit.js"></script>
+<script>boot()</script>
+</body>
+</html>

@@ -29,8 +29,9 @@ function mark(q,st){
   return q.pairs.filter((p,i)=>st.vals?.[i]===p[1]).length/q.pairs.length;
 }
 // A mock paper. A kit can lay out its own with KIT.mock; otherwise it is generated questions (if the kit has any) plus a random draw from the bank.
+const mockSize=()=>KIT.mockSize||[50,60,20,25];   // [full questions, full minutes, short questions, short minutes]
 function buildPaper(full){
-  const take=(t,n)=>shuf(BANK.filter(q=>q.t===t)).slice(0,n), gens=n=>Array.from({length:n},()=>gen()), N=full?50:20, G=full?14:8;
+  const take=(t,n)=>shuf(BANK.filter(q=>q.t===t)).slice(0,n), gens=n=>Array.from({length:n},()=>gen()), N=mockSize()[full?0:2], G=full?14:8;
   const paper=KIT.mock?KIT.mock(full,{take,gens}):typeof gen==='function'?[...gens(G),...shuf(BANK).slice(0,N-G)]:shuf(BANK).slice(0,N);
   return KIT.mockOrdered?paper:shuf(paper);   // mockOrdered: the kit lays its paper out in sections, like the real one
 }
@@ -410,7 +411,7 @@ const mockRoom=(()=>{
     ch=K.sb.channel('mock-'+KIT.id+'-'+c,{config:{broadcast:{self:true}}});
     ch.on('broadcast',{event:'paper'},({payload})=>{ if(sitting||(payload.to&&payload.to!==myId)||!Array.isArray(payload.qs)) return;
         // a latecomer is also told who has already finished
-        results=payload.results||{}; paper={qs:payload.qs,full:!!payload.full}; sitting=true; const limit=(paper.full?60:25)*60;
+        results=payload.results||{}; paper={qs:payload.qs,full:!!payload.full}; sitting=true; const limit=mockSize()[paper.full?1:3]*60;
         show('mock'); mockStart(paper.full,{qs:paper.qs,left:Math.max(30,limit-(Number(payload.elapsed)||0)),waiting,done}); paint() })
       .on('broadcast',{event:'done'},({payload})=>{ if(payload?.id){ results[payload.id]=payload; check() } })
       .on('presence',{event:'sync'},()=>{ const st=ch.presenceState(), was=people; people={}; Object.values(st).flat().forEach(p=>people[p.id]=p);
@@ -451,13 +452,13 @@ if(askDrill){ askDrill(); $('#v-drill p').after(levelPicker(askDrill)) }
 /* ---------- mock test ---------- */
 function mockIntro(){
   const b=$('#mbox'); b.innerHTML=''; b.classList.remove('only-wrong');
-  const full=el('button','btn primary','Full length: 50 questions, 60 minutes'), go=el('button','btn','Short: 20 questions, 25 minutes');
+  const full=el('button','btn primary',`Full length: ${mockSize()[0]} questions, ${mockSize()[1]} minutes`), go=el('button','btn',`Short: ${mockSize()[2]} questions, ${mockSize()[3]} minutes`);
   const row=el('div','ctl'); row.append(full,go); row.hidden=!!mockRoom?.active();   // in a room, the host starts the paper for everyone
   b.append(el('h2',null,'Timed mock test'),
     el('p',null,KIT.mockNote||'A timed run through the kinds of question on the real paper.'),
     el('p','muted','Nothing is marked until the end. Then you get a score and every question explained.'),
     el('p','muted','You can jump to any question by its number and flag ones to come back to. Select words in a question or its tables to highlight them; click a highlight to clear it.'), row);
-  full.hidden=!HAS_GEN&&BANK.length<50;   // a full paper needs 50 questions to draw from
+  full.hidden=!HAS_GEN&&BANK.length<mockSize()[0];   // a full paper needs 50 questions to draw from
   full.onclick=()=>mockStart(true); go.onclick=()=>mockStart(false);
   b.append(levelPicker(), el('p','muted small','The leaderboard shows the difficulty each score was set at.'));
   const live=liveMock();
@@ -604,7 +605,7 @@ async function mockStart(full,shared,resume){
   if(!qs) qs=localPaper(full);
   const MOCK_N=qs.length, states=resume?.states||qs.map(()=>undefined), flags=new Set(resume?.flags||[]);
   let i=Math.min(resume?.i||0,MOCK_N-1), w, ended=false;
-  const endsAt=resume?.endsAt||Date.now()+(shared?.left??(full?60:25)*60)*1000, timeLeft=()=>Math.round((endsAt-Date.now())/1000); let left=timeLeft();
+  const endsAt=resume?.endsAt||Date.now()+(shared?.left??mockSize()[full?1:3]*60)*1000, timeLeft=()=>Math.round((endsAt-Date.now())/1000); let left=timeLeft();
   const answered=hasAnswer;
   const keep=()=>{ if(shared||ended) return; try{localStorage.setItem(LIVE_KEY,JSON.stringify({full,lvl,ticket,qs,states,flags:[...flags],i,endsAt}))}catch{} };   // a room mock is not kept: the room would be gone
   const timer=el('span','timer');
