@@ -181,7 +181,7 @@
 <ul>
 <li>Four phrases: <mark>lead the team</mark>, <mark>manage project processes</mark>, <mark>achieve project objectives</mark>, <mark>apply tools and techniques</mark>.</li>
 <li>Day to day: manage the team's activities, deliver to the client, identify stakeholders, plan and organise the work.</li>
-<li>Competences: <mark>knowledge, personal, performance</mark>.</li>
+<li>Competences: <mark>knowledge</mark> (what you know), <mark>performance</mark> (what you can do with it), <mark>personal</mark> (how you behave while doing it).</li>
 </ul>
 <h3>Skills matrix</h3>
 <ul>
@@ -316,7 +316,8 @@
 <li><b>Critical path method</b> (CPM) = critical path analysis (CPA). Uses a <mark>network diagram</mark>.</li>
 <li><b>Critical path</b>: <mark>the longest sequence of dependent tasks</mark> = <mark class="s">the minimum completion time</mark>.</li>
 <li><b>Critical activities</b>: delay one and <mark class="x">the whole project is late</mark>.</li>
-<li><b>Float</b> (slack): <mark>how long a task can slip without moving the finish</mark>.</li>
+<li><b>Float</b> (slack): <mark>how long a task can slip without moving the finish</mark>. Slip by more and the excess lands on the finish date: 3 weeks of float, 5 weeks late → project 2 weeks late.</li>
+<li>Two paths tied for longest = <mark class="x">two critical paths</mark>. Shorten a critical activity and another path may become the longest.</li>
 </ul>
 <h3>Method</h3>
 <ol>
@@ -422,8 +423,9 @@
 </table>
 <pre>EV  = % complete × total budget
 PV  = total budget ÷ planned days × days gone
-SV  = EV − PV        SV% = SV ÷ PV × 100
-CV  = EV − AC        CV% = CV ÷ EV × 100</pre>
+SV  = EV − PV        SV% = SV ÷ PV × 100       so EV = PV + SV
+CV  = EV − AC        CV% = CV ÷ EV × 100       so AC = EV − CV
+On schedule exactly: EV = PV, so % complete = days gone ÷ planned days</pre>
 <table>
 <tr><th></th><th>Positive</th><th>Zero</th><th>Negative</th></tr>
 <tr><td>SV</td><td>Ahead of schedule</td><td>On schedule</td><td><mark class="x">Behind schedule</mark></td></tr>
