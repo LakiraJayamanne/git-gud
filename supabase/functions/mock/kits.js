@@ -3149,11 +3149,12 @@ const KIT={id:'co2301',title:'CO2301 Project Management',drillName:'Calculation 
     ['Lecture 6: scheduling 1, work breakdown',['wbs']],['Lecture 7: scheduling 2, critical path',['cpm']],['Lecture 8: managing risk',['risk']],
     ['Lecture 9: managing costs',['cost']],['Lecture 10: software development methodologies',['sdlc']]],
   drillIntro:'Freshly generated every time: critical path questions (completion time, float, earliest and latest starts) and earned value questions (EV, PV, the two variances and their percentages) and staffing costs. Work each one out on paper first.',
-  mockNote:'Shaped like the real test: 30 questions in 45 minutes, closed book, in lecture order. The harder questions on the real paper carry more marks, and the calculations (critical path, earned value and staffing cost) are the likely ones, so have paper and a calculator ready.',
+  mockNote:'Shaped like the real test: 30 questions in 45 minutes, closed book, in lecture order. Normal is all multiple choice, like the real paper is expected to be; Hard and Nightmare add matching, select-all and typed answers for practice. The harder questions on the real paper carry more marks, and the calculations (critical path, earned value and staffing cost) are the likely ones, so have paper and a calculator ready.',
   typeHint:'No options this time: work it out and type the answer. Money as 246000 or £246,000; percentages to 2 decimal places; a path as A-C-E.',
   mockSize:[30,45,15,22], mockOrdered:true,
   mock:full=>{ const rank=q=>level==='easy'?(q.hard?1:0):tough()?(q.hard?0:1):0;   // which pile a question is drawn from first
-    const by=(t,n)=>shuf(BANK.filter(q=>q.topic===t)).sort((a,b)=>rank(a)-rank(b)).slice(0,n), g=genSet;
+    // Easy and Normal are single-answer multiple choice throughout, as the real test is believed to be; Hard and Nightmare add the other formats
+    const by=(t,n)=>shuf(BANK.filter(q=>q.topic===t&&(tough()||q.t==='mc'))).sort((a,b)=>rank(a)-rank(b)).slice(0,n), g=genSet;
     return full
       ?[...by('proj',2),...by('succ',2),...g('succ',1),...by('team',3),...by('emp',1),...by('sponsor',2),...by('wbs',3),...by('cpm',1),...g('cpm',3),...by('risk',4),...by('cost',1),...g('cost',3),...by('sdlc',4)]
       :[...by('proj',1),...by('succ',1),...g('succ',1),...by('team',1),...by('sponsor',1),...by('wbs',2),...g('cpm',2),...by('risk',2),...by('cost',1),...g('cost',1),...by('sdlc',2)] }};

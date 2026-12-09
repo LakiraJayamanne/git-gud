@@ -39,6 +39,7 @@ K.BANK.filter(q=>q.typed).forEach(q=>assert.ok(q.typed.map(K.norm).includes(K.no
 // Hard and Nightmare: sums are typed, the hard pile is drawn first; Easy leaves the hard pile out when it can
 for(const lvl of ['hard','nightmare']){ const p=K.paperAt(true,lvl); assert.equal(p.length,30); assert.ok(p.filter(q=>q.t==='fill').length>=5,lvl+' has typed sums'); assert.ok(p.filter(q=>q.hard).length>=15,lvl+' draws the hard pile') }
 assert.equal(K.paperAt(true,'easy').filter(q=>q.hard&&!q.chk).length,0,'easy leaves out the hard pile');
+for(const lvl of ['easy','normal']) for(let i=0;i<20;i++) assert.ok(K.paperAt(i%2===0,lvl).every(q=>q.t==='mc'),lvl+' is all multiple choice');
 { const q=K.paperAt(true,'nightmare').find(q=>q.t==='fill'); assert.equal(K.mark(q,{vals:[q.show[0]]}),1); assert.equal(K.mark(q,{vals:['definitely wrong']}),0) }
 for(let i=0;i<50;i++){ assert.equal(K.buildPaper(true).length,30); assert.equal(K.buildPaper(false).length,15) }
 console.log(`co2301 kit: ${K.BANK.length} bank questions, ${K.CARDS.length} cards, ${K.GENS.length} generators (${n} generated questions checked), all checks passed`);
