@@ -94,10 +94,10 @@
 <h3>Types of network</h3>
 <table>
 <tr><th>Scale</th><th>Covers</th><th>Examples</th></tr>
-<tr><td><b>PAN</b></td><td>One person</td><td>Bluetooth, RFID, NFC, infrared</td></tr>
-<tr><td><b>LAN</b></td><td>A building, privately owned</td><td>Ethernet (802.3), Wi-Fi (802.11)</td></tr>
-<tr><td><b>MAN</b></td><td>A city or campus, joining LANs</td><td>JANET</td></tr>
-<tr><td><b>WAN</b></td><td>A country or continent</td><td>ISP networks</td></tr>
+<tr><td><b>PAN</b> personal area network</td><td>One person</td><td>Bluetooth, RFID, NFC, infrared</td></tr>
+<tr><td><b>LAN</b> local area network</td><td>A building, privately owned</td><td>Ethernet (802.3), Wi-Fi (802.11)</td></tr>
+<tr><td><b>MAN</b> metropolitan area network</td><td>A city or campus, joining LANs</td><td>JANET</td></tr>
+<tr><td><b>WAN</b> wide area network</td><td>A country or continent</td><td>ISP networks</td></tr>
 </table>
 <table>
 <tr><th>Distance (slide table)</th><th>Where</th><th>Network</th></tr>
@@ -123,7 +123,7 @@
 <li><b>Interface</b>: <mark>between adjacent layers on the same machine</mark>. Real data only moves through the physical medium; peer-to-peer links are virtual.</li>
 <li><b>Connection-oriented</b> = <mark>telephone</mark>. <b>Connectionless</b> = <mark>post</mark>.</li>
 <li><b>Service primitive</b>: a basic operation; calling one <mark class="s">hands control to the OS (kernel mode)</mark>.</li>
-<li>Six primitives (connection-oriented): <b>LISTEN</b> (block waiting for a connection) · <b>CONNECT</b> (to a waiting peer) · <b>ACCEPT</b> (an incoming connection) · <b>RECEIVE</b> (block waiting for a message) · <b>SEND</b> · <b>DISCONNECT</b>.</li>
+<li>Six primitives (connection-oriented): <b>LISTEN</b> (block waiting for a connection) · <b>CONNECT</b> (to a waiting peer) · <b>ACCEPT</b> (an incoming connection) · <b>RECEIVE</b> (block waiting for a message) · <b>SEND</b> (a message to the peer) · <b>DISCONNECT</b> (terminate the connection).</li>
 <li>Client-server exchange = <mark>6 packets</mark>: connect request → accept response → request for data → reply → disconnect → disconnect.</li>
 <li>Layers 5 to 7: <mark>application support</mark>. Layers 1 to 4: <mark>data delivery</mark>.</li>
 </ul>
@@ -166,7 +166,7 @@
 </ul>
 <table>
 <tr><th>Encoding</th><th>How</th></tr>
-<tr><td><b>NRZ</b></td><td>One level per bit. <mark class="x">Loses sync on long runs</mark>: if the receiver's clock runs slower, it misses bits.</td></tr>
+<tr><td><b>NRZ</b></td><td>One level per bit. <mark class="x">Loses sync on long runs</mark>: if the receiver's clock runs slower, it samples at the wrong moments and the data is corrupted.</td></tr>
 <tr><td><b>Manchester</b></td><td><mark class="s">Transition mid-bit</mark>: 1 = high→low, 0 = low→high. Data combined with the clock.</td></tr>
 <tr><td><b>4B/5B</b></td><td>Adds redundant bits.</td></tr>
 </table>
@@ -235,7 +235,7 @@
 <li>traceroute sends 3 probes per hop, usually <mark class="s">UDP</mark>; <code>mtr -T</code> uses <mark class="s">TCP</mark>. Firewalls treat them differently, so results differ.</li>
 <li><b>Windows ping</b>: 4 requests, 32 bytes each, shows % loss. Statistics read <mark class="x">Minimum, Maximum, Average</mark> (Linux: min/avg/max). Each reply shows <code>TTL=</code>, what was left on arrival.</li>
 <li><b>tracert</b>: maximum of 30 hops; hop 1 is your own gateway. <mark class="x">"Request timed out" mid-path is not a failure</mark> if later hops answer.</li>
-<li><b>ipconfig</b> shows: IPv4 address, subnet mask (dotted), default gateway, IPv6. <code>fe80::</code> = <mark>link-local IPv6</mark>. "Media disconnected" = adapter not in use.</li>
+<li><b>ipconfig</b> shows: IPv4 address, subnet mask (dotted), default gateway, IPv6. <code>fe80::</code> = <mark>link-local IPv6</mark>. "Media disconnected" = that adapter is not connected to a network.</li>
 <li><b>Resolve-DnsName</b>: A and AAAA rows together. Its <b>TTL</b> column = <mark>seconds the answer may be cached</mark> (not the IP hop count).</li>
 <li>whois on a domain also lists name servers, status, created and expiry dates.</li>
 <li>whois on an IP shows the registry (RIPE NCC) first: follow the referral.</li>
@@ -279,7 +279,7 @@
 <tr><td>Protocol</td><td>What it carries, e.g. TCP (6)</td></tr>
 <tr><td>Total length</td><td>Whole datagram, max 65,535</td></tr>
 <tr><td>Identification, flags, offset</td><td>Fragmentation</td></tr>
-<tr><td>TTL</td><td>Kills packets that travel too long</td></tr>
+<tr><td>TTL (time to live)</td><td>Kills packets that travel too long</td></tr>
 <tr><td>Header checksum</td><td>Corrupt header</td></tr>
 </table>
 <h3>Addresses</h3>
