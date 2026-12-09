@@ -31,6 +31,7 @@ for q in json.load(open(sys.argv[1], encoding='utf-8')):
     if k in ('net', 'bc', 'range', 'same'):
         net = ipaddress.ip_interface(f"{c['ip']}/{c['p']}").network
         assert q['sql'] == f"{c['ip']}/{c['p']}"
+        assert ipaddress.ip_address(c['ip']) not in (net.network_address, net.broadcast_address), ('the given host is not a usable address', q['sql'])
         if k == 'net': same(net.network_address)
         if k == 'bc': same(net.broadcast_address)
         if k == 'range': same(f"{net.network_address + 1} to {net.broadcast_address - 1}")

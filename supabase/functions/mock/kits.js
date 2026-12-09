@@ -1046,6 +1046,7 @@ const hostsOf=p=>2**(32-p)-2;
 const blockWhy=(ip,p)=>p>=24?`A /${p} has blocks of ${2**(32-p)} addresses in the last octet, and .${ip&255} falls in the block that starts at .${netOf(ip,p)&255}.`
   :`A /${p} mask is ${ipStr(maskOf(p))}: the third octet comes in blocks of ${2**(24-p)}, ${(ip>>>8)&255} falls in the block that starts at ${(netOf(ip,p)>>>8)&255}, and the whole last octet is host bits.`;
 const rndIp=()=>{const [a,b]=pick([[192,168],[10,rnd(0,255)],[172,rnd(16,31)],[143,210],[132,56]]); return ipInt(a,b,rnd(0,254),rnd(1,254))};
+const hostIp=p=>{ for(;;){ const ip=rndIp(); if(ip!==netOf(ip,p)&&ip!==bcOf(ip,p)) return ip } };   // a usable host address for a /p
 const maxData=mtu=>8*Math.floor((mtu-HDR)/8);            // most data a fragment that is not the last can carry
 // Split fragments [{data, off (bytes into the original payload), mf}] for a link with this MTU.
 function fragment(frags,mtu){
@@ -1067,9 +1068,9 @@ const fragTable=fr=>fr.map((f,i)=>`fragment ${i+1}: ${f.data} bytes of data, off
 const GENS=[
  ['ip',()=>{ const p=rnd(20,30), h=hostsOf(p), o=numQ(h,[h+2,h+1,2*(h+2)-2,(h+2)/2-2,h-2]);
    return o&&{q:`How many usable host addresses does a /${p} network have?`,...o,why:`32 − ${p} = ${32-p} host bits, so 2^${32-p} = ${commas(h+2)} addresses. Take away the network address and the broadcast address: ${commas(h)}.`,chk:{k:'hosts',p,ans:h}} }],
- ['ip',()=>{ const p=rnd(22,30), ip=rndIp(), net=netOf(ip,p), bc=bcOf(ip,p), o=strQ(ipStr(net),[ipStr(bc),ipStr(netOf(ip,24)),ipStr(net+1),ipStr(netOf(ip,p-1)),ipStr(net+2**(32-p)),ipStr(ip)]);
+ ['ip',()=>{ const p=rnd(22,30), ip=hostIp(p), net=netOf(ip,p), bc=bcOf(ip,p), o=strQ(ipStr(net),[ipStr(bc),ipStr(netOf(ip,24)),ipStr(net+1),ipStr(netOf(ip,p-1)),ipStr(net+2**(32-p)),ipStr(ip)]);
    return o&&{q:'What is the network address of the subnet this host is on?',sql:`${ipStr(ip)}/${p}`,...o,why:`${blockWhy(ip,p)} So the network address is ${ipStr(net)} (all host bits 0).`,chk:{k:'net',ip:ipStr(ip),p,ans:ipStr(net)}} }],
- ['ip',()=>{ const p=rnd(22,30), ip=rndIp(), net=netOf(ip,p), bc=bcOf(ip,p), o=strQ(ipStr(bc),[ipStr(net),ipStr(bcOf(ip,24)),ipStr(bc-1),ipStr(bcOf(ip,p-1)),ipStr(bc+1),ipStr(ip)]);
+ ['ip',()=>{ const p=rnd(22,30), ip=hostIp(p), net=netOf(ip,p), bc=bcOf(ip,p), o=strQ(ipStr(bc),[ipStr(net),ipStr(bcOf(ip,24)),ipStr(bc-1),ipStr(bcOf(ip,p-1)),ipStr(bc+1),ipStr(ip)]);
    return o&&{q:'What is the broadcast address of the subnet this host is on?',sql:`${ipStr(ip)}/${p}`,...o,why:`${blockWhy(ip,p)} The subnet runs from ${ipStr(net)} to ${ipStr(bc)}; the last address (all host bits 1) is the broadcast address.`,chk:{k:'bc',ip:ipStr(ip),p,ans:ipStr(bc)}} }],
  ['ip',()=>{ const p=rnd(17,30), o=strQ(ipStr(maskOf(p)),[p-1,p+1,p+2,p-2].filter(x=>x>=16&&x<=32).map(x=>ipStr(maskOf(x))).concat(ipStr(~maskOf(p)>>>0)));
    return o&&{q:`What is the subnet mask for a /${p} network?`,...o,why:`${p} leading 1 bits, then ${32-p} zeros: ${ipStr(maskOf(p))}.`,chk:{k:'mask',p,ans:ipStr(maskOf(p))}} }],
@@ -1079,9 +1080,9 @@ const GENS=[
    return o&&{q:`A department needs ${need} hosts. Which is the smallest subnet that is big enough?`,...o,why:`${need} hosts need ${need+2} addresses with the network and broadcast addresses. The smallest power of 2 that fits is ${2**(32-p)}, which is a /${p} (${hostsOf(p)} usable).`,chk:{k:'fit',need,ans:p}} }],
  ['ip',()=>{ const p=rnd(25,30), n=2**(p-24), o=numQ(n,[hostsOf(p),2**(32-p),n*2,n/2,n+2]);
    return o&&{q:`The network 192.168.${rnd(0,254)}.0/24 is divided into /${p} subnets. How many subnets is that?`,...o,why:`${p} − 24 = ${p-24} extra network bits, so 2^${p-24} = ${n} subnets, each with ${2**(32-p)} addresses (${hostsOf(p)} usable).`,chk:{k:'subnets',p,ans:n}} }],
- ['ip',()=>{ const p=rnd(24,29), ip=rndIp(), net=netOf(ip,p), bc=bcOf(ip,p), r=(a,b)=>`${ipStr(a)} to ${ipStr(b)}`, o=strQ(r(net+1,bc-1),[r(net,bc),r(net+1,bc),r(net,bc-1),r(net+2,bc-2)]);
+ ['ip',()=>{ const p=rnd(24,29), ip=hostIp(p), net=netOf(ip,p), bc=bcOf(ip,p), r=(a,b)=>`${ipStr(a)} to ${ipStr(b)}`, o=strQ(r(net+1,bc-1),[r(net,bc),r(net+1,bc),r(net,bc-1),r(net+2,bc-2)]);
    return o&&{q:'What is the range of usable host addresses on this host\'s subnet?',sql:`${ipStr(ip)}/${p}`,...o,pickOnly:true,why:`The subnet runs from ${ipStr(net)} (network address) to ${ipStr(bc)} (broadcast address). Everything in between can be given to hosts.`,chk:{k:'range',ip:ipStr(ip),p,ans:[ipStr(net+1),ipStr(bc-1)]}} }],
- ['ip',()=>{ const p=rnd(25,29), size=2**(32-p), ip=rndIp(), net=netOf(ip,p), base=netOf(ip,24);
+ ['ip',()=>{ const p=rnd(25,29), size=2**(32-p), ip=hostIp(p), net=netOf(ip,p), base=netOf(ip,24);
    const inside=net+1+rnd(0,size-3), others=[net-size,net+size,net+2*size,net-2*size].filter(n=>netOf(n,24)===base).map(n=>n+1+rnd(0,size-3));
    if(inside===ip||others.length<3) return null;
    const all=shuf([inside,...shuf(others).slice(0,3)]);
@@ -1108,7 +1109,7 @@ const GENS=[
    return o&&{q:`Fragment ${k+1} of ${fr.length} arrives. What are its MF flag and fragment offset?`,sql:`Data (excluding header): ${commas(data)} bytes\nNetwork MTU: ${commas(mtu)} bytes\nIP header: 20 bytes, DF = 0, no options`,...o,why:`${k===fr.length-1?'It is the final fragment, so MF = 0.':'More fragments follow it, so MF = 1.'} Its data starts at byte ${f.off} of the payload, and ${f.off} ÷ 8 = ${f.off/8}.`,chk:{k:'mfoff',mtu,data,n:k+1,ans:[f.mf,f.off/8]}} }],
  ['frag',()=>{ const [m1,m2]=pick([[2000,1200],[1500,1000],[2000,1000],[1500,800],[1400,576]]), data=rnd(20,60)*100, first=fragment(whole(data),m1), second=fragment(first,m2), n=second.length;
    const o=numQ(n,[first.length,n+1,n-1,fragment(whole(data),m2).length,n+2]);
-   return o&&{q:'The datagram crosses two networks, one after the other. How many fragments reach the destination?',sql:`Data (excluding header): ${commas(data)} bytes\nFirst network MTU: ${commas(m1)} bytes\nSecond network MTU: ${commas(m2)} bytes\nIP header: 20 bytes, DF = 0, no options`,...o,why:`First network (${maxData(m1)} bytes of data per full fragment): ${first.length} fragments. On the second network each fragment longer than ${commas(m2)} bytes is split again (${maxData(m2)} bytes per piece); the rest pass unchanged. Arriving: ${fragTable(second)}.`,chk:{k:'two',m1,m2,data,ans:n}} }],
+   return o&&{q:'The datagram crosses two networks, one after the other. How many fragments reach the destination?',sql:`Data (excluding header): ${commas(data)} bytes\nFirst network MTU: ${commas(m1)} bytes\nSecond network MTU: ${commas(m2)} bytes\nIP header: 20 bytes, DF = 0, no options`,...o,why:`First network (${maxData(m1)} bytes of data per full fragment): ${first.length} fragments. On the second network every fragment whose total length (data + 20) is over ${commas(m2)} bytes is split again, ${maxData(m2)} bytes per piece, and that can include the last one; the rest pass unchanged. Arriving: ${fragTable(second)}.`,chk:{k:'two',m1,m2,data,ans:n}} }],
 
  ['route',()=>{ const w={AB:rnd(1,9),AC:rnd(1,9),BC:rnd(1,9),BD:rnd(1,9),CE:rnd(1,9),DE:rnd(1,9)};
    const paths=[['A → B → D → E',w.AB+w.BD+w.DE],['A → C → E',w.AC+w.CE],['A → B → C → E',w.AB+w.BC+w.CE],['A → C → B → D → E',w.AC+w.BC+w.BD+w.DE]];
@@ -1162,7 +1163,7 @@ const FILLGENS=[
  ()=>['sock','Complete the line that turns the message into bytes and sends it.','conn.sendall(reply.___("utf-8"))',[['encode']],'Sockets send bytes, so text is encoded first.',['encode']],
  ()=>['sock','Complete the UDP client: send a datagram to the server, then wait for the reply.','client_socket.___(message.encode("utf-8"), (HOST, PORT))\ndata, server_address = client_socket.___(1024)',[['sendto'],['recvfrom']],'UDP names the destination on every send. recvfrom returns the data and who sent it.',['sendto','recvfrom']],
  ()=>['sock','Complete the UDP server: receive a datagram, then reply to its sender.','data, addr = server_socket.___(1024)\nserver_socket.___(response.encode("utf-8"), addr)',[['recvfrom'],['sendto']],'recvfrom tells the server who sent the message, so sendto can reply to that address.',['recvfrom','sendto']],
- ()=>['sock','Complete the chat loop so that it stops when the other side has closed the connection.','data = conn.recv(1024)\nif ___ data:\n    ___',[['not'],['break']],'recv returns no bytes once the other side has closed, so "if not data: break" leaves the loop.',['not','break']],
+ ()=>['sock','Complete the chat loop so that it leaves the loop when the other side has closed the connection.','data = conn.recv(1024)\nif ___ data:\n    ___',[['not'],['break']],'recv returns no bytes once the other side has closed, so "if not data: break" leaves the loop.',['not','break']],
 ];
 function genFill(f){const[topic,q,code,a,why,show]=(f||pick(FILLGENS))(); return{t:'fill',topic,q,code,a,why,show,hint:KIT.fillHint}}
 
