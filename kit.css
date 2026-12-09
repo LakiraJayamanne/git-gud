@@ -9,7 +9,7 @@
    gets recall mode on its bold terms. theme.js builds the contents rail, the tools rail and the scroll tracking. */
 
 .bar-in{max-width:1560px}
-#v-notes.nk{max-width:1560px;display:grid;gap:24px 40px;align-items:start;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "side" "main"}
+#v-notes.nk{max-width:1560px;display:grid;gap:24px 40px;align-items:start;grid-template-columns:minmax(0,1fr);grid-template-areas:"head" "main" "side"}
 .nk-head{grid-area:head}
 .nk-head h1{font:800 2rem/1.12 var(--mono);letter-spacing:-.03em;margin:0}
 .nk-head p{font-size:1rem}
@@ -70,3 +70,6 @@
 .ref dd{margin:0}
 .ref code{font:600 .82rem var(--mono);background:color-mix(in srgb,var(--fg) 8%,transparent);padding:1px 6px;border-radius:6px;white-space:nowrap}
 .nk-side>.wk h2+h3{border-top:0;padding-top:0}
+
+/* small screens: a wide diagram scrolls sideways at a readable size instead of shrinking */
+@media (max-width:700px){.dg{overflow-x:auto}.dg svg{min-width:620px}}
