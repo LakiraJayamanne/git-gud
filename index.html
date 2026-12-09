@@ -140,7 +140,9 @@ pre.pad{font:400 .82rem/1.6 var(--mono);white-space:pre-wrap;color:var(--fg);mar
 .quietlink{color:var(--muted);font:500 .85rem var(--mono)}
 /* the sign-in box, written as a short Python file */
 .py code{white-space:pre-wrap}.py i{font-style:normal;color:var(--muted)}.py b{font-weight:400;color:var(--teal)}.py u{text-decoration:none;color:var(--amber)}
-.py input{width:min(12em,52vw);color:var(--teal)}
+.py input{width:15em;max-width:100%;min-width:10em;color:var(--teal)}
+@supports (field-sizing:content){.py input{width:auto;field-sizing:content}}   /* the field grows with what is typed, up to the width of the box */
+.py input:-webkit-autofill{-webkit-text-fill-color:var(--teal);box-shadow:0 0 0 99px var(--sunk) inset;caret-color:var(--fg)}
 #py .say{font:500 .85rem/1.5 var(--mono)}#py .say.no{color:var(--bad)}#py .say.ok{color:var(--good)}
 .say{min-height:0}
 </style>
