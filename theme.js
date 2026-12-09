@@ -43,7 +43,7 @@ const kit={
   act,
   log(kitId,topic,score){                                 // call once per answered question, score 0..1
     const d=act.days[dayKey(new Date())]??={n:0,c:0}, t=act.topics[kitId+':'+topic]??={n:0,c:0};
-    d.n++; d.c+=score; t.n++; t.c+=score; save('sk.act',act); touch();
+    d.n++; d.c+=score; t.n++; t.c+=score; act.last={kit:kitId,topic,at:Date.now()}; save('sk.act',act); touch();
   },
   streak(){ let d=new Date(), n=0; if(!act.days[dayKey(d)]) d=shift(d,-1);    // today not started yet does not break it
     while(act.days[dayKey(d)]){n++; d=shift(d,-1)} return n },
@@ -68,6 +68,7 @@ const allDue=()=>Object.fromEntries(Object.keys(localStorage).filter(k=>k.starts
 const busier=(a,b)=>!a?b:!b?a:(b.n>a.n?b:a);
 function mergeIn(remote,withPrefs=true){
   for(const part of ['days','topics']) for(const [k,v] of Object.entries(remote.activity?.[part]||{})) act[part][k]=busier(act[part][k],v);
+  const rl=remote.activity?.last; if(rl&&(!act.last||rl.at>act.last.at)) act.last=rl;   // the most recent work, whichever device it was on
   save('sk.act',act);
   for(const [kitId,items] of Object.entries(remote.due||{})){ const mine=load('sk.due.'+kitId,{});
     // ponytail: a question cleared on one device can come back from another. Harmless for a review queue; needs tombstones to fix.
@@ -114,7 +115,7 @@ function initAuth(){
     if(ev==='PASSWORD_RECOVERY') account('recover'); else if(user&&!profile&&user.id!==was) account();
   },0));
 }
-Object.defineProperties(kit,{sb:{get:()=>sb},user:{get:()=>user},profile:{get:()=>profile}});
+Object.defineProperties(kit,{sb:{get:()=>sb},user:{get:()=>user},profile:{get:()=>profile},account:{value:m=>account(m)}});
 kit.touch=touch; kit.account=m=>account(m);
 kit.report=async(kitId,question,note)=>{ if(!sb) return false;
   const {error}=await sb.from('reports').insert({kit:kitId,question:question.slice(0,600),note:(note||'').slice(0,500)}); return !error };
