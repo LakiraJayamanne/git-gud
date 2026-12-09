@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<title>My files: git gud</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=JetBrains+Mono:wght@400..800&display=swap">
+<style>
+:root{--bg:#f7f3f9;--surface:#fff;--sunk:#efe9f5;--fg:#262033;--muted:#6b6480;--line:#e2dbec;--ink:#1d1a2b;--amber:#f0a030;--good:#0f8f76;--bad:#c9304f;--link:#9a5a00;
+--sans:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#1d1a2b;--surface:#28243a;--sunk:#221f33;--fg:#f2edf7;--muted:#aaa2c0;--line:#3a3552;--amber:#ffbd69;--good:#57cdb0;--bad:#ff8fa0;--link:#ffbd69;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs,17px)/1.55 var(--sans)}
+.wrap{max-width:860px;margin:0 auto;padding:0 24px 60px}
+a{color:var(--link)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:6px}
+.top{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:22px 0}
+.top b{font:800 1.15rem var(--mono);letter-spacing:-.02em;margin-right:auto}
+.top b a{color:inherit;text-decoration:none}
+.top b span{color:var(--link)}
+.top>a{font:500 .95rem var(--mono);text-decoration:none;color:var(--muted)}
+.top>a:hover{color:var(--fg)}
+h1{font:800 clamp(1.6rem,3.4vw,2.3rem)/1.15 var(--mono);letter-spacing:-.03em;margin:4vh 0 8px}
+h2{font:600 .9rem var(--mono);margin:0}
+.lede{color:var(--muted);margin:0 0 26px;max-width:40em}
+.card{border:1px solid var(--line);border-radius:20px;background:var(--surface);margin:0 0 20px;overflow:hidden}
+.card>h2{padding:14px 20px;background:var(--sunk);border-bottom:1px solid var(--line)}
+.card>.in{padding:16px 20px;display:grid;gap:12px}
+.item{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 20px;border-top:1px solid var(--line);min-width:0}
+.item:first-of-type{border-top:0}
+.item>span:first-child{flex:1 1 14em;min-width:0;overflow-wrap:anywhere}
+.item strong{font:700 1rem var(--mono)}
+.item small,.note{color:var(--muted);font-size:.9rem}
+.item small{display:block}
+.note{margin:0}
+button,select{font:600 .88rem var(--mono);padding:8px 18px;border-radius:999px;border:1px solid var(--amber);background:var(--amber);color:var(--ink);cursor:pointer}
+button.quiet,select{background:var(--surface);color:var(--fg);border-color:var(--line)}
+button.danger{background:none;color:var(--bad);border-color:var(--line)}
+select{padding:8px 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}
+.tabs button{background:var(--surface);color:var(--fg);border-color:var(--line)}
+.tabs button[aria-pressed=true]{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.check{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.check li{display:flex;gap:10px;align-items:baseline}
+.check li::before{content:"\25CB";color:var(--muted);font-family:var(--mono)}
+.check li.have::before{content:"\2713";color:var(--good);font-weight:800}
+.check li.have{color:var(--muted)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center}
+.drop.over{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 12%,var(--surface))}
+#say{min-height:1.5em;margin:0 0 14px;color:var(--bad)}
+</style>
+<script src="theme.js"></script>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><b><a href="./"><span aria-hidden="true">$ </span>git gud</a></b><a href="./#kits">Kits</a><a href="files.html">My files</a></header>
+<main id="main"><p class="note">Loading…</p></main>
+<p id="say" role="status"></p>
+</div>
+
+<script>
+// My files: one private space per person for their own course files. The rules live in supabase.sql
+// ("own files: ..."): a file sits under <user id>/<kit>/<type>/<name> and only that user can touch it.
+// Nothing here can share a file with anyone else, on purpose.
+const $=s=>document.querySelector(s), K=window.studyKit, main=$('#main');
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const say=t=>$('#say').textContent=t||'';
+const when=d=>new Date(d).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'});
+const size=b=>b>=1048576?(b/1048576).toFixed(1)+' MB':Math.max(1,Math.round(b/1024))+' KB';
+const ACCEPT='.pdf,.pptx,.docx,.txt,.png,.jpg,.jpeg', MAX=10*1048576, QUOTA=50*1048576;
+// storage keys allow only a narrow set of characters
+const safe=n=>n.normalize('NFKD').replace(/[^\w.\- ()]/g,'_').slice(0,120);
+
+const TYPES={lecture:'Lecture',lab:'Lab or tutorial',paper:'Past paper or mock',other:'Other'};
+// Sorts a file by its name. Papers first: "Class Test 2 Mock" also says "class"; labs before lectures: "Week 20 Lab Activity".
+// ponytail: file names only. Reading the first page would sort the "Other" pile too; add it when kits are generated from these files.
+function sort(name){ const n=name.toLowerCase();
+  if(/past|paper|exam|mock|\btest\b|solutions?\b/.test(n)) return 'paper';
+  if(/\blab|tutorial|worksheet|practi[cs]e|activity|exercise|sheet/.test(n)) return 'lab';
+  if(/lec|slide|week|\.pptx$/.test(n)) return 'lecture';
+  return 'other' }
+
+// What to fetch from Blackboard for each kit. A line is ticked when one of your file names matches it.
+const KITS={
+  co2101:{name:'CO2101 Networking',need:[
+    ['Networking lectures, module weeks 7 to 10 (introduction, physical and data link, network, transport and application)',/lec|week ?(7|8|9|10|17|18|19|20)\b/i],
+    ['IP addressing tutorial',/ip.?address|tutorial/i],
+    ['MTU practice questions and solutions',/mtu|fragment/i],
+    ['Lab 4 (network commands)',/lab ?4/i],
+    ['Lab 5 (sockets)',/lab ?5/i]]},
+  co2301:{name:'CO2301 Project Management',need:[
+    ['Lectures 1 to 10',/lecture ?\d+/i],
+    ['Weekly lab activity sheets',/lab activity|activity ?\d+/i]]},
+  co2102:{name:'CO2102 Databases',need:[
+    ['Weekly lecture slides',/week ?\d+|lec/i],
+    ['Lab and tutorial sheets',/lab|tutorial/i],
+    ['Practice or mock test',/mock|practice|test/i]]},
+  co2123:{name:'CO2123 Software Architecture and System Development',need:[
+    ['Lecture slides',/lec|week/i],
+    ['Lab sheets',/lab/i],
+    ['Class test mocks',/mock|test/i]]}};
+let kit=new URLSearchParams(location.search).get('kit'); if(!KITS[kit]) kit=Object.keys(KITS)[0];
+
+// sign-in events also fire when the tab regains focus: only redraw when who is signed in has changed
+let seen; addEventListener('sk-auth',()=>{ const now=(K.user?.id||'')+'/'+(K.profile?.name||''); if(now!==seen){seen=now; render()} });
+
+// every file this person holds, across all kits: [{kit,type,name,path,size,created}]
+async function all(store){ const out=[], uid=K.user.id;
+  await Promise.all(Object.keys(KITS).flatMap(k=>Object.keys(TYPES).map(async t=>{
+    const {data,error}=await store.list(`${uid}/${k}/${t}`,{limit:200,sortBy:{column:'name',order:'asc'}}); if(error) throw error;
+    for(const f of data||[]) if(f.id) out.push({kit:k,type:t,name:f.name,path:`${uid}/${k}/${t}/${f.name}`,size:f.metadata?.size||0,created:f.created_at}) })));
+  return out.sort((a,b)=>a.name.localeCompare(b.name,undefined,{numeric:true})) }
+
+async function render(){
+  say('');
+  if(!K.user||!K.profile){
+    main.innerHTML=`<h1>My files</h1><p class="lede">One private place for your own slides, lab sheets and past papers, sorted by module. Only you can see them. It needs an account, so your files can be kept apart from everyone else's.</p>
+      <button id="in">${K.user?'Choose a display name':'Sign in or create an account'}</button>`;
+    $('#in').onclick=()=>K.account(); return }
+  const store=K.sb.storage.from('sources'); let files;
+  try{ files=await all(store) }catch{ main.innerHTML='<h1>My files</h1><p class="lede">My files is not switched on yet. Check back soon.</p>'; return }
+  const here=files.filter(f=>f.kit===kit), used=files.reduce((n,f)=>n+f.size,0), k=KITS[kit];
+  document.title='My files: '+k.name+': git gud';
+  main.innerHTML=`<h1>My files</h1><p class="lede">Your own slides, lab sheets and past papers, sorted by module. Only you can see or open them, and nothing here can be shared with anyone else.</p>
+    <div class="tabs" role="group" aria-label="Module">${Object.entries(KITS).map(([id,x])=>`<button type="button" data-kit="${id}" aria-pressed="${id===kit}">${id.toUpperCase()}${files.some(f=>f.kit===id)?' · '+files.filter(f=>f.kit===id).length:''}</button>`).join('')}</div>
+    <div class="card"><h2>What to get from Blackboard · ${esc(k.name)}</h2><div class="in">
+      <ul class="check">${k.need.map(([label,re])=>`<li class="${here.some(f=>re.test(f.name))?'have':''}">${esc(label)}</li>`).join('')}</ul>
+      <p class="note">Download these yourself from the module's Blackboard page, then add them below. A line is ticked when one of your file names matches it.</p></div></div>
+    <div class="card"><h2>Add files</h2><div class="in">
+      <div class="drop" id="drop"><p class="note">Drop files here, or choose them. They are sorted into lectures, labs and past papers by name, and you can change where each one goes.</p>
+        <div class="row" style="justify-content:center;margin-top:10px"><input type="file" id="up" multiple accept="${ACCEPT}" aria-label="Add files"></div></div>
+      <p class="note">Only add material you are allowed to use for your own study. PDF, PowerPoint, Word, text or images, up to 10 MB each. You have used ${size(used)} of 50 MB.</p></div></div>
+    ${Object.entries(TYPES).map(([t,label])=>{ const fs=here.filter(f=>f.type===t); return fs.length?`<div class="card"><h2>${label} · ${fs.length}</h2>${fs.map(f=>`<div class="item"><span><strong>${esc(f.name)}</strong><small>${size(f.size)} · added ${when(f.created)}</small></span>
+      <select data-move="${esc(f.path)}" aria-label="Where ${esc(f.name)} is sorted">${Object.entries(TYPES).map(([v,l])=>`<option value="${v}"${v===t?' selected':''}>${l}</option>`).join('')}</select>
+      <button class="quiet" data-open="${esc(f.path)}">Open</button><button class="danger" data-rm="${esc(f.path)}" aria-label="Delete ${esc(f.name)}">Delete</button></div>`).join('')}</div>`:'' }).join('')}
+    ${here.length?'':'<p class="note" style="margin-bottom:20px">No files for this module yet.</p>'}
+    ${files.length?`<div class="row"><button class="danger" id="wipe">Delete all my files</button><span class="note">${files.length} file${files.length===1?'':'s'} across all modules.</span></div>`:''}`;
+
+  main.querySelectorAll('[data-kit]').forEach(b=>b.onclick=()=>{ kit=b.dataset.kit; history.replaceState(null,'','?kit='+kit); render() });
+  const add=async list=>{ const bad=[]; let total=used;
+    for(const f of list){ say('Uploading '+f.name+'…');
+      if(f.size>MAX){ bad.push(f.name+' is over 10 MB'); continue }
+      if(total+f.size>QUOTA){ bad.push(f.name+' would take you over 50 MB. Delete something first'); continue }
+      const r=await store.upload(`${K.user.id}/${kit}/${sort(f.name)}/${safe(f.name)}`,f);
+      if(r.error) bad.push(f.name+': '+(/exists/i.test(r.error.message)?'you already have a file with that name here':/mime|type/i.test(r.error.message)?'that kind of file is not accepted':r.error.message));
+      else total+=f.size }
+    await render(); say(bad.join('. ')) };
+  $('#up').onchange=e=>add([...e.target.files]);
+  const drop=$('#drop');
+  drop.ondragover=e=>{ e.preventDefault(); drop.classList.add('over') };
+  drop.ondragleave=()=>drop.classList.remove('over');
+  drop.ondrop=e=>{ e.preventDefault(); drop.classList.remove('over'); add([...e.dataTransfer.files]) };
+  main.onchange=async e=>{ const from=e.target.dataset?.move; if(!from) return;
+    const parts=from.split('/'); parts[2]=e.target.value;
+    const r=await store.move(from,parts.join('/')); await render(); if(r.error) say('Could not move the file: '+r.error.message) };
+  main.onclick=async e=>{ const t=e.target;
+    if(t.dataset.open){ const w=window.open('','_blank');          // opened before the wait, or the browser blocks it as a pop-up
+      const r=await store.createSignedUrl(t.dataset.open,300); if(r.error){ w?.close(); return say('Could not open the file: '+r.error.message) }
+      w?w.location=r.data.signedUrl:location.href=r.data.signedUrl }
+    else if(t.dataset.rm&&confirm('Delete '+t.dataset.rm.split('/').pop()+'? This cannot be undone.')){
+      const r=await store.remove([t.dataset.rm]); await render(); if(r.error) say('Could not delete the file: '+r.error.message) }
+    else if(t.id==='wipe'&&confirm('Delete all '+files.length+' of your files, in every module? This cannot be undone.')){
+      const r=await store.remove(files.map(f=>f.path)); await render(); if(r.error) say('Could not delete the files: '+r.error.message) } };
+}
+
+// run as a self-check with ?selftest: the sorter against real file names from the course
+if(new URLSearchParams(location.search).has('selftest')){
+  const want={'Lab 8.pdf':'lab','Week_7_LEC_DatabasesJPA_v2-1.pdf':'lecture','CO2301 (Week 18) Lab Activity 7 - Project Scheduling (Part 2).docx':'lab',
+    'C02301 - Lecture 9 - Managing Costs (2026-27).pptx':'lecture','Lecture 3 - Memory Virtualisation Slide(1).pdf':'lecture','Class Test 2 Mock.pdf':'paper',
+    'MTU practice questions.pdf':'lab','IP addressing tutorial.pdf':'lab','2024 exam paper.pdf':'paper','Coursework handout(1).pdf':'other','Week 2 - ER Modelling.pdf':'lecture'};
+  const wrong=Object.entries(want).filter(([n,t])=>sort(n)!==t).map(([n,t])=>`${n}: got ${sort(n)}, wanted ${t}`);
+  console.assert(!wrong.length,wrong.join('\n')); document.title=wrong.length?'SELFTEST FAILED':'selftest ok';
+}
+</script>
+</body>
+</html>

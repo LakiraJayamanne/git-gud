@@ -170,7 +170,11 @@ function account(mode){
       const {error}=await sb.auth.resetPasswordForEmail(em,{redirectTo:location.origin+location.pathname});
       return say(error?error.message:'If that email has an account, a reset link is on its way. It can take a few minutes.') }
     if(act==='out'){ await push(); await sb.auth.signOut(); return d.close() }
-    if(act==='delete'){ if(!confirm('Delete your account, your name, your scores and your synced progress? This cannot be undone.')) return;
+    if(act==='delete'){ if(!confirm('Delete your account, your name, your scores, your synced progress and your files? This cannot be undone.')) return;
+      // files first: once the login is gone nothing is allowed to remove them. Layout: <user id>/<kit>/<type>/<name> (see files.html)
+      const st=sb.storage.from('sources'), under=async p=>(await st.list(p,{limit:1000})).data||[], paths=[];
+      for(const k of await under(user.id)) for(const t of await under(user.id+'/'+k.name)) for(const f of await under(user.id+'/'+k.name+'/'+t.name)) paths.push(user.id+'/'+k.name+'/'+t.name+'/'+f.name);
+      if(paths.length){ const r=await st.remove(paths); if(r.error) return say('Could not delete your files, so the account was kept: '+r.error.message) }
       const {error}=await sb.rpc('delete_me'); if(error) return say('Could not delete the account: '+error.message);
       await sb.auth.signOut(); return d.close() } };
   d.onclose=()=>d.remove();

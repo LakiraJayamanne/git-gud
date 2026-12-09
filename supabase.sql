@@ -106,3 +106,28 @@ create or replace function delete_me() returns void language sql security define
   as $$ delete from auth.users where id = auth.uid() $$;
 revoke execute on function delete_me() from public, anon;
 grant execute on function delete_me() to authenticated;
+
+-- My files: each person's own course files (slides, lab sheets, past papers) in the private "sources" bucket,
+-- under <their user id>/<kit>/<type>/<file name>. Owner-only, with no exceptions: nobody else can list, read,
+-- move or delete them, and there is no way to share one. Lecture material belongs to the university, so the
+-- site never passes a file from one student to another; only kits are shared.
+-- ponytail: 10 MB a file here; the 50 MB a person limit is checked by the page only. Add a server-side quota
+-- (a trigger summing storage.objects.metadata->>'size' per owner) when the bucket nears the free plan's 1 GB.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('sources', 'sources', false, 10485760, array['application/pdf','text/plain','image/png','image/jpeg',
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document'])
+on conflict (id) do update set public = false, file_size_limit = excluded.file_size_limit, allowed_mime_types = excluded.allowed_mime_types;
+drop policy if exists "own files: read" on storage.objects;
+drop policy if exists "own files: add" on storage.objects;
+drop policy if exists "own files: move" on storage.objects;
+drop policy if exists "own files: remove" on storage.objects;
+create policy "own files: read" on storage.objects for select to authenticated
+  using (bucket_id = 'sources' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "own files: add" on storage.objects for insert to authenticated
+  with check (bucket_id = 'sources' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "own files: move" on storage.objects for update to authenticated
+  using (bucket_id = 'sources' and (storage.foldername(name))[1] = auth.uid()::text)
+  with check (bucket_id = 'sources' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy "own files: remove" on storage.objects for delete to authenticated
+  using (bucket_id = 'sources' and (storage.foldername(name))[1] = auth.uid()::text);
