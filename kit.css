@@ -62,3 +62,10 @@
 }
 
 .nk-link.done::after{content:' ✓';color:var(--muted)}
+
+/* a reference card laid out as labelled rows: <h3> group, then <dl class="ref"> of <dt>label</dt><dd>value</dd> */
+.nk-side>.wk h3{font:700 .7rem var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--accent);margin:4px 0 0;padding-top:12px;border-top:1px solid var(--line)}
+.ref{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:7px 14px;margin:0;font-size:.86rem;line-height:1.4;align-items:baseline}
+.ref dt{font:700 .74rem var(--mono);color:var(--muted)}
+.ref dd{margin:0}
+.ref code{font:600 .82rem var(--mono);background:color-mix(in srgb,var(--fg) 8%,transparent);padding:1px 6px;border-radius:6px;white-space:nowrap}
