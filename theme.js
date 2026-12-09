@@ -82,7 +82,7 @@ async function push(){ clearTimeout(pushTimer); pushTimer=0; if(!canSync||!user)
   await sb.from('user_state').upsert({id:user.id,prefs,activity:act,due:allDue(),updated_at:new Date().toISOString()}) }
 function touch(){ if(canSync){clearTimeout(pushTimer); pushTimer=setTimeout(push,4000)} }
 async function loadAccount(){
-  profile=null; canSync=false; if(!user) return;
+  profile=null; canSync=false; if(!user){ dispatchEvent(new Event('sk-sync')); return }   // pages repaint on sign-out too
   const p=await sb.from('profiles').select('name').eq('id',user.id).maybeSingle();
   if(p.error){ profile={name:user.user_metadata?.name||'Student'}; return }       // database not upgraded yet: sign-in still works, nothing syncs
   profile=p.data;

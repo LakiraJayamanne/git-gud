@@ -236,8 +236,14 @@ async function questionBox(w){ heroMode='q';
       say.className='say '+(ok?'ok':'no'); say.innerHTML=`<b>${ok?'Correct.':'Not quite.'}</b> `+q.why; window.studyKit.log(w.kit,q.topic,ok?1:0) };
     box.append(btn) });
   $('#tnext').onclick=()=>questionBox(w) }
-function hero(){ const w=lastWork(); w?questionBox(w):signBox() }
-hero(); addEventListener('sk-sync',()=>{ if(heroMode!=='q') hero() });   // signing in can bring work from another device
+// Signed out: always the sign-in box. Signed in with work in the log: the question. The account loads a moment after the page,
+// so a saved session counts as signed in until the account code says otherwise.
+const savedSession=()=>{try{return Object.keys(localStorage).some(k=>k.startsWith('sb-')&&k.endsWith('-auth-token'))}catch{return false}};
+let heroReady=false;
+function hero(){ const K=window.studyKit, signedIn=!!K?.user||(!heroReady&&savedSession()), w=signedIn&&lastWork(), want=w?'q':'sign';
+  if(want==='q'&&heroMode==='q') return;   // do not swap a question someone is answering
+  w?questionBox(w):signBox() }
+hero(); addEventListener('sk-sync',()=>{heroReady=true; hero()});
 
 // Progress panel: streak, counts, heatmap and weakest topics, all from this browser's own log.
 const K=window.studyKit;
