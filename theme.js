@@ -115,6 +115,14 @@ function initAuth(){
     if(ev==='PASSWORD_RECOVERY') account('recover'); else if(user&&!profile&&user.id!==was) account();
   },0));
 }
+// The dialog's sign-in and sign-up, for a page that draws its own form. Each resolves to an error message, or '' when it worked.
+kit.signIn=async(email,password)=>{ if(!sb) return 'Still loading. Try again in a second.';
+  const {error}=await sb.auth.signInWithPassword({email,password});
+  return error?(error.message==='Invalid login credentials'?'Wrong email or password. New here? Fill in name as well and run signup().':error.message):'' };
+kit.signUp=async(email,password,name)=>{ if(!sb) return 'Still loading. Try again in a second.';
+  if(name.length<2||name.length>24) return 'name has to be 2 to 24 characters.';
+  const r=await sb.from('profiles').select('name').ilike('name',name.replace(/[%_\\]/g,'\\$&')); if(!r.error&&r.data.length) return 'That name is taken. Try another.';
+  const {error}=await sb.auth.signUp({email,password,options:{data:{name}}}); return error?error.message:'' };
 Object.defineProperties(kit,{sb:{get:()=>sb},user:{get:()=>user},profile:{get:()=>profile},account:{value:m=>account(m)}});
 kit.touch=touch; kit.account=m=>account(m);
 kit.report=async(kitId,question,note)=>{ if(!sb) return false;

@@ -138,6 +138,10 @@ pre.pad{font:400 .82rem/1.6 var(--mono);white-space:pre-wrap;color:var(--fg);mar
 .opt.right{border-color:var(--good);background:color-mix(in srgb,var(--good) 18%,transparent)}
 .opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 18%,transparent)}
 .quietlink{color:var(--muted);font:500 .85rem var(--mono)}
+/* the sign-in box, written as a short Python file */
+.py code{white-space:pre-wrap}.py i{font-style:normal;color:var(--muted)}.py b{font-weight:400;color:var(--teal)}.py u{text-decoration:none;color:var(--amber)}
+.py input{width:min(12em,52vw);color:var(--teal)}
+#py .say{font:500 .85rem/1.5 var(--mono)}#py .say.no{color:var(--bad)}#py .say.ok{color:var(--good)}
 .say{min-height:0}
 </style>
 <script src="theme.js"></script>
@@ -221,8 +225,25 @@ function lastWork(){ const A=window.studyKit?.act; if(!A) return null;
 function signBox(){ heroMode='sign'; const K=window.studyKit, name=K?.profile?.name;
   panel.innerHTML=name
     ?`<header><span>Signed in</span><span>${esc(name)}</span></header><h2>Nothing to show yet.</h2><p class="pad">Answer a question in any kit and this box becomes a question from whatever you worked on last.</p><footer><div class="row"><a class="cta" href="#kits">&#9654; Pick a kit</a></div></footer>`
-    :`<header><span>Account</span><span>optional</span></header><h2>Sign in to keep your progress.</h2><ul class="pad"><li>Streak, level and review queue on every device</li><li>Mock scores on the high score board</li><li>Revising works without it</li></ul><footer><div class="row"><button type="button" id="signin">Sign in or sign up</button><a class="quietlink" href="#kits">Skip</a></div></footer>`;
-  $('#signin')?.addEventListener('click',()=>K?.account()) }
+    :`<form id="py" autocomplete="on"><header><span>login.py</span><span>optional</span></header>
+      <div class="code py">
+        <div><code><i># keeps your streak, level and scores</i></code></div>
+        <div><code>email    = <b>"</b><input name="email" type="email" required autocomplete="email" aria-label="Email" spellcheck="false"><b>"</b></code></div>
+        <div><code>password = <b>"</b><input name="password" type="password" required minlength="6" autocomplete="current-password" aria-label="Password"><b>"</b></code></div>
+        <div><code>name     = <b>"</b><input name="name" type="text" maxlength="24" autocomplete="nickname" aria-label="Display name, for new accounts only" spellcheck="false"><b>"</b> <i># if new</i></code></div>
+        <div><code> </code></div>
+        <div><code><u>login</u>(email, password)</code></div>
+      </div>
+      <footer><div class="row"><button>&#9654; Run login()</button><button type="button" class="quiet" id="pyup">Run signup()</button><a class="quietlink" href="#" id="pyforgot">Forgot password</a></div>
+      <p class="say" id="pyout" aria-live="polite">&gt;&gt;&gt; fill in the variables, then run it. Revising works without an account.</p></footer></form>`;
+  const f=$('#py'); if(!f) return;
+  const out=$('#pyout'), v=n=>f.elements[n].value.trim(), show=(msg,cls)=>{ out.className='say '+(cls||''); out.textContent='>>> '+msg };
+  const run=async(up)=>{ if(!f.reportValidity()) return; show('running…');
+    const err=up?await K.signUp(v('email'),f.elements.password.value,v('name')):await K.signIn(v('email'),f.elements.password.value);
+    err?show(err,'no'):show(up?'account created. If nothing changes, check your email for a confirmation link.':'signed in.','ok') };
+  f.onsubmit=e=>{ e.preventDefault(); run(false) };
+  $('#pyup').onclick=()=>run(true);
+  $('#pyforgot').onclick=e=>{ e.preventDefault(); K?.account() } }
 async function questionBox(w){ heroMode='q';
   let b; try{b=await bank(w.kit)}catch{return signBox()}
   const mc=b.BANK.filter(q=>q.t==='mc'), pool=mc.filter(q=>q.topic===w.topic), from=pool.length?pool:mc; if(!from.length) return signBox();
