@@ -36,7 +36,7 @@
 <main id="v-notes">
   <header style="display:grid;gap:10px">
     <h1>Project Management: online test revision</h1>
-    <p class="muted">Friday 11 December: 30 questions, 45 minutes, closed book, harder questions worth more. Lectures 3 to 10 below (1 and 2 to follow). Sections 7 and 9 are calculation: drill them.</p>
+    <p class="muted">Friday 11 December: 30 questions, 45 minutes, closed book, harder questions worth more. Lectures 1 to 10 below. Sections 2 (staffing cost), 7 and 9 are calculation: drill them.</p>
     <div class="toc" id="toc"></div>
   </header>
 
@@ -44,8 +44,90 @@
 <h2 id="sheet">Formulas to know</h2>
 <p><b>Critical path</b><br>EF = ES + t (forward: take the <b>largest</b>)<br>LS = LF − t (backward: take the <b>smallest</b>)<br>Float = LS − ES = LF − EF<br>Critical = float 0 = longest path</p>
 <p><b>Earned value</b><br>EV = % complete × budget<br>SV = EV − PV · SV% = SV ÷ PV<br>CV = EV − AC · CV% = CV ÷ EV<br>Negative = bad (behind / over)</p>
-<p><b>Lists</b><br>Tuckman: form, storm, norm, perform, adjourn<br>PESTLE: political, economic, social, technological, legal, environmental/ethical<br>Lifecycle: feasibility, requirements, design, implementation, test, deploy, maintenance<br>Tests: unit, integration, load, user acceptance</p>
+<p><b>Staffing cost</b><br>(salary × % of time, summed) × months ÷ 12</p>
+<p><b>Lists</b><br>Project: temporary, one-off, delivers results, not small<br>Triangle: scope, cost, time + quality<br>Phases: initiating, planning, execution, closing<br>Tuckman: form, storm, norm, perform, adjourn<br>PESTLE: political, economic, social, technological, legal, environmental/ethical<br>Lifecycle: feasibility, requirements, design, implementation, test, deploy, maintenance<br>Tests: unit, integration, load, user acceptance</p>
 <p class="small">Highlights: <mark>what a term means</mark> <mark class="s">how it behaves</mark> <mark class="x">limits and traps</mark></p>
+</section>
+
+<section class="wk" data-title="1 What is a project?">
+<h2>1 What is a project?</h2>
+<table>
+<tr><th>A project is…</th><th>Meaning</th></tr>
+<tr><td><mark>Temporary</mark></td><td>Limited time, usually an agreed start and end date</td></tr>
+<tr><td><mark>One-off</mark></td><td>Not something that is repeated</td></tr>
+<tr><td><mark>Delivers results</mark></td><td>A product, service or result, often to agreed requirements</td></tr>
+<tr><td><mark>Not small</mark></td><td>Non-trivial effort, often more than one person</td></tr>
+</table>
+<p>Fail <b>any one</b> and it is not a project. The lecture calls "project" a slippery concept: learn the definition <b>and</b> practise judging examples.</p>
+<table>
+<tr><th>Example</th><th>Project?</th><th>Why</th></tr>
+<tr><td>Decorating a room</td><td><b>Yes</b></td><td>All four</td></tr>
+<tr><td>Planning a summer trip across America</td><td><b>Yes</b></td><td>All four</td></tr>
+<tr><td>Writing a book for the Kindle Store</td><td><b>Yes</b></td><td>All four</td></tr>
+<tr><td>Teaching a university course each year</td><td>No</td><td><mark class="x">Repeated</mark></td></tr>
+<tr><td>Parenting a child</td><td>No</td><td><mark class="x">Not temporary</mark></td></tr>
+<tr><td>Keeping your home tidy</td><td>No</td><td><mark class="x">Not temporary</mark></td></tr>
+<tr><td>Visiting a friend in hospital</td><td>No</td><td><mark class="x">Does not deliver results</mark></td></tr>
+<tr><td>Buying a pencil case</td><td>No</td><td><mark class="x">Too small</mark></td></tr>
+<tr><td>Completing a crossword</td><td>No</td><td><mark class="x">Not a one-off, too small</mark></td></tr>
+<tr><td>Cooking a roast every Sunday</td><td>No</td><td><mark class="x">Not a one-off</mark></td></tr>
+</table>
+<table>
+<tr><th>In an organisation</th><th>Called</th><th>Example</th></tr>
+<tr><td>Temporary, one-off, results, not small</td><td><mark>Project</mark></td><td>Implementing a new accounting system</td></tr>
+<tr><td>Anything that is not a project</td><td><mark>Operation</mark></td><td>Processing a payment</td></tr>
+<tr><td>Too small to be a project</td><td><mark>Activity</mark></td><td>Sending an internal email to colleagues</td></tr>
+</table>
+<p><b>Cholera example:</b> the World Health Organisation recommends <b>Oral Rehydration Solution (ORS) kits</b> for households at risk (most deaths are from dehydration). Getting kits to Africa and South Asia is the project. Managing it means answering: how long, how much, how many families, when do the first and last get a kit.</p>
+</section>
+
+<section class="wk" data-title="2 Project success">
+<h2>2 Project success</h2>
+<p><b>Project triangle:</b> <mark>scope, cost, time</mark> and <mark>quality</mark>.</p>
+<table>
+<tr><th>Constraint</th><th>Meaning</th><th>Target is a…</th></tr>
+<tr><td><b>Time</b></td><td>Elapsed time: days/weeks/months/years from start to end</td><td><mark>Deadline</mark></td></tr>
+<tr><td><b>Cost</b></td><td>Total money spent</td><td><mark>Budget</mark></td></tr>
+<tr><td><b>Scope</b></td><td>What the project should produce</td><td><mark>Specification</mark></td></tr>
+<tr><td><b>Quality</b></td><td>Performs satisfactorily and suits its intended purpose</td><td><mark>Specification or standards document</mark></td></tr>
+</table>
+<ul>
+<li><b>Costs:</b> workers' salaries, consultants (e.g. security specialist), materials, office space, software licences.</li>
+<li><b>Budget</b> = money <b>available</b>. <b>Cost</b> = money <b>spent</b>. Cost &gt; budget = <mark class="x">over budget</mark>. Estimate the cost while planning to see if we can afford it.</li>
+<li><b>Elapsed time</b> is calendar time: 6 people × 1 hour a week × 52 weeks = <b>1 year</b>, same as 1 person × 37 hours.</li>
+<li><b>Schedule</b> = the plan for when the project (and its parts) will be complete. Finish after it = <mark class="x">late</mark>.</li>
+<li><b>Scope:</b> software = features; building = architect's plan.</li>
+<li><b>Quality:</b> software = buggy? easy to use? building = passes building regulations?</li>
+</ul>
+<table>
+<tr><th>Case</th><th>What happened</th></tr>
+<tr><td>High-Speed 2 rail</td><td>Budget £37.5bn (2009) → £106.6bn (2020). <mark class="x">Project failure</mark></td></tr>
+<tr><td>Tottenham stadium</td><td>Time no, money no (£400m → £1bn), scope yes, quality yes</td></tr>
+</table>
+<!--dg:phases--><figure class="dg"><svg viewBox="0 0 714 60" role="img" aria-label="The four project phases: initiating, planning, execution, closing"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs><rect class="b" x="4" y="4" width="160" height="52" rx="8"/><text x="84.0" y="27.0" text-anchor="middle">1 Initiating</text><text class="s" x="84.0" y="44.0" text-anchor="middle">aims, objectives</text><line class="ln" x1="167" y1="30.0" x2="183" y2="30.0" marker-end="url(#ah)"/><rect class="b" x="186" y="4" width="160" height="52" rx="8"/><text x="266.0" y="27.0" text-anchor="middle">2 Planning</text><text class="s" x="266.0" y="44.0" text-anchor="middle">design, budget, schedule</text><line class="ln" x1="349" y1="30.0" x2="365" y2="30.0" marker-end="url(#ah)"/><rect class="b" x="368" y="4" width="160" height="52" rx="8"/><text x="448.0" y="27.0" text-anchor="middle">3 Execution</text><text class="s" x="448.0" y="44.0" text-anchor="middle">build deliverables</text><line class="ln" x1="531" y1="30.0" x2="547" y2="30.0" marker-end="url(#ah)"/><rect class="b" x="550" y="4" width="160" height="52" rx="8"/><text x="630.0" y="27.0" text-anchor="middle">4 Closing</text><text class="s" x="630.0" y="44.0" text-anchor="middle">sponsor signs off</text></svg><figcaption>The four project phases, in order.</figcaption></figure>
+<table>
+<tr><th>Phase</th><th>What happens</th></tr>
+<tr><td><mark>Initiating</mark></td><td>Documents describing the aims and objectives that set targets</td></tr>
+<tr><td><mark>Planning</mark></td><td>Technical design, task list, resource plan, communications plan, budget, initial schedule; roles and responsibilities set</td></tr>
+<tr><td><mark>Execution</mark></td><td>Team carries out the planned activities, builds deliverables, presents them to stakeholders</td></tr>
+<tr><td><mark>Closing</mark></td><td>Deliverables confirmed to the <b>sponsor's</b> satisfaction; final status told to everyone</td></tr>
+</table>
+<p><b>Iron triangle:</b> <mark class="s">increased scope requires more time and money</mark>. You can't change one constraint without affecting the others; if you try, <mark class="x">quality drops</mark>. The <b>project manager</b> decides what to change. Good project management = <b>balancing constraints</b>.</p>
+<table>
+<tr><th>Hole doubles from 1 m to 2 m</th><th>Effect</th></tr>
+<tr><td>Work longer hours</td><td>Cost up, quality may drop</td></tr>
+<tr><td>Hire a pneumatic drill</td><td>Cost up</td></tr>
+<tr><td>Take 3 days</td><td>Cost and time up</td></tr>
+</table>
+<p><b>Staffing cost</b> (calculation): add up salary × % of time for everyone, then × months ÷ 12.</p>
+<table>
+<tr><th>18 month project</th><th>Working</th></tr>
+<tr><td>Manager £70,000 at 80%</td><td>£56,000</td></tr>
+<tr><td>3 engineers £40,000 at 90%</td><td>£40,000 × 3 × 0.9 = £108,000</td></tr>
+<tr><td>12 months</td><td>£164,000</td></tr>
+<tr><td>18 months</td><td>£164,000 × 18 ÷ 12 = <b>£246,000</b></td></tr>
+</table>
+<p>Standard named: <b>ISO 21500:2021</b>.</p>
 </section>
 
 <section class="wk" data-title="3 The project team">

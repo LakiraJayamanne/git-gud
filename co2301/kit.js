@@ -1,21 +1,21 @@
 // CO2301 Project Management online test (Friday 11 December 2026: 30 questions, 45 minutes, closed book).
-// Written from the lecture slides for Lectures 3 to 10, including the slides that are only a picture.
+// Written from the lecture slides for Lectures 1 to 10, including the slides that are only a picture.
 // Every calculated answer comes from cpm() and the earned value sums below; scripts/test-co2301.mjs checks them
 // against the worked examples in Lectures 7 and 9 and against a second way of working each one out.
 const KIT={id:'co2301',title:'CO2301 Project Management',drillName:'Calculation drill',
-  weeks:[['Lecture 3: the project team',['team']],['Lecture 4: careers and employability',['emp']],['Lecture 5: the project sponsor',['sponsor']],
+  weeks:[['Lecture 1: what is a project?',['proj']],['Lecture 2: project success',['succ']],['Lecture 3: the project team',['team']],['Lecture 4: careers and employability',['emp']],['Lecture 5: the project sponsor',['sponsor']],
     ['Lecture 6: scheduling 1, work breakdown',['wbs']],['Lecture 7: scheduling 2, critical path',['cpm']],['Lecture 8: managing risk',['risk']],
     ['Lecture 9: managing costs',['cost']],['Lecture 10: software development methodologies',['sdlc']]],
-  drillIntro:'Freshly generated every time: critical path questions (completion time, float, earliest and latest starts) and earned value questions (EV, PV, the two variances and their percentages). Work each one out on paper first.',
-  mockNote:'Shaped like the real test: 30 questions in 45 minutes, closed book, in lecture order. The harder questions on the real paper carry more marks, and the calculations (critical path and earned value) are the likely ones, so have paper and a calculator ready.',
+  drillIntro:'Freshly generated every time: critical path questions (completion time, float, earliest and latest starts) and earned value questions (EV, PV, the two variances and their percentages) and staffing costs. Work each one out on paper first.',
+  mockNote:'Shaped like the real test: 30 questions in 45 minutes, closed book, in lecture order. The harder questions on the real paper carry more marks, and the calculations (critical path, earned value and staffing cost) are the likely ones, so have paper and a calculator ready.',
   typeHint:'No options this time: work it out and type the answer.',
   mockSize:[30,45,15,22], mockOrdered:true,
   mock:full=>{ const by=(t,n)=>shuf(BANK.filter(q=>q.topic===t)).slice(0,n), g=genSet;
     return full
-      ?[...by('team',4),...by('emp',1),...by('sponsor',3),...by('wbs',3),...by('cpm',2),...g('cpm',3),...by('risk',4),...by('cost',2),...g('cost',3),...by('sdlc',5)]
-      :[...by('team',2),...by('sponsor',2),...by('wbs',2),...by('cpm',1),...g('cpm',2),...by('risk',2),...by('cost',1),...g('cost',1),...by('sdlc',2)] }};
-const TOPICS={team:'The project team',emp:'Careers and employability',sponsor:'The project sponsor',wbs:'Work breakdown and Gantt charts',cpm:'Critical path',risk:'Managing risk',cost:'Managing costs',sdlc:'Development methodologies'};
-const SECTION_TOPIC={3:'team',4:'emp',5:'sponsor',6:'wbs',7:'cpm',8:'risk',9:'cost',10:'sdlc'};   // keyed by the number that starts each section's heading
+      ?[...by('proj',2),...by('succ',2),...g('succ',1),...by('team',3),...by('emp',1),...by('sponsor',2),...by('wbs',3),...by('cpm',1),...g('cpm',3),...by('risk',4),...by('cost',1),...g('cost',3),...by('sdlc',4)]
+      :[...by('proj',1),...by('succ',1),...g('succ',1),...by('team',1),...by('sponsor',1),...by('wbs',2),...g('cpm',2),...by('risk',2),...by('cost',1),...g('cost',1),...by('sdlc',2)] }};
+const TOPICS={proj:'What is a project?',succ:'Project success',team:'The project team',emp:'Careers and employability',sponsor:'The project sponsor',wbs:'Work breakdown and Gantt charts',cpm:'Critical path',risk:'Managing risk',cost:'Managing costs',sdlc:'Development methodologies'};
+const SECTION_TOPIC={1:'proj',2:'succ',3:'team',4:'emp',5:'sponsor',6:'wbs',7:'cpm',8:'risk',9:'cost',10:'sdlc'};   // keyed by the number that starts each section's heading
 
 /* ---------- question bank ---------- */
 const BANK=[];
@@ -23,6 +23,56 @@ const M=(topic,q,opts,a,why,x)=>BANK.push({t:'mc',topic,q,opts,a,why,...x});
 const X=(topic,q,opts,a,why,x)=>BANK.push({t:'multi',topic,q,opts,a,why,...x});
 const P=(topic,q,pairs,why,x)=>BANK.push({t:'match',topic,q,pairs,why,...x});
 const S=sql=>({sql,pickOnly:true});   // a scenario or table shown above the options
+
+// Lecture 1: what is a project?
+X('proj','Which four characteristics make something a project, according to the lecture?',['Temporary','One-off','Delivers results','Not small','Profitable'],[0,1,2,3],'Temporary, one-off, delivers results, not small. Profit is not part of the definition.');
+P('proj','Match each characteristic of a project to what it means.',[['Temporary','Lasts for a limited time, usually with an agreed start and end date'],['One-off','Not something that is repeated'],['Delivers results','Creates a product, service or result, often based on agreed requirements'],['Not small','Needs non-trivial effort, often from more than one person']],'These four are the test for "is this a project?".');
+X('proj','Which of these are projects, according to the lecture?',['Decorating a room','Planning a summer trip across America','Writing a book for the Kindle Store','Keeping your home tidy','Completing a crossword'],[0,1,2],'Each of the three is temporary, one-off, delivers a result and takes real effort. Tidying is ongoing; a crossword is too small and not a one-off.');
+P('proj','Match each activity to the reason the lecture says it is not a project.',[['Parenting a child','Not temporary'],['Buying a pencil case','Too small'],['Visiting a friend in hospital','Does not deliver results'],['Cooking a roast dinner each Sunday','Not a one-off']],'Fail any one of the four characteristics and it is not a project.');
+M('proj','Why is teaching a university course every academic year not a project?',['It is repeated, so it is not a one-off','It is too small','It costs too little','It has no audience'],0,'The course is delivered again every year.');
+M('proj','Why is keeping your home tidy not a project?',['It is not temporary: it never ends','It involves more than one person','It delivers a result','It has an agreed end date'],0,'A project lasts for a limited time. The weekly tidy goes on indefinitely.');
+M('proj','Why is completing a crossword not a project?',['It is not a one-off and it is too small','It is not temporary','It needs more than one person','It has no agreed requirements'],0,'The lecture gives two reasons: not a one-off, and too small.');
+M('proj','In an organisation, what is work called when it is not a project (and is not too small)?',['An operation','An activity','A programme','A sprint'],0,'Anything that is not a project is an operation, unless it is just too small, when it is an activity.');
+M('proj','In an organisation, what is work called when it is too small to be a project?',['An activity','An operation','A work package','A deliverable'],0,'Sending an internal email to colleagues is the lecture\'s example of an activity.');
+P('proj','Match each piece of work to what an organisation would call it.',[['Implementing a new accounting system','Project'],['Processing a payment','Operation'],['Sending an internal email to colleagues','Activity']],'One-off and substantial: project. Repeated business as usual: operation. Too small: activity.');
+M('proj','A payroll team runs the salary payments on the last day of every month. What is this?',['An operation','A project','An activity','A deliverable'],0,'It is repeated every month, so it is not a one-off: an operation.');
+M('proj','A bank replaces its online banking system over 18 months with a team of 40. What is this?',['A project','An operation','An activity','A work package'],0,'Temporary, one-off, delivers a result and far from small.');
+M('proj','What does "temporary" mean for a project?',['It lasts for a limited time, usually with an agreed start and end date','It will be thrown away afterwards','It is done by temporary staff','It takes less than a year'],0,'Temporary is about having an end, not about being short.');
+M('proj','What does a project deliver?',['A product, service or result, often based on agreed requirements','Only a physical product','Only a profit','Only a report'],0,'"Delivers results" covers a product, a service or a result.');
+M('proj',"In the lecture's cholera example, what does the World Health Organisation recommend distributing to households at risk?",['Oral Rehydration Solution (ORS) kits','Vaccines','Water filters','Antibiotics'],0,'Most cholera deaths are from dehydration, so the kits (salt and sugar) are the answer. Getting them to households in Africa and South Asia is the project.');
+X('proj','Which questions does the lecture say managing the ORS kits project must answer?',['How long will this take?','How much will it cost?','How many families can we supply?','When will the first and last family receive their kit?','Who invented the kit?'],[0,1,2,3],'Time, cost and what gets delivered: the questions every project manager is asked.');
+M('proj','The lecture calls "project" an important but slippery concept. What does it advise?',['Memorise the definition, and practise judging what is and is not a project','Only memorise the definition','Treat all work as a project','Ask the sponsor each time'],0,'Practise until you understand it intuitively.');
+
+// Lecture 2: project success
+X('succ','Which four constraints make up the project triangle in the lecture?',['Scope','Cost','Time','Quality','Risk'],[0,1,2,3],'Scope, cost and time on the sides, quality in the middle.');
+P('succ','Match each constraint to its meaning.',[['Cost','The total money spent on a project'],['Time','The days, weeks, months or years from start to end'],['Scope','What the project should produce'],['Quality','The outcome performs satisfactorily and suits its intended purpose']],'The four things a project is judged on.');
+P('succ','Match each constraint to how its target is defined.',[['Time','A deadline'],['Cost','A budget'],['Scope','A specification'],['Quality','A specification or standards document']],'From the "Setting targets" key points.');
+M('succ','What is a budget?',['The amount of money available to complete a project','The total money spent on a project','An estimate of how long the project will take','The salary of the project team'],0,'Budget is what is available. Cost is what is spent.');
+M('succ','When is a project "over budget"?',['When its final cost is more than the budget','When its estimate is more than its cost','When it finishes late','When the scope grows'],0,'Cost above budget: over budget.');
+M('succ','Why is the cost estimated while planning a project?',['To see if we can afford it','To set the quality standard','To decide the team roles','To choose a methodology'],0,'While planning, we estimate the cost to see if we can afford it.');
+X('succ',"Which are in the lecture's list of project costs?",["Workers' salaries","Consultants' costs",'Materials','Office space','Software licences'],[0,1,2,3,4],'All five. Consultant example: a security specialist. Materials: bricks, computers, uniforms.');
+M('succ','What is elapsed time?',['The days, weeks, months or years from start to end','The total hours worked by everyone added together','The time spent in meetings','The time left until the deadline'],0,'Six people working 1 hour a week for 52 weeks is still 1 year elapsed, the same as one person working 37 hours a week for 52 weeks.');
+M('succ','Six people each work 1 hour a week on a project for 52 weeks. What is the elapsed time?',['1 year','6 years','312 hours','6 weeks'],0,'Elapsed time is start to end on the calendar, however many people or hours are involved.');
+M('succ','What is a schedule?',['The plan for when a project, and parts of a project, will be completed','The list of everyone on the team','The money available','The list of risks'],0,'If the completion date is after the scheduled completion date, the project is late.');
+M('succ','Where is the scope of a project defined?',['In a specification','In the budget','In the risk register','In the skills matrix'],0,'Software: the features. Building: the architect\'s plan.');
+P('succ','Match each kind of project to how the lecture describes its scope and its quality.',[['Software: scope','Features'],['Building: scope',"The architect's plan"],['Software: quality','Is it buggy? Is it easy to use?'],['Building: quality','Does it pass building regulations?']],'Quality depends on the project and its intended purpose.');
+M('succ','How does the lecture define quality?',['The outcome has the ability to perform satisfactorily and is suitable for its intended purpose','The outcome is the most expensive available','The outcome has the most features','The outcome was delivered early'],0,'Perform satisfactorily, and fit for the intended purpose.');
+M('succ',"What happened to the budget of the High-Speed 2 rail project, in the lecture's example?",['£37.5bn in 2009 became £106.6bn in 2020','£106.6bn in 2009 became £37.5bn in 2020','It stayed at £37.5bn','£400m became £1bn'],0,'The lecture labels it "Project Failure". (£400m to £1bn was the Tottenham stadium.)');
+M('succ','What is the correct order of the four project phases?',['Initiating, Planning, Execution, Closing','Planning, Initiating, Execution, Closing','Initiating, Execution, Planning, Closing','Planning, Execution, Closing, Initiating'],0,'Start it, plan it, do it, close it.');
+P('succ','Match each project phase to what happens in it.',[['Initiating','Documents are created that describe the aims and objectives that set targets'],['Planning','Technical design, task list, resource plan, communications plan, budget and initial schedule are created'],['Execution','The team carries out the planned activities and constructs the deliverables'],['Closing','Deliverables are confirmed complete to the satisfaction of the sponsor']],'Four phases, each with its own output.');
+M('succ','In which phase are the roles and responsibilities of the project team and its stakeholders established?',['Planning','Initiating','Execution','Closing'],0,'Planning: the project manager works with the team on the design, task list, resource plan, communications plan, budget and initial schedule, and sets roles and responsibilities.');
+M('succ','In which phase are deliverables presented to the project stakeholders?',['Execution','Initiating','Planning','Closing'],0,'In execution the team carries out the planned activities, constructs deliverables and presents them to stakeholders.');
+M('succ','In which phase is the final project status communicated to all participants and stakeholders?',['Closing','Execution','Planning','Initiating'],0,'Closing: confirm the deliverables to the sponsor\'s satisfaction and communicate the final disposition and status.');
+M('succ','Whose satisfaction confirms the deliverables in the closing phase?',["The project sponsor's","The project manager's","The software testers'","The suppliers'"],0,'Completion is confirmed to the satisfaction of the project sponsor.');
+M('succ','What does the Iron Triangle diagram show?',['Increased scope requires more time and money','Increased quality reduces cost','Time and cost are independent','Scope can grow for free'],0,'Add scope and the time and cost sides must grow with it.');
+M('succ','A project is to dig a 1 metre hole with one person in 2 days. The scope changes to a 2 metre hole. What is the key point?',["You can't change one constraint without affecting the others",'Scope changes are free if the deadline is kept','Only the time changes','The project is cancelled'],0,'Longer hours raise cost (and may cut quality); a pneumatic drill raises cost; taking 3 days raises cost and time.');
+P('succ',"In the hole-digging example the scope doubles. Match each response to its effect.",[['Work longer hours','Increases cost, and may reduce quality'],['Hire a pneumatic drill','Increases cost'],['Take 3 days','Increases cost and time']],'Every option moves at least one other constraint.');
+M('succ','What happens if you try to change one constraint without changing the others?',['You reduce the quality','Nothing: the others stay the same','The budget falls','The project finishes early'],0,'Key point: if you try, you will reduce the quality.');
+M('succ','Whose role is it to decide what to change when the constraints conflict?',["The project manager's","The sponsor's","The client's","The software testers'"],0,'The role of a project manager is to decide what to change.');
+M('succ','How does the lecture sum up good project management?',['Balancing constraints','Maximising scope','Minimising cost at any price','Finishing early'],0,'Good project management = balancing constraints.');
+M('succ','Which international standard for project management does the lecture name?',['ISO 21500:2021','ISO 9001:2015','ISO 27001:2022','ISO 14001:2015'],0,'Working to standards, for example ISO 21500:2021.');
+M('succ','A project manager on £75,000 a year is on a 9 month project 75% of the time. Two software engineers on £45,000 each are on it 80% of the time. What is the staffing cost?',['£96,187.50','£128,250','£123,750','£171,000'],0,'£75,000 × 0.75 = £56,250. £45,000 × 2 × 0.8 = £72,000. Together £128,250 a year. For 9 months: × 9/12 = £96,187.50.');
+M('succ','An 18 month project has a project manager on £70,000 at 80% and three software engineers on £40,000 each at 90%. What is the staffing cost?',['£246,000','£164,000','£285,000','£109,333'],0,'£70,000 × 0.8 = £56,000. £40,000 × 3 × 0.9 = £108,000. £164,000 for 12 months, plus half again (£82,000) for the other 6 months: £246,000.');
 
 // Lecture 3: the project team
 X('team',"The lecture's Venn diagram of team management has three overlapping needs. Which are they?",['The project','The team','The individual','The supplier','The budget'],[0,1,2],"Get the job done (project), look after the group (team), and meet each person's needs such as development and leave (individual).");
@@ -228,6 +278,18 @@ M('sdlc',"In which model can a phase begin only when the previous phase's delive
 
 /* ---------- flashcards ---------- */
 const CARDS=[
+['proj','A project is…','Temporary, one-off, delivers results, not small.'],
+['proj','Temporary','Lasts for a limited time, usually with an agreed start and end date.'],
+['proj','Project vs operation vs activity','Project: new accounting system. Operation (not a project): processing a payment. Activity (too small): an internal email.'],
+['proj','Not projects, and why','Teaching a course (repeated), parenting (not temporary), hospital visit (no results), tidying (not temporary), pencil case (too small), crossword (not one-off, too small), Sunday roast (not one-off).'],
+['succ','Project triangle','Scope, cost, time, with quality.'],
+['succ','How each target is defined','Time: deadline. Cost: budget. Scope: specification. Quality: specification or standards document.'],
+['succ','Budget vs cost','Budget: money available. Cost: money spent. Cost above budget = over budget.'],
+['succ','Quality','The outcome performs satisfactorily and is suitable for its intended purpose.'],
+['succ','Four project phases','Initiating (aims and objectives), planning (design, tasks, resources, budget, schedule, roles), execution (do the work, build deliverables), closing (sponsor satisfied, final status).'],
+['succ','Iron triangle','Increased scope requires more time and money. Change one constraint and the others move, or quality drops. The project manager decides what to change.'],
+['succ','Staffing cost','(salary × % of time, added for everyone) × months ÷ 12.'],
+['succ','HS2','Budget £37.5bn (2009) → £106.6bn (2020). Project failure.'],
 ['team','Three needs of team management','The project (get it done), the team (look after the group), the individual (development, leave).'],
 ['team','Project manager in four phrases','Lead the team, manage project processes, achieve project objectives, apply tools and techniques.'],
 ['team','PM competences','Knowledge, personal, performance.'],
@@ -311,11 +373,20 @@ const cpmCase=()=>{ for(;;){ const net=pick(NETS), t=Object.fromEntries(Object.k
   if(paths.filter(p=>len(p)===c.end).length===1) return {net,t,...c,paths,len,sql:cpmTable(net,t),ids:Object.keys(net)} } };
 const evmCase=()=>{ for(;;){ const n=pick([100,200,250,400,500]), unit=pick([200,400,500,1000]), bac=n*unit, days=pick([10,20,25]), day=rnd(2,days-2), pv=bac/days*day,
   done=Math.round(n*day/days*pick([.7,.8,.9,1.1,1.2])), ev=done*unit, ac=ev+pick([-1,1])*rnd(2,30)*500;
-  if(done>0&&done<n&&ev!==pv&&ac>0) return {n,unit,bac,days,day,pv,done,ev,ac,sv:ev-pv,cv:ev-ac,
+  const tie=v=>Math.abs(Math.abs(v*100)%1-.5)<1e-6;   // a percentage exactly halfway between two 2-decimal answers: skip it
+  if(done>0&&done<n&&ev!==pv&&ac>0&&!tie(100*(ev-pv)/pv)&&!tie(100*(ev-ac)/ev)) return {n,unit,bac,days,day,pv,done,ev,ac,sv:ev-pv,cv:ev-ac,
     sql:`Install ${n} workstations. Budget ${money(bac)}. Planned duration ${days} days.\nAt the end of day ${day}: ${done} installed, ${money(ac)} spent.`} } };
 const position=(pv,ev,ac)=>(ev>pv?'Ahead of schedule':ev<pv?'Behind schedule':'On schedule')+' and '+(ev>ac?'under budget':ev<ac?'over budget':'on budget');
 
+// Staffing cost (Lecture 2): everyone's salary × share of their time, then scaled from a year to the length of the project.
+const staffCost=(pm,pf,n,eng,ef,months)=>(pm*pf+n*eng*ef)/100*months/12;
+const staffCase=()=>{ for(;;){ const pm=pick([60,65,70,75,80])*1000, pf=pick([50,60,75,80]), n=pick([2,3,4]), eng=pick([35,40,45,50])*1000, ef=pick([50,60,80,90]), months=pick([6,9,15,18,24]), ans=staffCost(pm,pf,n,eng,ef,months);
+  if(Number.isInteger(ans)) return {pm,pf,n,eng,ef,months,ans,year:(pm*pf+n*eng*ef)/100,
+    sql:`${months} month project.\nProject manager: ${money(pm)} a year, on the project ${pf}% of the time.\n${n} software engineers: ${money(eng)} a year each, on the project ${ef}% of the time.`} } };
+
 const GENS=[
+ ['succ',()=>{ const s=staffCase(), o=numQ(s.ans,[s.year,(s.pm+s.n*s.eng)*s.months/12,(s.pm*s.pf+s.eng*s.ef)/100*s.months/12,s.year*12/s.months,(s.pm+s.n*s.eng)],money);
+   return o&&{q:'What is the staffing cost of this project?',sql:s.sql,...o,pickOnly:true,why:`Manager: ${money(s.pm)} × ${s.pf}% = ${money(s.pm*s.pf/100)}. Engineers: ${money(s.eng)} × ${s.n} × ${s.ef}% = ${money(s.n*s.eng*s.ef/100)}. That is ${money(s.year)} for 12 months. For ${s.months} months: × ${s.months}/12 = ${money(s.ans)}.`,chk:{k:'staff',s,ans:s.ans}} }],
  ['cpm',()=>{ const c=cpmCase(), o=numQ(c.end,[c.ids.reduce((s,k)=>s+c.t[k],0),...c.paths.map(c.len),c.end+pick([1,2,3]),c.end-pick([1,2])]);
    return o&&{q:'What is the minimum completion time of this project, in weeks?',sql:c.sql,...o,pickOnly:true,why:`The paths are ${c.paths.map(p=>`${arrow(p)} (${c.len(p)})`).join(', ')}. The longest sets the completion time: ${c.end} weeks. Adding every duration is wrong, because some activities run in parallel.`,chk:{k:'end',net:c.net,t:c.t,ans:c.end}} }],
  ['cpm',()=>{ const c=cpmCase(), crit=c.paths.find(p=>c.len(p)===c.end), o=strQ(arrow(crit),[...c.paths.map(arrow),arrow(c.ids),arrow(crit.slice(1)),arrow(crit.slice(0,-1))]);

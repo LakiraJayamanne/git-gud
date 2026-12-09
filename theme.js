@@ -279,13 +279,17 @@ addEventListener('DOMContentLoaded',()=>{
     tools.append(recallBtn); paint(false);
   }
 
-  // contents rail, following the scroll position
-  const spy=new IntersectionObserver(es=>{ const top=es.filter(e=>e.isIntersecting).map(e=>e.target).sort((a,b)=>body.indexOf(a)-body.indexOf(b))[0]; if(!top) return;
-    current=top; body.forEach(s=>s._link.setAttribute('aria-current',s===top)); paintTools() },{rootMargin:'-80px 0px -65% 0px'});
-  body.forEach(s=>{ const b=mk('button','nk-link'); b.type='button'; b.textContent=s.dataset.title||s.querySelector('h2')?.textContent||'Section';
-    b.onclick=()=>s.scrollIntoView({behavior:root.classList.contains('calm')?'auto':'smooth'}); s._link=b; toc.append(b); spy.observe(s) });
+  // one section on screen at a time: the contents rail, the chips and the two buttons under the section switch between them
+  const nav=mk('div','ctl'), prev=mk('button','btn'), next=mk('button','btn'), nameOf=s=>s?.dataset.title||s?.querySelector('h2')?.textContent||'Section';
+  prev.type=next.type='button'; nav.append(prev,next);
+  const go=(s,scroll)=>{ const i=body.indexOf(s); current=s; body.forEach(x=>{x.hidden=x!==s; x._link.setAttribute('aria-current',x===s)});
+    prev.hidden=!i; next.hidden=i===body.length-1; prev.textContent='← '+nameOf(body[i-1]); next.textContent=nameOf(body[i+1])+' →';
+    prev.onclick=()=>go(body[i-1],1); next.onclick=()=>go(body[i+1],1);
+    try{localStorage.setItem('sk.sec.'+kitId,i)}catch{}; paintTools(); if(scroll) notes.scrollIntoView() };
+  body.forEach(s=>{ const b=mk('button','nk-link'); b.type='button'; b.textContent=nameOf(s); b.onclick=()=>go(s,1); s._link=b; s._show=b.onclick; toc.append(b) });
 
   head?.classList.add('nk-head'); main.append(...body); side.append(...refs);
-  notes.classList.add('nk'); notes.append(toc,side,main); paintTools();
+  main.append(nav); notes.classList.add('nk'); notes.append(toc,side,main);
+  let saved=0; try{saved=+localStorage.getItem('sk.sec.'+kitId)||0}catch{}; if(body.length) go(body[saved]||body[0]);
 });
 })();

@@ -54,6 +54,8 @@ def matrix():
     return fig(480, 196, 'Probability and impact matrix: severity rises with both', out, 'Rate each risk high, medium or low on both. The severity comes from the two together. (A typical layout; the lecture’s chart plots the same two axes.)')
 
 DG = {
+ 'phases': chain([('1 Initiating', 'aims, objectives'), ('2 Planning', 'design, budget, schedule'), ('3 Execution', 'build deliverables'), ('4 Closing', 'sponsor signs off')], 4, w=160, gap=22,
+                 label='The four project phases: initiating, planning, execution, closing', cap='The four project phases, in order.'),
  'tuckman': chain([('1 Forming', 'meet'), ('2 Storming', 'clash'), ('3 Norming', 'settle'), ('4 Performing', 'deliver'), ('5 Adjourning', 'wrap up')], 5, w=132, gap=22,
                   label='Tuckman: forming, storming, norming, performing, adjourning', cap='Tuckman’s five stages of team development, in order.'),
  'network': network(),

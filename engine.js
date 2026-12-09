@@ -236,7 +236,7 @@ addEventListener('hashchange',()=>show(location.hash.slice(1)));
 
 // notes: contents chips (the phone-width contents list; wider screens get the rail from theme.js)
 if(!$('#toc')) $('#v-notes header')?.append(Object.assign(el('div','toc'),{id:'toc'}));
-document.querySelectorAll('#v-notes .wk').forEach(s=>{const c=el('button','chip',s.querySelector('h2').textContent); c.onclick=()=>s.scrollIntoView({behavior:'smooth'}); $('#toc').append(c)});
+document.querySelectorAll('#v-notes .wk').forEach(s=>{const c=el('button','chip',s.querySelector('h2').textContent); c.onclick=()=>s._show?s._show():s.scrollIntoView({behavior:'smooth'}); $('#toc').append(c)});
 
 // notes: each numbered section ends with a button that opens the quiz on that section's topic
 if(typeof SECTION_TOPIC!=='undefined') document.querySelectorAll('#v-notes .wk').forEach(s=>{const t=SECTION_TOPIC[parseInt(s.querySelector('h2')?.textContent)]; if(!t) return;
