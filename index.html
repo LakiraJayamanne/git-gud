@@ -140,8 +140,8 @@ pre.pad{font:400 .82rem/1.6 var(--mono);white-space:pre-wrap;color:var(--fg);mar
 .quietlink{color:var(--muted);font:500 .85rem var(--mono)}
 /* the sign-in box, written as a short Python file */
 .py code{white-space:pre-wrap}.py i{font-style:normal;color:var(--muted)}.py b{font-weight:400;color:var(--teal)}.py u{text-decoration:none;color:var(--amber)}
-.py input{width:15em;max-width:100%;min-width:10em;color:var(--teal)}
-@supports (field-sizing:content){.py input{width:auto;field-sizing:content}}   /* the field grows with what is typed, up to the width of the box */
+.py input{width:auto;max-width:100%;color:var(--teal)}   /* its size attribute follows what is typed, set in the script */
+.py input:autofill{filter:none}
 .py input:-webkit-autofill{-webkit-text-fill-color:var(--teal);box-shadow:0 0 0 99px var(--sunk) inset;caret-color:var(--fg)}
 #py .say{font:500 .85rem/1.5 var(--mono)}#py .say.no{color:var(--bad)}#py .say.ok{color:var(--good)}
 .say{min-height:0}
@@ -243,6 +243,9 @@ function signBox(){ heroMode='sign'; const K=window.studyKit, name=K?.profile?.n
   const run=async(up)=>{ if(!f.reportValidity()) return; show('running…');
     const err=up?await K.signUp(v('email'),f.elements.password.value,v('name')):await K.signIn(v('email'),f.elements.password.value);
     err?show(err,'no'):show(up?'account created. If nothing changes, check your email for a confirmation link.':'signed in.','ok') };
+  // each field is as wide as its text (the size attribute counts characters, and the font is monospace), in every browser
+  const fit=()=>[...f.querySelectorAll('input')].forEach(i=>i.size=Math.max(14,i.value.length+1));
+  f.addEventListener('input',fit); f.addEventListener('change',fit); fit(); [300,1200,3000].forEach(ms=>setTimeout(fit,ms));   // autofill arrives late and quietly
   f.onsubmit=e=>{ e.preventDefault(); run(false) };
   $('#pyup').onclick=()=>run(true);
   $('#pyforgot').onclick=e=>{ e.preventDefault(); K?.account() } }
