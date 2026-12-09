@@ -463,6 +463,14 @@ function mockIntro(){
   full.hidden=!HAS_GEN&&BANK.length<50;   // a full paper needs 50 questions to draw from
   full.onclick=()=>mockStart(true); go.onclick=()=>mockStart(false);
   b.append(levelPicker(), el('p','muted small','The leaderboard shows the difficulty each score was set at.'));
+  const live=liveMock();
+  if(live&&!mockRoom?.active()){ const box=el('div','wk'), go=el('button','btn primary','Resume it'), drop=el('button','btn','Discard it'), acts=el('div','ctl');
+    const secs=Math.round((live.endsAt-Date.now())/1000), done=live.states.filter(hasAnswer).length;
+    box.append(el('h3',null,'You have a mock in progress'), el('p',null,secs>0
+      ?`${done} of ${live.qs.length} answered, ${secs/60|0} min ${secs%60} s left. The clock kept running while you were away.`
+      :`${done} of ${live.qs.length} answered. Its time ran out while you were away: resume it to have what you answered marked.`));
+    go.onclick=()=>mockStart(live.full,null,live); drop.onclick=()=>{dropLive(); mockIntro()}; acts.append(go,drop); box.append(acts);
+    b.querySelector('h2').after(box) }
   const past=historyBox(); if(past) b.append(past);
   if(mockRoom) b.append(mockRoom.panel);
   if(window.studyKit) b.append(accountBox());
@@ -581,21 +589,31 @@ function historyBox(){
 }
 const localPaper=full=>paperAt(full,level);   // a paper set on this device at the current difficulty
 // `shared` is set for a room mock: {qs, left, waiting(), done(summary)}, see mockRoom
-async function mockStart(full,shared){
-  const b=$('#mbox'), K=window.studyKit, lvl=level, ranked=!shared&&!!(K?.sb&&K.profile);
+// A mock in progress is kept in this browser as it is sat, so a refresh or a closed tab does not lose it.
+// The clock is a finishing time, not a countdown: it keeps running while the page is away.
+const LIVE_KEY='sk.mock.live.'+KIT.id;
+const liveMock=()=>{try{const m=JSON.parse(localStorage.getItem(LIVE_KEY)); return m&&Array.isArray(m.qs)&&Array.isArray(m.states)&&m.endsAt?m:null}catch{return null}};
+const dropLive=()=>{try{localStorage.removeItem(LIVE_KEY)}catch{}};
+const hasAnswer=s=>!!s&&((s.sel&&s.sel.length>0)||(s.vals&&s.vals.some(v=>v&&String(v).trim())));
+// `resume` is what liveMock() returned, when a paper is being picked up again
+async function mockStart(full,shared,resume){
+  const b=$('#mbox'), K=window.studyKit, lvl=resume?.lvl||level, ranked=resume?!!resume.ticket:!shared&&!!(K?.sb&&K.profile);
   // Signed in: the server sets the paper and marks it, so a leaderboard score cannot be posted by hand.
   // Guests, or anyone whose connection to the server fails, sit a paper set on their own device, unranked.
-  let qs=shared?.qs||null, ticket=null;
-  if(ranked){ b.innerHTML=''; b.append(el('p','muted','Setting your paper…'));
+  let qs=resume?.qs||shared?.qs||null, ticket=resume?.ticket||null;
+  if(ranked&&!resume){ b.innerHTML=''; b.append(el('p','muted','Setting your paper…'));
     const r=await K.sb.functions.invoke('mock',{body:{action:'start',kit:KIT.id,full,level:lvl}}).catch(()=>({}));
     if(r.data?.qs){ qs=r.data.qs; ticket=r.data.ticket } }
   if(!qs) qs=localPaper(full);
-  const MOCK_N=qs.length, states=qs.map(()=>undefined), flags=new Set(); let i=0, w, left=shared?.left??(full?60:25)*60, ended=false;
-  const answered=s=>!!s&&((s.sel&&s.sel.length>0)||(s.vals&&s.vals.some(v=>v&&String(v).trim())));
+  const MOCK_N=qs.length, states=resume?.states||qs.map(()=>undefined), flags=new Set(resume?.flags||[]);
+  let i=Math.min(resume?.i||0,MOCK_N-1), w, ended=false;
+  const endsAt=resume?.endsAt||Date.now()+(shared?.left??(full?60:25)*60)*1000, timeLeft=()=>Math.round((endsAt-Date.now())/1000); let left=timeLeft();
+  const answered=hasAnswer;
+  const keep=()=>{ if(shared||ended) return; try{localStorage.setItem(LIVE_KEY,JSON.stringify({full,lvl,ticket,qs,states,flags:[...flags],i,endsAt}))}catch{} };   // a room mock is not kept: the room would be gone
   const timer=el('span','timer');
   const tick=()=>{timer.textContent=`${String(left/60|0).padStart(2,'0')}:${String(left%60).padStart(2,'0')} left`; timer.classList.toggle('low',left<180)};
-  const clock=setInterval(()=>{left--; tick(); if(left<=0) finish()},1000);
   const save=()=>{ if(w) states[i]=w.state() };
+  const clock=setInterval(()=>{left=timeLeft(); tick(); if(left%5===0){save(); keep()} if(left<=0) finish()},1000);   // every 5 s, so typing is kept too
   function paint(){
     b.innerHTML=''; w=widget(qs[i],states[i]);
     const head=el('div','ctl'); head.append(el('span','eyebrow',`Question ${i+1} of ${MOCK_N} · ${FORMATS[qs[i].t]}`),timer);
@@ -608,10 +626,10 @@ async function mockStart(full,shared){
     qs.forEach((_,k)=>{ const done=answered(states[k]), g=el('button','qn'+(k===i?' cur':'')+(done?' done':'')+(flags.has(k)?' flag':''),k+1);
       g.setAttribute('aria-label',`Question ${k+1}${done?', answered':', not answered'}${flags.has(k)?', flagged':''}`); if(k===i) g.setAttribute('aria-current','true');
       g.onclick=()=>{save(); i=k; paint()}; grid.append(g) });
-    nav.append(back,next,flag); b.append(head,w.node,nav,grid); window.scrollTo(0,0);
+    nav.append(back,next,flag); b.append(head,w.node,nav,grid); window.scrollTo(0,0); keep();
   }
   async function finish(){
-    if(ended) return; ended=true; clearInterval(clock); save(); w=null; b.innerHTML='';
+    if(ended) return; save(); keep(); ended=true; clearInterval(clock); w=null; b.innerHTML='';   // kept once more, in case marking cannot be reached
     let compare=null;
     if(shared){ // a room mock: nothing is shown until everyone has finished, so nobody can pass answers on
       const m=qs.map((q,k)=>mark(q,states[k]));
@@ -629,9 +647,9 @@ async function mockStart(full,shared){
     }
     qs.forEach((q,k)=>record(q,mark(q,states[k])));
     const rec={at:Date.now(),level:lvl,left:Math.max(left,0),qs,states:states.map(st=>{if(!st) return null; const {hl,...answer}=st; return answer})};
-    remember(rec); showResult(rec,{note,compare});
+    dropLive(); remember(rec); showResult(rec,{note,compare});
   }
-  tick(); paint();
+  tick(); left<=0?finish():paint();   // a paper picked up after its time ran out is marked as it stood
 }
 mockIntro();
 show(location.hash.slice(1)||'notes');
@@ -838,6 +856,62 @@ M('sock','Both programs use HOST = "127.0.0.1". What does that mean for where th
 F('sock','Complete the TCP server so that it is ready and waits for a client.','server.___((HOST, PORT))\nserver.___()\nconn, addr = server.___()',[['bind'],['listen'],['accept']],'bind gives the socket its address, listen makes it ready, accept waits for a client and returns the connected socket.',{show:['bind','listen','accept']});
 F('sock','Complete the TCP client so that it connects, sends a message and reads the reply.','client.___((HOST, PORT))\nclient.___(message.encode("utf-8"))\ndata = client.___(1024)',[['connect'],['sendall'],['recv']],'connect sets up the connection; sendall sends every byte; recv reads up to 1024 bytes.',{show:['connect','sendall','recv']});
 F('sock','Complete the UDP server so that it receives a datagram and replies to whoever sent it.','data, addr = server_socket.___(1024)\nserver_socket.___(response.encode("utf-8"), addr)',[['recvfrom'],['sendto']],'recvfrom returns the data and the sender\'s address; sendto sends a datagram to that address.',{show:['recvfrom','sendto']});
+
+/* ---------- applied questions: read the listing, then decide ---------- */
+M('intro','A router on the path receives this frame. Which part does it throw away and replace before sending the data on?',['The MAC header','The IP header','The TCP header','The HTTP header and data'],0,'The frame is only for one hop. The router reads the IP header to choose the next hop and builds a new frame; everything from the IP header inwards is untouched.',S('[ MAC header ][ IP header ][ TCP header ][ HTTP header ][ data ]'));
+M('intro','On its way down the sender\'s stack, some data has had a TCP header and then an IP header added, but no frame yet. What is it called at this point?',['A packet','A segment','A frame','Bits'],0,'With only the TCP header it is a segment. Adding the IP header makes it a packet. The frame comes next.');
+M('intro','A university connects the LANs of all its buildings across a city into one network. By scale, that network is a…',['MAN','PAN','LAN','WAN'],0,'A metropolitan area network spans a city or large campus and joins several LANs.');
+M('intro','A sensor sends each reading as a single self-contained message, with no setup beforehand and no reply expected. Which kind of service is it using?',['Connectionless, unacknowledged','Connection-oriented','Connectionless, acknowledged','Request-reply'],0,'No setup makes it connectionless (like the post). Nothing confirms delivery, so it is unacknowledged.');
+M('intro','A lecturer streams one video to every student who has joined the session, and to nobody else on the campus network. Which kind of sending is that?',['Multicast','Unicast','Broadcast','Flooding'],0,'A chosen subset of devices. Broadcast would reach every device; unicast only one.');
+
+M('link','Even parity is in use and the last bit is the parity bit. The receiver gets this byte. What does it conclude?',['An error is detected: the number of 1s is odd','No error: the byte is accepted','The parity bit should be removed and the data resent','Two bits were flipped'],0,'10110101 has five 1s. Even parity needs an even count, so the receiver reports an error.',S('Received: 10110101'));
+M('link','This device (192.168.1.10/24, default gateway 192.168.1.1) sends a packet to 8.8.8.8. Which destination MAC address goes on the frame?',['CC:46:D6:00:11:22','3C:5A:B4:12:9F:0E','00:9A:CD:7B:20:31','It broadcasts the frame to every device'],0,'8.8.8.8 is not on the local network, so the frame goes to the default gateway, 192.168.1.1, whose MAC address is in the table.',S('$ arp -n\nAddress         HWaddress\n192.168.1.1     CC:46:D6:00:11:22\n192.168.1.20    3C:5A:B4:12:9F:0E\n192.168.1.201   00:9A:CD:7B:20:31'));
+M('link','The same device now sends a packet to 192.168.1.201. Which destination MAC address goes on the frame?',['00:9A:CD:7B:20:31','CC:46:D6:00:11:22','3C:5A:B4:12:9F:0E','It asks the DNS server'],0,'192.168.1.201 is on the same /24, so the frame goes straight to that device, using the MAC address ARP has recorded for it.',S('$ arp -n\nAddress         HWaddress\n192.168.1.1     CC:46:D6:00:11:22\n192.168.1.20    3C:5A:B4:12:9F:0E\n192.168.1.201   00:9A:CD:7B:20:31'));
+M('link','Which two of these network cards were made by the same manufacturer?',['Card A and Card C','Card A and Card B','Card B and Card C','None: every MAC address is unique'],0,'The first 3 bytes identify the manufacturer: A and C both start 3C:5A:B4. Every full address is still unique.',S('Card A   3C:5A:B4:12:9F:0E\nCard B   3C:D9:2B:12:9F:0E\nCard C   3C:5A:B4:77:01:C2'));
+M('link','Using the figures from the lecture, how big is an Ethernet frame that carries a full 1500 bytes of data?',['1518 bytes','1500 bytes','1520 bytes','1482 bytes'],0,'1500 bytes of data plus 18 bytes for the two MAC addresses, the type and the CRC.');
+M('link','With the lecture\'s Manchester encoding, how are the bits 1 then 0 sent?',['high-low, then low-high','low-high, then high-low','high-high, then low-low','high, then low'],0,'A 1 is a high-to-low transition in the middle of the bit; a 0 is low-to-high. There is always a transition, which keeps the clocks in step.');
+M('link','An old Ethernet network sends each frame once and never checks whether it arrived. Which data link service is that?',['Unacknowledged connectionless','Acknowledged connectionless','Acknowledged connection-oriented','Full-duplex'],0,'No connection and no acknowledgements: the lecture\'s example is original Ethernet.');
+
+M('cmd','From this output, what is the broadcast address of the machine\'s subnet?',['143.210.71.255','143.210.71.202','143.210.71.0','127.0.0.1'],0,'ip addr prints it after "brd". It is also what you get by setting all 8 host bits of a /24 to 1.',S('2: eno5: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500\n    inet 143.210.71.202/24 brd 143.210.71.255 scope global eno5'));
+M('cmd','ifconfig shows this for the same interface. Which prefix length does the netmask correspond to?',['/24','/8','/16','/32'],0,'255.255.255.0 is 24 one-bits followed by 8 zeros.',S('inet 143.210.71.202  netmask 255.255.255.0  broadcast 143.210.71.255'));
+M('cmd','In the first listing above, what does "mtu 1500" tell you about this interface?',['The largest packet it will carry is 1500 bytes','It has sent 1500 packets','Its speed is 1500 Mbit/s','It allows 1500 hosts'],0,'MTU is the largest packet size the network handles. Anything bigger has to be fragmented.',S('2: eno5: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500'));
+M('cmd','How many hops replied in this trace?',['Three','Four','Five','None'],0,'Hops 1, 2 and 4 replied. Hop 3 shows * * *, meaning no usable reply came back for that TTL.',S(' 1  143.210.71.1     0.4 ms\n 2  143.210.253.13   0.6 ms\n 3  * * *\n 4  143.210.5.2      0.9 ms'));
+
+M('ip','Host 192.168.1.10/24 sends a packet to 192.168.1.77. Does the packet go through the default gateway?',['No: both are on 192.168.1.0/24, so it is delivered directly on the LAN','Yes: every packet goes through the gateway','Yes: the last octets are different','No: it is sent to the broadcast address'],0,'Same network part, so the sender uses ARP to find the destination\'s MAC address and the switch delivers the frame.');
+M('ip','Host 192.168.1.10/24 sends a packet to 192.168.2.77. Where does the first frame go?',['To the default gateway, because 192.168.2.77 is on a different network','Directly to 192.168.2.77','To every device on the LAN','To the DNS server'],0,'With a /24 mask the network parts are 192.168.1 and 192.168.2: different networks, so a router is needed.');
+M('ip','This reply reaches a NAT router whose public address is 203.0.113.5. Earlier the router translated 192.168.1.34 port 1234 into 203.0.113.5 port 50000. What does it do with the reply?',['Changes the destination to 192.168.1.34 port 1234 and forwards it into the LAN','Changes the source to 192.168.1.34 and sends it back to 8.8.8.8','Drops it, because private addresses are not routable','Broadcasts it to every device on the LAN'],0,'NAT remembers the mapping it made on the way out and reverses it on the way in.',S('Source 8.8.8.8   Destination 203.0.113.5   Port 50000'));
+M('ip','This datagram leaves its host with the TTL shown and passes through three routers. What is its TTL when it arrives?',['61','64','67','3'],0,'Each router decreases the TTL by 1: 64 − 3 = 61.',S('Time to Live: 64'));
+M('ip','Using this plan, which department\'s subnet is the address 192.168.1.130 in?',['Accounts','Sales','Admin','Management'],0,'130 lies between 128 and 159, the Accounts /27.',S('Sales        192.168.1.0/26     .0   to .63\nAdmin        192.168.1.64/26    .64  to .127\nAccounts     192.168.1.128/27   .128 to .159\nManagement   192.168.1.160/28   .160 to .175'));
+M('ip','In the plan above, what is the broadcast address of the Admin subnet?',['192.168.1.127','192.168.1.64','192.168.1.126','192.168.1.255'],0,'The last address of the block .64 to .127. The usable hosts are .65 to .126.',S('Admin        192.168.1.64/26    .64  to .127'));
+M('ip','A home router does NAT. Which of these could be its public address?',['203.0.113.5','192.168.1.1','10.0.0.1','172.16.0.1'],0,'The other three are in the private ranges, which are not routable on the Internet.');
+
+M('frag','A destination has received these fragments of one datagram and is waiting. Which fragment is missing?',['The one with offset 122','The one with offset 976','The final one','None: the datagram is complete'],0,'Each full fragment carries 976 bytes, which is 122 offset units. The offsets should run 0, 122, 244, 366; the fragment at 122 has not arrived.',S('Offset 0     MF 1   976 bytes of data\nOffset 244   MF 1   976 bytes of data\nOffset 366   MF 0    72 bytes of data'));
+M('frag','These are all the fragments of one datagram. How many bytes of data did the original datagram carry?',['3,000','2,928','3,080','366'],0,'The final fragment starts at byte 366 × 8 = 2,928 and holds 72 bytes: 2,928 + 72 = 3,000. Adding the data sizes gives the same answer.',S('Offset 0     MF 1   976 bytes of data\nOffset 122   MF 1   976 bytes of data\nOffset 244   MF 1   976 bytes of data\nOffset 366   MF 0    72 bytes of data'));
+M('frag','A 1,400-byte datagram (header included) reaches a link whose MTU is 1,500 bytes. What happens?',['It is sent as it is: it fits','It is split into two fragments','It is padded to 1,500 bytes','It is dropped'],0,'Fragmentation only happens when the datagram, header included, is larger than the MTU.');
+
+M('route','Dijkstra\'s algorithm has just finished with node A. Which node does it visit next?',['B, the unvisited node with the lowest cost','C, because it comes first alphabetically after B is skipped','E, the destination','D, because its cost is unknown'],0,'Always take the unvisited node with the smallest cost so far.',S('Node   Visited   Cost   Previous\nA      Y         0      -\nB      N         5      A\nC      N         8      A\nD      N         ∞      -\nE      N         ∞      -'));
+M('route','The cost of reaching D is currently 8, by way of B. Visiting C offers a route to D costing 8 + 4 = 12. What happens to D\'s entry?',['Nothing: 12 is not better than 8','Its cost becomes 12 and its previous node becomes C','Its cost becomes 20','It is marked as visited'],0,'An entry is only updated when the new route is cheaper.');
+M('route','The routers inside one university share routes with each other. The university\'s border router also shares routes with its internet provider. Which protocols fit?',['OSPF inside the university, BGP with the provider','BGP inside the university, OSPF with the provider','OSPF for both','ARP inside the university, DNS with the provider'],0,'Interior gateway protocols such as OSPF run inside one autonomous system. BGP runs between autonomous systems.');
+
+M('trans','These two segments arrive in order and intact. What acknowledgement number does the receiver send?',['1500','1300','1499','500'],0,'The second segment ends at byte 1499, so the next byte expected is 1300 + 200 = 1500.',S('Segment 1   Seq = 1000   300 bytes\nSegment 2   Seq = 1300   200 bytes'));
+M('trans','Are these the same TCP connection?',['No: the source ports differ, so they are two connections','Yes: the IP addresses and destination port match','Yes: a server port can only hold one connection','No: two connections cannot share a destination port'],0,'All four values of the 4-tuple have to match. Here the source port differs.',S('192.168.1.5:51001  →  192.168.1.10:22\n192.168.1.5:51002  →  192.168.1.10:22'));
+M('trans','A game sends each player\'s position 30 times a second. Which transport protocol fits, and why?',['UDP: an old position is worthless, so waiting for a resend would only add delay','TCP: every position must arrive','TCP: games need a handshake for each update','UDP: it guarantees the order of updates'],0,'A lost update is replaced a thirtieth of a second later. Low delay and low overhead matter more than completeness.');
+M('trans','A receiver\'s buffer is almost full, so it advertises a smaller window and the sender slows down. Which mechanism is this?',['Flow control','Congestion control','The three-way handshake','Demultiplexing'],0,'Flow control protects the receiver, using the advertised receive window. Congestion control reacts to an overloaded network.');
+M('trans','A browser on 192.168.1.10 fetches a page from a web server over HTTPS. Which line describes the server\'s reply?',['Source port 443, destination port 51002','Source port 51002, destination port 443','Source port 443, destination port 443','Source port 80, destination port 51002'],0,'The reply swaps the two ports of the request.',S('Request:  192.168.1.10:51002  →  203.0.113.10:443'));
+
+M('app','What should the browser do after receiving this response?',['Request the page again from the new address','Show an error: the page does not exist','Wait and retry the same address later','Nothing: the body contains the page'],0,'3xx codes are redirections. 301 says the resource has moved for good.',S('HTTP/1.1 301 Moved Permanently\nLocation: https://www.example.com/new-page'));
+M('app','A laptop is joining a network. Which message comes next, and who sends it?',['ACKNOWLEDGE, from the server','OFFER, from the server','DISCOVER, from the client','REQUEST, from the server'],0,'Discover, Offer, Request, Acknowledge: the server confirms the lease to finish.',S('client → DISCOVER (broadcast)\nserver → OFFER    192.168.1.57\nclient → REQUEST  192.168.1.57'));
+M('app','A resolver is asked for www.leicester.ac.uk and already has the answer in its cache. What does it do?',['Replies straight away, with no queries to other servers','Asks a root server first','Asks the authoritative server to confirm','Asks the DHCP server'],0,'A cached answer avoids the full lookup.');
+M('app','You read an email on your phone and it shows as read on your laptop too. Which protocol are both using to access the mailbox?',['IMAP','POP3','SMTP','DHCP'],0,'IMAP keeps mail on the server and synchronised across devices. POP3 downloads it; SMTP only sends.');
+M('app','What is the browser asking for here?',['The file /timetable.html from the host www.example.com','The file www.example.com from the host /timetable.html','A list of every page on the server','An IP address for www.example.com'],0,'The request line gives the method and the target; the Host header names the site.',S('GET /timetable.html HTTP/1.1\nHost: www.example.com\n'));
+
+M('sock','The server is running. The client runs this and the user types Hi. What goes wrong?',['TypeError: a string is being sent, and sockets need bytes','ConnectionRefusedError: the server is not listening','Nothing: Hi is sent','OSError: address already in use'],0,'message is a string. It needs message.encode("utf-8").',S('client.connect((HOST, PORT))\nmessage = input("Enter a message: ")\nclient.sendall(message)'));
+M('sock','Both programs are on the same machine and the server is running. What happens when the client runs?',['ConnectionRefusedError: nothing is listening on port 32346','It connects, because the IP address is the same','TypeError: the port must be a string','The server moves to port 32346'],0,'The client has to use the same port the server is bound to.',S('# tcp_server.py            # tcp_client.py\nHOST = "127.0.0.1"         HOST = "127.0.0.1"\nPORT = 32345               PORT = 32346'));
+M('sock','What is wrong with this TCP server?',['It should receive on conn, the connected socket, not on the listening socket','accept() should come before listen()','recv needs no argument','Nothing: it works'],0,'The listening socket only accepts connections. Data is exchanged on the socket accept() returns.',S('server.bind((HOST, PORT))\nserver.listen()\nconn, addr = server.accept()\ndata = server.recv(1024)'));
+M('sock','What should be removed from this UDP server?',['The listen() and accept() lines: UDP has no connections','The bind() line: UDP servers do not bind','The recvfrom() line: UDP uses recv()','Nothing: it is correct'],0,'A UDP server binds and then receives datagrams directly with recvfrom().',S('with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as server_socket:\n    server_socket.bind((HOST, PORT))\n    server_socket.listen()\n    conn, addr = server_socket.accept()\n    data, addr = server_socket.recvfrom(1024)'));
+M('sock','The user types Hello. What does the client print?',['Received from server: Message received successfully!','Received from server: Hello','Received: Hello','Nothing: the server prints instead'],0,'The server prints "Received: Hello" in its own terminal and sends back its reply, which the client decodes and prints.',S('# server                                   # client\ndata = conn.recv(1024)                     client.sendall(message.encode("utf-8"))\nprint("Received:", data.decode("utf-8"))   data = client.recv(1024)\nconn.sendall(b"Message received successfully!")\n                                           print("Received from server:", data.decode("utf-8"))'));
+M('sock','In the chat program, the user types EXIT in capitals. What happens?',['The chat ends: the check ignores case','The chat continues: only lower-case exit is recognised','The program crashes','EXIT is sent but the loop carries on'],0,'strip() removes spaces and lower() makes it lower case before the comparison.',S('if message.strip().lower() == "exit":\n    break'));
+M('sock','You stop the server and start it again straight away, and get "Address already in use". What does the lab say about SO_REUSEADDR?',['It helps a TCP server restart, but does not free a port another program is using','It lets two servers share one port','It closes the old server for you','It changes the port number automatically'],0,'If something else really is using the port, stop it or choose another port.',S('server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)'));
 
 /* ---------- flashcards ---------- */
 const CARDS=[
@@ -1497,6 +1571,14 @@ function mockIntro(){
   full.hidden=!HAS_GEN&&BANK.length<50;   // a full paper needs 50 questions to draw from
   full.onclick=()=>mockStart(true); go.onclick=()=>mockStart(false);
   b.append(levelPicker(), el('p','muted small','The leaderboard shows the difficulty each score was set at.'));
+  const live=liveMock();
+  if(live&&!mockRoom?.active()){ const box=el('div','wk'), go=el('button','btn primary','Resume it'), drop=el('button','btn','Discard it'), acts=el('div','ctl');
+    const secs=Math.round((live.endsAt-Date.now())/1000), done=live.states.filter(hasAnswer).length;
+    box.append(el('h3',null,'You have a mock in progress'), el('p',null,secs>0
+      ?`${done} of ${live.qs.length} answered, ${secs/60|0} min ${secs%60} s left. The clock kept running while you were away.`
+      :`${done} of ${live.qs.length} answered. Its time ran out while you were away: resume it to have what you answered marked.`));
+    go.onclick=()=>mockStart(live.full,null,live); drop.onclick=()=>{dropLive(); mockIntro()}; acts.append(go,drop); box.append(acts);
+    b.querySelector('h2').after(box) }
   const past=historyBox(); if(past) b.append(past);
   if(mockRoom) b.append(mockRoom.panel);
   if(window.studyKit) b.append(accountBox());
@@ -1615,21 +1697,31 @@ function historyBox(){
 }
 const localPaper=full=>paperAt(full,level);   // a paper set on this device at the current difficulty
 // `shared` is set for a room mock: {qs, left, waiting(), done(summary)}, see mockRoom
-async function mockStart(full,shared){
-  const b=$('#mbox'), K=window.studyKit, lvl=level, ranked=!shared&&!!(K?.sb&&K.profile);
+// A mock in progress is kept in this browser as it is sat, so a refresh or a closed tab does not lose it.
+// The clock is a finishing time, not a countdown: it keeps running while the page is away.
+const LIVE_KEY='sk.mock.live.'+KIT.id;
+const liveMock=()=>{try{const m=JSON.parse(localStorage.getItem(LIVE_KEY)); return m&&Array.isArray(m.qs)&&Array.isArray(m.states)&&m.endsAt?m:null}catch{return null}};
+const dropLive=()=>{try{localStorage.removeItem(LIVE_KEY)}catch{}};
+const hasAnswer=s=>!!s&&((s.sel&&s.sel.length>0)||(s.vals&&s.vals.some(v=>v&&String(v).trim())));
+// `resume` is what liveMock() returned, when a paper is being picked up again
+async function mockStart(full,shared,resume){
+  const b=$('#mbox'), K=window.studyKit, lvl=resume?.lvl||level, ranked=resume?!!resume.ticket:!shared&&!!(K?.sb&&K.profile);
   // Signed in: the server sets the paper and marks it, so a leaderboard score cannot be posted by hand.
   // Guests, or anyone whose connection to the server fails, sit a paper set on their own device, unranked.
-  let qs=shared?.qs||null, ticket=null;
-  if(ranked){ b.innerHTML=''; b.append(el('p','muted','Setting your paper…'));
+  let qs=resume?.qs||shared?.qs||null, ticket=resume?.ticket||null;
+  if(ranked&&!resume){ b.innerHTML=''; b.append(el('p','muted','Setting your paper…'));
     const r=await K.sb.functions.invoke('mock',{body:{action:'start',kit:KIT.id,full,level:lvl}}).catch(()=>({}));
     if(r.data?.qs){ qs=r.data.qs; ticket=r.data.ticket } }
   if(!qs) qs=localPaper(full);
-  const MOCK_N=qs.length, states=qs.map(()=>undefined), flags=new Set(); let i=0, w, left=shared?.left??(full?60:25)*60, ended=false;
-  const answered=s=>!!s&&((s.sel&&s.sel.length>0)||(s.vals&&s.vals.some(v=>v&&String(v).trim())));
+  const MOCK_N=qs.length, states=resume?.states||qs.map(()=>undefined), flags=new Set(resume?.flags||[]);
+  let i=Math.min(resume?.i||0,MOCK_N-1), w, ended=false;
+  const endsAt=resume?.endsAt||Date.now()+(shared?.left??(full?60:25)*60)*1000, timeLeft=()=>Math.round((endsAt-Date.now())/1000); let left=timeLeft();
+  const answered=hasAnswer;
+  const keep=()=>{ if(shared||ended) return; try{localStorage.setItem(LIVE_KEY,JSON.stringify({full,lvl,ticket,qs,states,flags:[...flags],i,endsAt}))}catch{} };   // a room mock is not kept: the room would be gone
   const timer=el('span','timer');
   const tick=()=>{timer.textContent=`${String(left/60|0).padStart(2,'0')}:${String(left%60).padStart(2,'0')} left`; timer.classList.toggle('low',left<180)};
-  const clock=setInterval(()=>{left--; tick(); if(left<=0) finish()},1000);
   const save=()=>{ if(w) states[i]=w.state() };
+  const clock=setInterval(()=>{left=timeLeft(); tick(); if(left%5===0){save(); keep()} if(left<=0) finish()},1000);   // every 5 s, so typing is kept too
   function paint(){
     b.innerHTML=''; w=widget(qs[i],states[i]);
     const head=el('div','ctl'); head.append(el('span','eyebrow',`Question ${i+1} of ${MOCK_N} · ${FORMATS[qs[i].t]}`),timer);
@@ -1642,10 +1734,10 @@ async function mockStart(full,shared){
     qs.forEach((_,k)=>{ const done=answered(states[k]), g=el('button','qn'+(k===i?' cur':'')+(done?' done':'')+(flags.has(k)?' flag':''),k+1);
       g.setAttribute('aria-label',`Question ${k+1}${done?', answered':', not answered'}${flags.has(k)?', flagged':''}`); if(k===i) g.setAttribute('aria-current','true');
       g.onclick=()=>{save(); i=k; paint()}; grid.append(g) });
-    nav.append(back,next,flag); b.append(head,w.node,nav,grid); window.scrollTo(0,0);
+    nav.append(back,next,flag); b.append(head,w.node,nav,grid); window.scrollTo(0,0); keep();
   }
   async function finish(){
-    if(ended) return; ended=true; clearInterval(clock); save(); w=null; b.innerHTML='';
+    if(ended) return; save(); keep(); ended=true; clearInterval(clock); w=null; b.innerHTML='';   // kept once more, in case marking cannot be reached
     let compare=null;
     if(shared){ // a room mock: nothing is shown until everyone has finished, so nobody can pass answers on
       const m=qs.map((q,k)=>mark(q,states[k]));
@@ -1663,9 +1755,9 @@ async function mockStart(full,shared){
     }
     qs.forEach((q,k)=>record(q,mark(q,states[k])));
     const rec={at:Date.now(),level:lvl,left:Math.max(left,0),qs,states:states.map(st=>{if(!st) return null; const {hl,...answer}=st; return answer})};
-    remember(rec); showResult(rec,{note,compare});
+    dropLive(); remember(rec); showResult(rec,{note,compare});
   }
-  tick(); paint();
+  tick(); left<=0?finish():paint();   // a paper picked up after its time ran out is marked as it stood
 }
 mockIntro();
 show(location.hash.slice(1)||'notes');

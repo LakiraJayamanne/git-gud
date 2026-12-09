@@ -460,6 +460,14 @@ function mockIntro(){
   full.hidden=!HAS_GEN&&BANK.length<50;   // a full paper needs 50 questions to draw from
   full.onclick=()=>mockStart(true); go.onclick=()=>mockStart(false);
   b.append(levelPicker(), el('p','muted small','The leaderboard shows the difficulty each score was set at.'));
+  const live=liveMock();
+  if(live&&!mockRoom?.active()){ const box=el('div','wk'), go=el('button','btn primary','Resume it'), drop=el('button','btn','Discard it'), acts=el('div','ctl');
+    const secs=Math.round((live.endsAt-Date.now())/1000), done=live.states.filter(hasAnswer).length;
+    box.append(el('h3',null,'You have a mock in progress'), el('p',null,secs>0
+      ?`${done} of ${live.qs.length} answered, ${secs/60|0} min ${secs%60} s left. The clock kept running while you were away.`
+      :`${done} of ${live.qs.length} answered. Its time ran out while you were away: resume it to have what you answered marked.`));
+    go.onclick=()=>mockStart(live.full,null,live); drop.onclick=()=>{dropLive(); mockIntro()}; acts.append(go,drop); box.append(acts);
+    b.querySelector('h2').after(box) }
   const past=historyBox(); if(past) b.append(past);
   if(mockRoom) b.append(mockRoom.panel);
   if(window.studyKit) b.append(accountBox());
@@ -578,21 +586,31 @@ function historyBox(){
 }
 const localPaper=full=>paperAt(full,level);   // a paper set on this device at the current difficulty
 // `shared` is set for a room mock: {qs, left, waiting(), done(summary)}, see mockRoom
-async function mockStart(full,shared){
-  const b=$('#mbox'), K=window.studyKit, lvl=level, ranked=!shared&&!!(K?.sb&&K.profile);
+// A mock in progress is kept in this browser as it is sat, so a refresh or a closed tab does not lose it.
+// The clock is a finishing time, not a countdown: it keeps running while the page is away.
+const LIVE_KEY='sk.mock.live.'+KIT.id;
+const liveMock=()=>{try{const m=JSON.parse(localStorage.getItem(LIVE_KEY)); return m&&Array.isArray(m.qs)&&Array.isArray(m.states)&&m.endsAt?m:null}catch{return null}};
+const dropLive=()=>{try{localStorage.removeItem(LIVE_KEY)}catch{}};
+const hasAnswer=s=>!!s&&((s.sel&&s.sel.length>0)||(s.vals&&s.vals.some(v=>v&&String(v).trim())));
+// `resume` is what liveMock() returned, when a paper is being picked up again
+async function mockStart(full,shared,resume){
+  const b=$('#mbox'), K=window.studyKit, lvl=resume?.lvl||level, ranked=resume?!!resume.ticket:!shared&&!!(K?.sb&&K.profile);
   // Signed in: the server sets the paper and marks it, so a leaderboard score cannot be posted by hand.
   // Guests, or anyone whose connection to the server fails, sit a paper set on their own device, unranked.
-  let qs=shared?.qs||null, ticket=null;
-  if(ranked){ b.innerHTML=''; b.append(el('p','muted','Setting your paper…'));
+  let qs=resume?.qs||shared?.qs||null, ticket=resume?.ticket||null;
+  if(ranked&&!resume){ b.innerHTML=''; b.append(el('p','muted','Setting your paper…'));
     const r=await K.sb.functions.invoke('mock',{body:{action:'start',kit:KIT.id,full,level:lvl}}).catch(()=>({}));
     if(r.data?.qs){ qs=r.data.qs; ticket=r.data.ticket } }
   if(!qs) qs=localPaper(full);
-  const MOCK_N=qs.length, states=qs.map(()=>undefined), flags=new Set(); let i=0, w, left=shared?.left??(full?60:25)*60, ended=false;
-  const answered=s=>!!s&&((s.sel&&s.sel.length>0)||(s.vals&&s.vals.some(v=>v&&String(v).trim())));
+  const MOCK_N=qs.length, states=resume?.states||qs.map(()=>undefined), flags=new Set(resume?.flags||[]);
+  let i=Math.min(resume?.i||0,MOCK_N-1), w, ended=false;
+  const endsAt=resume?.endsAt||Date.now()+(shared?.left??(full?60:25)*60)*1000, timeLeft=()=>Math.round((endsAt-Date.now())/1000); let left=timeLeft();
+  const answered=hasAnswer;
+  const keep=()=>{ if(shared||ended) return; try{localStorage.setItem(LIVE_KEY,JSON.stringify({full,lvl,ticket,qs,states,flags:[...flags],i,endsAt}))}catch{} };   // a room mock is not kept: the room would be gone
   const timer=el('span','timer');
   const tick=()=>{timer.textContent=`${String(left/60|0).padStart(2,'0')}:${String(left%60).padStart(2,'0')} left`; timer.classList.toggle('low',left<180)};
-  const clock=setInterval(()=>{left--; tick(); if(left<=0) finish()},1000);
   const save=()=>{ if(w) states[i]=w.state() };
+  const clock=setInterval(()=>{left=timeLeft(); tick(); if(left%5===0){save(); keep()} if(left<=0) finish()},1000);   // every 5 s, so typing is kept too
   function paint(){
     b.innerHTML=''; w=widget(qs[i],states[i]);
     const head=el('div','ctl'); head.append(el('span','eyebrow',`Question ${i+1} of ${MOCK_N} · ${FORMATS[qs[i].t]}`),timer);
@@ -605,10 +623,10 @@ async function mockStart(full,shared){
     qs.forEach((_,k)=>{ const done=answered(states[k]), g=el('button','qn'+(k===i?' cur':'')+(done?' done':'')+(flags.has(k)?' flag':''),k+1);
       g.setAttribute('aria-label',`Question ${k+1}${done?', answered':', not answered'}${flags.has(k)?', flagged':''}`); if(k===i) g.setAttribute('aria-current','true');
       g.onclick=()=>{save(); i=k; paint()}; grid.append(g) });
-    nav.append(back,next,flag); b.append(head,w.node,nav,grid); window.scrollTo(0,0);
+    nav.append(back,next,flag); b.append(head,w.node,nav,grid); window.scrollTo(0,0); keep();
   }
   async function finish(){
-    if(ended) return; ended=true; clearInterval(clock); save(); w=null; b.innerHTML='';
+    if(ended) return; save(); keep(); ended=true; clearInterval(clock); w=null; b.innerHTML='';   // kept once more, in case marking cannot be reached
     let compare=null;
     if(shared){ // a room mock: nothing is shown until everyone has finished, so nobody can pass answers on
       const m=qs.map((q,k)=>mark(q,states[k]));
@@ -626,9 +644,9 @@ async function mockStart(full,shared){
     }
     qs.forEach((q,k)=>record(q,mark(q,states[k])));
     const rec={at:Date.now(),level:lvl,left:Math.max(left,0),qs,states:states.map(st=>{if(!st) return null; const {hl,...answer}=st; return answer})};
-    remember(rec); showResult(rec,{note,compare});
+    dropLive(); remember(rec); showResult(rec,{note,compare});
   }
-  tick(); paint();
+  tick(); left<=0?finish():paint();   // a paper picked up after its time ran out is marked as it stood
 }
 mockIntro();
 show(location.hash.slice(1)||'notes');
