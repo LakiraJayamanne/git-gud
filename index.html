@@ -237,7 +237,7 @@ function signBox(){ heroMode='sign'; const K=window.studyKit, name=K?.profile?.n
         <div><code><u>login</u>(email, password)</code></div>
       </div>
       <footer><div class="row"><button>&#9654; Run login()</button><button type="button" class="quiet" id="pyup">Run signup()</button><a class="quietlink" href="#" id="pyforgot">Forgot password</a></div>
-      <p class="say" id="pyout" aria-live="polite">&gt;&gt;&gt; fill in the variables, then run it. Revising works without an account.</p></footer></form>`;
+      <p class="say" id="pyout" aria-live="polite">&gt;&gt;&gt; fill in the variables, then run it. Revising works without an account too.</p></footer></form>`;
   const f=$('#py'); if(!f) return;
   const out=$('#pyout'), v=n=>f.elements[n].value.trim(), show=(msg,cls)=>{ out.className='say '+(cls||''); out.textContent='>>> '+msg };
   const run=async(up)=>{ if(!f.reportValidity()) return; show('running…');
