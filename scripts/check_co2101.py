@@ -42,6 +42,9 @@ for q in json.load(open(sys.argv[1], encoding='utf-8')):
     elif k == 'mask': same(ipaddress.ip_network(f"0.0.0.0/{c['p']}").netmask)
     elif k == 'fit':
         p = max(p for p in range(1, 31) if 2 ** (32 - p) - 2 >= c['need']); same(f"/{p}")
+    elif k == 'need':
+        p = min(p for p in range(25, 31) if len(list(ipaddress.ip_network('10.0.0.0/24').subnets(new_prefix=p))) >= c['need'])
+        same(f"/{p}: {2 ** (p - 24)} subnets of {2 ** (32 - p) - 2} hosts")
     elif k == 'subnets': same(len(list(ipaddress.ip_network('192.168.1.0/24').subnets(new_prefix=c['p']))))
     elif k == 'bin': same(format(c['v'], '08b'))
     elif k == 'dec': same(int(c['b'], 2)); assert q['sql'] == c['b']

@@ -87,12 +87,17 @@
 <ul>
 <li><b>Unicast</b>: <mark>one</mark>. <b>Broadcast</b>: <mark>all</mark>. <b>Multicast</b>: <mark>a subset</mark>.</li>
 <li><b>Subnet</b> = routers + lines. <b>Network</b> = subnet + hosts. <b>Internetwork</b> = <mark>networks joined by gateways</mark>.</li>
+<li>PAN: <b>Bluetooth</b> (one-to-one or one-to-many), <b>RFID</b> (tag → reader, one way), <b>NFC</b> (subset of RFID), <b>infrared</b> (<mark class="x">line of sight</mark>).</li>
+<li>LAN kit: <b>switch</b> joins devices, <b>router</b> joins networks, <b>access point</b> = Wi-Fi (2.4 and 5 GHz). Cable: Cat5e/6/7.</li>
+<li>WAN vs LAN: scale, <mark>different owners for hosts and subnet</mark>, different tech (SONET).</li>
 </ul>
 <h3>Layers</h3>
 <ul>
 <li><b>Service</b>: <mark>what a layer offers the layer above</mark>.</li>
 <li><b>Protocol</b>: <mark>rules between the same layer on two machines</mark> (peers).</li>
 <li><b>Connection-oriented</b> = <mark>telephone</mark>. <b>Connectionless</b> = <mark>post</mark>.</li>
+<li><b>Service primitive</b>: a basic operation; calling one <mark class="s">hands control to the OS (kernel mode)</mark>.</li>
+<li>Layers 5 to 7: <mark>application support</mark>. Layers 1 to 4: <mark>data delivery</mark>.</li>
 </ul>
 <table>
 <tr><th>#</th><th>OSI layer</th><th>Does</th><th>Unit</th><th>Examples</th></tr>
@@ -116,6 +121,7 @@
 <h3>Physical (Layer 1)</h3>
 <ul>
 <li>Job: <mark>transmit raw bits</mark>.</li>
+<li>Wired: copper, coaxial, fibre. Wireless: radio, microwaves, lasers, infrared.</li>
 <li>Fibre: <mark>laser</mark> makes light, <mark>photodiode</mark> detects it.</li>
 <li>Layer 1 security is <mark>physical</mark>: locks, cages, cameras.</li>
 </ul>
@@ -153,8 +159,10 @@
 <h3>Errors and flow</h3>
 <ul>
 <li><b>Even parity</b>: parity bit makes the count of 1s even. 0110110 → 0110110<b>0</b>.</li>
+<li>Errors: <b>single-bit</b> or <b>burst</b> (several in a row).</li>
 <li>Parity <mark class="x">misses an even number of flipped bits</mark>.</li>
 <li><b>CRC</b> (used by Ethernet): mismatch → <mark class="s">frame dropped</mark>.</li>
+<li><b>FCS</b>: the frame's trailer, holding the CRC. <b>NACK</b>: resend now.</li>
 <li><b>Error control</b> needs <mark>ACKs, timers, sequence numbers</mark>.</li>
 <li><b>Flow control</b>: feedback-based or rate-based.</li>
 </ul>
@@ -184,6 +192,8 @@
 <li><b>TTL</b>: <mark class="s">−1 per hop, dropped at 0</mark>.</li>
 <li><b>traceroute</b>: sends TTL 1, 2, 3… <code>* * *</code> = <mark class="x">hop did not reply</mark>.</li>
 <li><b>mtr</b>: traceroute + latency and loss per hop.</li>
+<li>traceroute sends 3 probes per hop, usually <mark class="s">UDP</mark>; <code>mtr -T</code> uses <mark class="s">TCP</mark>, so results differ.</li>
+<li>whois on an IP shows the registry (RIPE NCC) first: follow the referral.</li>
 <li>Domain owner ≠ IP range owner (Netflix on AWS).</li>
 <li>DNS records: <b>A</b> IPv4 · <b>AAAA</b> IPv6 · <b>NS</b> name server · <b>MX</b> mail.</li>
 </ul>
@@ -203,6 +213,7 @@
 <li>At each router: <mark class="s">new frame, same IP addresses</mark>.</li>
 <li>Network layer: <mark>addressing, routing, fragmentation</mark>.</li>
 <li>IP is <mark>connectionless, best effort</mark>.</li>
+<li><b>Virtual circuit</b> (connection-oriented): <mark>same path, in order, QoS</mark>. Like a phone call.</li>
 </ul>
 <!--dg:hops--><figure class="dg"><svg viewBox="0 0 740 142" role="img" aria-label="A packet crossing two routers: the frame is replaced at every hop, the IP packet is not"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs><rect class="a" x="20" y="16" width="115" height="44" rx="6"/><text x="77.5" y="31.0" text-anchor="middle">Host</text><text class="s" x="77.5" y="49.0" text-anchor="middle">132.56.3.2</text><rect class="a" x="215" y="16" width="115" height="44" rx="6"/><text x="272.5" y="31.0" text-anchor="middle">Router 1</text><text class="s" x="272.5" y="49.0" text-anchor="middle">gateway</text><rect class="a" x="410" y="16" width="115" height="44" rx="6"/><text x="467.5" y="42.5" text-anchor="middle">Router 2</text><rect class="a" x="605" y="16" width="115" height="44" rx="6"/><text x="662.5" y="31.0" text-anchor="middle">Server</text><text class="s" x="662.5" y="49.0" text-anchor="middle">128.2.42.54</text><line class="ln" x1="135" y1="38" x2="215" y2="38" marker-end="url(#ah)"/><text class="s" x="175.0" y="82" text-anchor="middle">frame to MAC 30</text><line class="ln" x1="330" y1="38" x2="410" y2="38" marker-end="url(#ah)"/><text class="s" x="370.0" y="82" text-anchor="middle">a new frame</text><line class="ln" x1="525" y1="38" x2="605" y2="38" marker-end="url(#ah)"/><text class="s" x="565.0" y="82" text-anchor="middle">frame to MAC 11</text><rect class="band" x="20" y="98" width="700" height="34" rx="6"/><text class="" x="370" y="120" text-anchor="middle">IP packet: source 132.56.3.2, destination 128.2.42.54 (never changes)</text></svg><figcaption>The frame only lasts one hop: each router throws it away and builds a new one. The IP addresses inside stay the same all the way.</figcaption></figure>
 <h3>IPv4 header</h3>
@@ -210,6 +221,8 @@
 <table>
 <tr><th>Field</th><th>For</th></tr>
 <tr><td>IHL</td><td>Header length</td></tr>
+<tr><td>Version</td><td>IPv4 or IPv6</td></tr>
+<tr><td>Protocol</td><td>What it carries, e.g. TCP (6)</td></tr>
 <tr><td>Total length</td><td>Whole datagram, max 65,535</td></tr>
 <tr><td>Identification, flags, offset</td><td>Fragmentation</td></tr>
 <tr><td>TTL</td><td>Kills packets that travel too long</td></tr>
@@ -247,6 +260,7 @@
 <ul>
 <li>/24 into /N → <mark>2<sup>(N − 24)</sup> subnets</mark>.</li>
 <li>Sizing: <mark class="x">hosts + 2</mark>, round up to a power of 2.</li>
+<li>Need 20 subnets → 2<sup>5</sup> = 32 → /29 (6 hosts each).</li>
 </ul>
 <table>
 <tr><th>Needs</th><th>+2</th><th>Size</th><th>Subnet</th><th>Range</th></tr>
@@ -258,6 +272,7 @@
 <h3>Running out of IPv4</h3>
 <ul>
 <li><b>NAT</b>: <mark class="s">private source → one public address on the way out</mark>, reversed on the way in.</li>
+<li>Behind NAT = <mark class="x">not reachable from outside</mark>.</li>
 <li><b>Dynamic allocation</b>: temporary, reusable addresses.</li>
 <li><b>IPv6</b>: 128 bits, simpler headers. <b>Dual stack</b> = both at once.</li>
 </ul>
@@ -329,6 +344,11 @@ If B-D becomes 30:  A→C→E = 12 wins</pre>
 <tr><td><b>Exterior (EGP)</b></td><td><mark>BGP</mark>, <mark class="s">policy-driven</mark></td><td>Between ASes</td></tr>
 </table>
 <p><b>Autonomous system</b>: <mark>IP prefixes run by one body</mark>, numbered by IANA.</p>
+<ul>
+<li>OSPF <b>areas</b>: <mark class="s">to the backbone, across it, into the destination area</mark>.</li>
+<li><b>Boundary router</b>: talks BGP to other ASes.</li>
+<li>Internet: backbones → regional networks → local networks.</li>
+</ul>
 </section>
 
 <section class="wk" data-title="7 Transport layer">
@@ -343,6 +363,7 @@ If B-D becomes 30:  A→C→E = 12 wins</pre>
 <tr><td>Uses</td><td>HTTP/1.1, HTTP/2, email, files</td><td>Voice, games, DNS, HTTP/3 (QUIC)</td></tr>
 </table>
 <p>Both: ports and error detection.</p>
+<p>DNS uses <mark class="s">both</mark> (UDP usually). UDP is <mark class="x">not automatically faster</mark>.</p>
 <h3>The three-way handshake</h3>
 <!--dg:handshake--><figure class="dg"><svg viewBox="0 0 640 218" role="img" aria-label="The TCP three-way handshake"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs><rect class="a" x="50" y="10" width="160" height="34" rx="6"/><text x="130.0" y="31.5" text-anchor="middle">Client</text><rect class="a" x="430" y="10" width="160" height="34" rx="6"/><text x="510.0" y="31.5" text-anchor="middle">Server</text><line class="life" x1="130" y1="44" x2="130" y2="210"/><line class="life" x1="510" y1="44" x2="510" y2="210"/><line class="ln hot" x1="130" y1="64" x2="510" y2="64" marker-end="url(#ah)"/><text class="" x="320.0" y="57" text-anchor="middle">SYN   Seq = 100</text><line class="ln hot" x1="510" y1="104" x2="130" y2="104" marker-end="url(#ah)"/><text class="" x="320.0" y="97" text-anchor="middle">SYN-ACK   Seq = 200, Ack = 101</text><line class="ln hot" x1="130" y1="144" x2="510" y2="144" marker-end="url(#ah)"/><text class="" x="320.0" y="137" text-anchor="middle">ACK   Seq = 101, Ack = 201</text><text class="s" x="320.0" y="188" text-anchor="middle">connection established</text></svg><figcaption>Each side tells the other its starting sequence number, and each acknowledges the other's number plus one.</figcaption></figure>
 <ul>
@@ -390,6 +411,7 @@ If B-D becomes 30:  A→C→E = 12 wins</pre>
 <h3>DNS</h3>
 <ul>
 <li>Read <mark>right to left</mark>: root → uk → ac.uk → leicester.ac.uk → www.</li>
+<li>Fully qualified name ends in a dot: <mark>the root</mark>.</li>
 <li>Cached answer = no lookup.</li>
 </ul>
 <!--dg:dns--><figure class="dg"><svg viewBox="0 0 700 212" role="img" aria-label="DNS resolution: the browser asks a resolver, which asks a root server, the TLD server and the authoritative server in turn"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs><rect class="a" x="10" y="86" width="110" height="40" rx="6"/><text x="65.0" y="110.5" text-anchor="middle">Browser</text><rect class="a" x="220" y="86" width="130" height="40" rx="6"/><text x="285.0" y="99.0" text-anchor="middle">Resolver</text><text class="s" x="285.0" y="117.0" text-anchor="middle">checks its cache</text><rect class="b" x="500" y="14" width="190" height="44" rx="6"/><text x="595.0" y="29.0" text-anchor="middle">Root server</text><text class="s" x="595.0" y="47.0" text-anchor="middle">refers to .uk</text><line class="ln hot" x1="350" y1="94" x2="500" y2="36" marker-end="url(#ah)"/><text class="" x="425" y="63.0" text-anchor="middle">2</text><rect class="b" x="500" y="86" width="190" height="44" rx="6"/><text x="595.0" y="101.0" text-anchor="middle">.uk TLD server</text><text class="s" x="595.0" y="119.0" text-anchor="middle">refers onwards</text><line class="ln hot" x1="350" y1="100" x2="500" y2="108" marker-end="url(#ah)"/><text class="" x="425" y="101.0" text-anchor="middle">3</text><rect class="b" x="500" y="158" width="190" height="44" rx="6"/><text x="595.0" y="173.0" text-anchor="middle">Authoritative server</text><text class="s" x="595.0" y="191.0" text-anchor="middle">gives the address</text><line class="ln hot" x1="350" y1="106" x2="500" y2="180" marker-end="url(#ah)"/><text class="" x="425" y="157.0" text-anchor="middle">4</text><line class="ln hot" x1="120" y1="98" x2="220" y2="98" marker-end="url(#ah)"/><text class="s" x="170" y="90" text-anchor="middle">1 query</text><line class="ln hot" x1="220" y1="116" x2="120" y2="116" marker-end="url(#ah)"/><text class="s" x="170" y="134" text-anchor="middle">5 address</text></svg><figcaption>With nothing cached, the resolver is referred from the root to the TLD server to the authoritative server, then hands the address back. The browser connects using it.</figcaption></figure>
@@ -444,8 +466,12 @@ conn.sendall(reply.encode("utf-8"))</pre>
 <ul>
 <li>Talk on <mark class="s"><code>conn</code>, not the listening socket</mark>.</li>
 <li>Sockets send <mark>bytes</mark>: <code>encode()</code> out, <code>decode()</code> in.</li>
+<li><code>AF_INET</code> = <mark>IPv4</mark>. <code>with</code> <mark class="s">closes the socket for you</mark>.</li>
+<li>TCP is a byte stream (<mark class="x">no message boundaries</mark>); a UDP datagram arrives whole.</li>
+<li>UDP client: <code>settimeout(5)</code> stops <code>recvfrom()</code> waiting for ever.</li>
 <li>127.0.0.1 = loopback. Port = your UID (1024 to 65535).</li>
 <li>Time server: <mark>the server's clock</mark>.</li>
+<li>Time server sent HELLO, not TIME → replies <code>ERROR: Send TIME</code>.</li>
 <li>Chat: client sends first. <mark class="x">Both receiving first = stuck.</mark> <code>recv()</code> empty = other side closed.</li>
 </ul>
 <table>
