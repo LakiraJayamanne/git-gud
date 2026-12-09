@@ -69,3 +69,4 @@
 .ref dt{font:700 .74rem var(--mono);color:var(--muted)}
 .ref dd{margin:0}
 .ref code{font:600 .82rem var(--mono);background:color-mix(in srgb,var(--fg) 8%,transparent);padding:1px 6px;border-radius:6px;white-space:nowrap}
+.nk-side>.wk h2+h3{border-top:0;padding-top:0}

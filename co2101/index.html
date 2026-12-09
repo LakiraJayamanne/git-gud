@@ -42,6 +42,7 @@
 
 <section class="wk" data-ref>
 <h2 id="sheet">Numbers to know</h2>
+<h3>Subnet sizes</h3>
 <table>
 <tr><th>Prefix</th><th>Mask</th><th>Addresses</th><th>Usable</th></tr>
 <tr><td>/24</td><td>255.255.255.0</td><td>256</td><td>254</td></tr>
@@ -52,10 +53,23 @@
 <tr><td>/29</td><td>255.255.255.248</td><td>8</td><td>6</td></tr>
 <tr><td>/30</td><td>255.255.255.252</td><td>4</td><td>2</td></tr>
 </table>
-<p>Usable hosts = 2<sup>(32 − prefix)</sup> − 2</p>
-<p>Fragment data = 8 × floor((MTU − 20) ÷ 8)<br>Offset = start byte ÷ 8</p>
-<p>Ports: 22 SSH · 25 SMTP · 53 DNS · 67/68 DHCP · 80 HTTP · 443 HTTPS</p>
-<p class="small">Highlights: <mark>what a term means</mark> <mark class="s">how it behaves</mark> <mark class="x">limits and traps</mark></p>
+<h3>Formulas</h3>
+<dl class="ref">
+<dt>Usable hosts</dt><dd><code>2<sup>(32 − prefix)</sup> − 2</code></dd>
+<dt>Fragment</dt><dd><code>8 × floor((MTU − 20) ÷ 8)</code> bytes of data</dd>
+<dt>Offset</dt><dd><code>start byte ÷ 8</code></dd>
+</dl>
+<h3>Ports</h3>
+<dl class="ref">
+<dt>22</dt><dd>SSH</dd>
+<dt>25</dt><dd>SMTP</dd>
+<dt>53</dt><dd>DNS</dd>
+<dt>67 / 68</dt><dd>DHCP (server / client)</dd>
+<dt>80</dt><dd>HTTP</dd>
+<dt>443</dt><dd>HTTPS</dd>
+</dl>
+<h3>Highlight colours</h3>
+<p class="small"><mark>what a term means</mark> <mark class="s">how it behaves</mark> <mark class="x">limits and traps</mark></p>
 </section>
 
 <section class="wk" data-title="1 Networks and layers">

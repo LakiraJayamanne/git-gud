@@ -20,7 +20,7 @@
   </header>
 <section class="wk" data-ref>
 <h2 id="exam">The two tables used in these notes</h2>
-<p><b>Member</b></p>
+<h3>Member</h3>
 <table>
 <tr><th>MemberID</th><th>Name</th><th>Tier</th><th>MonthlyFee</th><th>JoinYear</th><th>City</th></tr>
 <tr><td>1</td><td>Grace Owusu</td><td>Premium</td><td>60</td><td>2021</td><td>Leicester</td></tr>
@@ -31,7 +31,7 @@
 <tr><td>6</td><td>Noah Clarke</td><td>Premium</td><td>60</td><td>2021</td><td>Leicester</td></tr>
 <tr><td>7</td><td>Ravi Kumar</td><td>Student</td><td>20</td><td>2024</td><td>Nottingham</td></tr>
 </table>
-<p><b>Booking</b></p>
+<h3>Booking</h3>
 <table>
 <tr><th>BookingID</th><th>MemberID</th><th>ClassName</th><th>Spaces</th><th>PricePer</th><th>BookDate</th></tr>
 <tr><td>1</td><td>1</td><td>Yoga</td><td>2</td><td>8</td><td>2024-01-10</td></tr>
@@ -43,8 +43,13 @@
 <tr><td>7</td><td>6</td><td>Boxing</td><td>4</td><td>15</td><td>2024-04-01</td></tr>
 <tr><td>8</td><td>6</td><td>Spin</td><td>2</td><td>12</td><td>2024-04-09</td></tr>
 </table>
-<p>Booking.MemberID is a foreign key to Member.MemberID. Members 5 and 7 have no bookings.</p>
-<p class="small">Highlights: <mark>what a term means</mark> <mark class="s">how SQL behaves</mark> <mark class="x">limits and traps</mark></p>
+<h3>How they link</h3>
+<dl class="ref">
+<dt>Foreign key</dt><dd><code>Booking.MemberID</code> → <code>Member.MemberID</code></dd>
+<dt>No bookings</dt><dd>members 5 and 7</dd>
+</dl>
+<h3>Highlight colours</h3>
+<p class="small"><mark>what a term means</mark> <mark class="s">how SQL behaves</mark> <mark class="x">limits and traps</mark></p>
 </section>
 <section class="wk">
 <h2 id="model">1 The relational model (Week 1)</h2>

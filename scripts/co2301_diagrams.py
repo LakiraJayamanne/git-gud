@@ -19,6 +19,52 @@ def chain(items, per_row, w=150, h=52, gap=26, label='', cap='', hot=()):
         if c < per_row - 1 and i < len(items) - 1: out += line(x + w + 3, y + h / 2, x + w + gap - 3, y + h / 2)
     return fig(8 + per_row * w + (per_row - 1) * gap, 8 + rows * h + (rows - 1) * 22, label, out, cap)
 
+def plain(x1, y1, x2, y2): return f'<line class="ln" x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}"/>'
+
+def triangle():
+    out = '<polygon class="a" points="210,16 50,216 370,216"/>'
+    out += '<text x="118" y="112" text-anchor="end">Cost</text><text class="s" x="118" y="129" text-anchor="end">budget</text>'
+    out += '<text x="302" y="112">Time</text><text class="s" x="302" y="129">deadline</text>'
+    out += '<text x="210" y="238" text-anchor="middle">Scope</text><text class="s" x="210" y="255" text-anchor="middle">specification</text>'
+    out += '<text class="hot" x="210" y="160" text-anchor="middle">Quality</text>'
+    return fig(420, 262, 'The project triangle: cost, time and scope on the sides, quality in the middle', out,
+               'The project (iron) triangle. Stretch one side and the others must move. Refuse to move them and quality, in the middle, drops.').replace('<svg ', '<svg style="max-width:400px" ', 1)
+
+def wbs():
+    out = box(250, 4, 140, 36, '1 Conference', 'a')
+    for x, t in ((10, '1.1 Venue'), (235, '1.2 Speakers'), (460, '1.3 Marketing')):
+        out += plain(320, 40, x + 85, 80) + box(x, 80, 170, 36, t)
+    for x, t in ((110, '1.2.1 Invite speakers'), (330, '1.2.2 Set the timetable')):
+        out += plain(320, 116, x + 100, 156) + box(x, 156, 200, 36, t, 'band')
+    out += '<text class="s" x="320" y="212" text-anchor="middle">Lowest level = work packages. The number shows the parent: 1.2.1 sits under 1.2.</text>'
+    return fig(640, 220, 'A work breakdown structure drawn as a tree: project, deliverables, work packages', out,
+               'A work breakdown structure is a tree: the project, its deliverables, then work packages. (An illustrative activity-oriented example.)')
+
+def gantt():
+    tasks, out = [('Design', 1, 3, 1), ('Build', 3, 7, 1), ('Test', 6, 9, 0), ('Deploy', 9, 10, 0)], ''
+    for w in range(1, 11):
+        x = 110 + (w - 1) * 50
+        out += f'<text class="s" x="{x+25}" y="16" text-anchor="middle">{w}</text><line class="grid" x1="{x}" y1="24" x2="{x}" y2="{28+len(tasks)*34}"/>'
+    out += f'<line class="grid" x1="610" y1="24" x2="610" y2="{28+len(tasks)*34}"/>'
+    for i, (t, a, b, done) in enumerate(tasks):
+        y = 30 + i * 34
+        out += f'<text x="100" y="{y+18}" text-anchor="end">{t}</text><rect class="{"a" if done else "b"}" x="{110+(a-1)*50}" y="{y}" width="{(b-a+1)*50}" height="26" rx="6"/>'
+    out += f'<text class="s" x="110" y="{30+len(tasks)*34+18}">Weeks along the top. Highlighted bars: work done so far.</text>'
+    return fig(620, 30 + len(tasks) * 34 + 26, 'A Gantt chart: four activities as bars against ten weeks', out,
+               'A Gantt chart: activity against time. It shows when, and progress, but not dependencies on its own. (Illustrative.)')
+
+def evm():
+    rows, out = [('PV planned', 240000, 'b'), ('EV earned', 187500, 'a'), ('AC actual', 223000, 'b')], ''
+    sc = 480 / 300000
+    out += f'<line class="life" x1="{110+480}" y1="4" x2="{110+480}" y2="124"/><text class="s" x="{110+480}" y="140" text-anchor="end">Budget £300,000</text>'
+    for i, (t, v, c) in enumerate(rows):
+        y = 8 + i * 38
+        out += f'<text x="100" y="{y+19}" text-anchor="end">{t}</text><rect class="{c}" x="110" y="{y}" width="{v*sc}" height="28" rx="6"/><text class="s" x="{110+v*sc-8}" y="{y+19}" text-anchor="end">£{v:,}</text>'
+    out += '<text x="110" y="164">SV = EV − PV = −£52,500</text><text class="s" x="330" y="164">EV shorter than PV: behind schedule</text>'
+    out += '<text x="110" y="186">CV = EV − AC = −£35,500</text><text class="s" x="330" y="186">EV shorter than AC: over budget</text>'
+    return fig(640, 194, 'Worked example at day 8: planned value 240,000, earned value 187,500, actual cost 223,000', out,
+               'The worked example at day 8. Earned value is the bar to compare the other two against.')
+
 def network():
     # Lecture 7's worked example. Each box: ES | t | EF on top, the activity, LS | float | LF below.
     acts = {'A': (150, 20, 0, 6, 6, 0, 6), 'B': (150, 190, 0, 8, 8, 2, 10), 'C': (350, 20, 6, 11, 17, 6, 17), 'D': (350, 190, 8, 7, 15, 10, 17), 'E': (550, 105, 17, 5, 22, 17, 22)}
@@ -54,7 +100,17 @@ def matrix():
     return fig(480, 196, 'Probability and impact matrix: severity rises with both', out, 'Rate each risk high, medium or low on both. The severity comes from the two together. (A typical layout; the lecture’s chart plots the same two axes.)')
 
 DG = {
- 'phases': chain([('1 Initiating', 'aims, objectives'), ('2 Planning', 'design, budget, schedule'), ('3 Execution', 'build deliverables'), ('4 Closing', 'sponsor signs off')], 4, w=160, gap=22,
+ 'test': chain([('Temporary?', 'has an end'), ('One-off?', 'not repeated'), ('Delivers results?', 'product, service'), ('Not small?', 'real effort'), ('Project', 'four yeses')], 5, w=140, gap=22, hot=(4,),
+               label='Four questions that decide whether something is a project', cap='Four yeses make a project. Any no: it is an operation, or an activity if it is just too small.'),
+ 'triangle': triangle(),
+ 'stars': chain([('Situation', 'the context'), ('Task', 'your job in it'), ('Action', 'what you did'), ('Results', 'what happened'), ('Self-reflection', 'what you learned')], 5, w=140, gap=22,
+                label='STARS: situation, task, action, results, self-reflection', cap='STARS, the structure for describing an experience.'),
+ 'govern': chain([('Sponsor', 'direction, resources, benefits'), ('Project manager', 'day-to-day delivery'), ('Project team', 'does the work')], 3, w=226, gap=26, hot=(0,),
+                 label='Sponsor, then project manager, then project team', cap='The sponsor is senior management and sits above the project manager, who runs the project day to day.'),
+ 'wbs': wbs(),
+ 'gantt': gantt(),
+ 'evm': evm(),
+ 'phases': chain([('1 Initiating', 'aims, objectives'), ('2 Planning', 'design, budget'), ('3 Execution', 'build deliverables'), ('4 Closing', 'sponsor signs off')], 4, w=160, gap=22,
                  label='The four project phases: initiating, planning, execution, closing', cap='The four project phases, in order.'),
  'tuckman': chain([('1 Forming', 'meet'), ('2 Storming', 'clash'), ('3 Norming', 'settle'), ('4 Performing', 'deliver'), ('5 Adjourning', 'wrap up')], 5, w=132, gap=22,
                   label='Tuckman: forming, storming, norming, performing, adjourning', cap='Tuckman’s five stages of team development, in order.'),
