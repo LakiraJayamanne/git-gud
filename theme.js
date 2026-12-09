@@ -282,9 +282,11 @@ addEventListener('DOMContentLoaded',()=>{
   // one section on screen at a time: the contents rail, the chips and the two buttons under the section switch between them
   const nav=mk('div','ctl'), prev=mk('button','btn'), next=mk('button','btn'), nameOf=s=>s?.dataset.title||s?.querySelector('h2')?.textContent||'Section';
   prev.type=next.type='button'; nav.append(prev,next);
-  const go=(s,scroll)=>{ const i=body.indexOf(s); current=s; body.forEach(x=>{x.hidden=x!==s; x._link.setAttribute('aria-current',x===s)});
-    prev.hidden=!i; next.hidden=i===body.length-1; prev.textContent='← '+nameOf(body[i-1]); next.textContent=nameOf(body[i+1])+' →';
-    prev.onclick=()=>go(body[i-1],1); next.onclick=()=>go(body[i+1],1);
+  const go=(s,scroll)=>{ const i=body.indexOf(s), last=i===body.length-1, gated=!!s._gate&&!s._passed();   // engine.js adds the 3-question checkpoint
+    current=s; body.forEach(x=>{x.hidden=x!==s; x._link.setAttribute('aria-current',x===s); x._link.classList.toggle('done',!!x._passed?.())});
+    prev.hidden=!i; next.hidden=last&&!gated; prev.textContent='← '+nameOf(body[i-1]);
+    next.textContent=gated?(last?'Finish: 3 questions':'3 questions, then '+nameOf(body[i+1])+' →'):nameOf(body[i+1])+' →';
+    prev.onclick=()=>go(body[i-1],1); next.onclick=()=>{ const on=()=>go(body[i+1]||s,1); gated?s._gate(on):on() };
     try{localStorage.setItem('sk.sec.'+kitId,i)}catch{}; paintTools(); if(scroll) notes.scrollIntoView() };
   body.forEach(s=>{ const b=mk('button','nk-link'); b.type='button'; b.textContent=nameOf(s); b.onclick=()=>go(s,1); s._link=b; s._show=b.onclick; toc.append(b) });
 

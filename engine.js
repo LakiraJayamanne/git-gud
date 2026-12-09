@@ -242,6 +242,30 @@ document.querySelectorAll('#v-notes .wk').forEach(s=>{const c=el('button','chip'
 if(typeof SECTION_TOPIC!=='undefined') document.querySelectorAll('#v-notes .wk').forEach(s=>{const t=SECTION_TOPIC[parseInt(s.querySelector('h2')?.textContent)]; if(!t) return;
   const b=el('button','btn selftest','Quiz yourself on this section'); b.onclick=()=>{$('#qtopic').value=t; show('quiz'); askQuiz()}; s.append(b)});
 
+// notes: the first time through a section, three questions on it stand between you and the next one.
+// A question answered right is done; one answered wrong comes back until it is right. Passing is remembered on this device.
+const PASS_KEY='sk.pass.'+KIT.id, passed=(()=>{try{return JSON.parse(localStorage.getItem(PASS_KEY))||{}}catch{return {}}})();
+if(typeof SECTION_TOPIC!=='undefined'){
+  const secs=[...document.querySelectorAll('#v-notes .wk')].map(s=>[s,SECTION_TOPIC[parseInt(s.querySelector('h2')?.textContent)]]).filter(([,t])=>t&&BANK.some(q=>q.topic===t));
+  const bar=el('progress'), barText=el('span','muted small'), row=el('div','ctl'); row.append(bar,barText); bar.max=secs.length;
+  const paintBar=()=>{ const n=secs.filter(([,t])=>passed[t]).length; bar.value=n; barText.textContent=`${n} of ${secs.length} sections passed` };
+  $('#v-notes header')?.append(row); paintBar();
+  secs.forEach(([s,t])=>{ s._passed=()=>!!passed[t];
+    s._gate=then=>{ const queue=shuf(BANK.filter(q=>q.topic===t)).slice(0,3), N=queue.length; let got=0;
+      const d=el('dialog','gate'), prog=el('progress'), stat=el('span','muted small'), top=el('div','ctl'), body=el('div'), quit=el('button','chip','Back to the notes');
+      prog.max=N; top.append(prog,stat,quit); d.append(el('span','eyebrow','Checkpoint · '+TOPICS[t]),top,body); document.body.append(d);
+      quit.onclick=()=>d.close(); d.onclose=()=>d.remove();
+      const ask=()=>{ prog.value=got; stat.textContent=`${got} of ${N} correct`; body.innerHTML='';
+        if(!queue.length){ passed[t]=1; try{localStorage.setItem(PASS_KEY,JSON.stringify(passed))}catch{}; paintBar(); d.remove(); then(); return }
+        const q=queue[0], w=widget(q), check=el('button','btn primary','Check'), next=el('button','btn primary');
+        body.append(w.node,check);
+        check.onclick=()=>{ w.reveal(); const s=w.score(); record(q,s); queue.shift(); if(s===1) got++; else queue.push(q);   // only a missed question comes back
+          prog.value=got; stat.textContent=`${got} of ${N} correct`;
+          next.textContent=queue.length?(s===1?'Next question':'Next question (this one comes back)'):'Passed: continue'; check.replaceWith(next); next.focus() };
+        next.onclick=ask };
+      ask(); d.showModal() } });
+}
+
 const topicSelect=s=>{s.append(new Option('All topics','all')); Object.entries(TOPICS).forEach(([k,v])=>s.append(new Option(v,k)))};
 
 /* ---------- flashcards ---------- */

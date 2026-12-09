@@ -60,3 +60,5 @@
   #v-notes.nk{grid-template-columns:210px minmax(0,1fr) clamp(330px,25vw,430px);grid-template-areas:"toc head side" "toc main side";grid-template-rows:auto 1fr}
   .nk-side{position:sticky;top:72px;max-height:calc(100vh - 92px);overflow:auto}
 }
+
+.nk-link.done::after{content:' ✓';color:var(--muted)}
