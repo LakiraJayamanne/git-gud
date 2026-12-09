@@ -1,5 +1,3 @@
-// the tab icon, on every page: one line here instead of a <link> in each page's head
-document.head.append(Object.assign(document.createElement('link'),{rel:'icon',type:'image/svg+xml',href:new URL('favicon.svg',document.currentScript.src).href}));
 // Shared by every page of the site: saved appearance settings and their dialog, the activity log that
 // feeds the streak and heatmap, and recall mode for notes. Everything is stored in this browser only.
 (()=>{
