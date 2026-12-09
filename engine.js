@@ -31,7 +31,8 @@ function mark(q,st){
 // A mock paper. A kit can lay out its own with KIT.mock; otherwise it is generated questions (if the kit has any) plus a random draw from the bank.
 function buildPaper(full){
   const take=(t,n)=>shuf(BANK.filter(q=>q.t===t)).slice(0,n), gens=n=>Array.from({length:n},()=>gen()), N=full?50:20, G=full?14:8;
-  return shuf(KIT.mock?KIT.mock(full,{take,gens}):typeof gen==='function'?[...gens(G),...shuf(BANK).slice(0,N-G)]:shuf(BANK).slice(0,N));
+  const paper=KIT.mock?KIT.mock(full,{take,gens}):typeof gen==='function'?[...gens(G),...shuf(BANK).slice(0,N-G)]:shuf(BANK).slice(0,N);
+  return KIT.mockOrdered?paper:shuf(paper);   // mockOrdered: the kit lays its paper out in sections, like the real one
 }
 // the same question with its answer removed, for sending to someone who is about to sit it
 function strip(q){ const {a,why,key,show,...rest}=q; if(q.t==='match'){rest.rights=q.rights||shuf(q.pairs.map(p=>p[1])); rest.pairs=q.pairs.map(p=>[p[0]])} return rest }
@@ -53,7 +54,7 @@ const STRUCTURAL=['GROUP BY','ORDER BY','INSERT INTO','DELETE FROM','ALTER TABLE
 const STRUCT_RE=new RegExp('\\b('+STRUCTURAL.map(k=>k.replace(/ /g,'\\s+')).join('|')+')\\b','g');
 const WORD_BANK=['WHERE','HAVING','GROUP BY','ORDER BY','DISTINCT','LIKE','IN','BETWEEN','JOIN','ON','ASC','DESC','SET','VALUES','INTO','FROM','AND','OR'];
 function hardenFill(q){
-  if(level==='easy'){ const right=q.a.map(x=>x[0].toUpperCase()), decoys=shuf(WORD_BANK.filter(w=>!right.includes(w))).slice(0,3);
+  if(level==='easy'){ const right=q.show||q.a.map(x=>x[0].toUpperCase()), decoys=shuf((KIT.wordBank||WORD_BANK).filter(w=>!right.includes(w))).slice(0,3);   // a kit that is not SQL brings its own words
     return {...q,bank:shuf([...new Set(right),...decoys])} }
   // the query as pieces of text and blanks, then cut more blanks out of the text
   const parts=q.code.split('___'), pieces=[]; parts.forEach((t,i)=>{pieces.push({t}); if(i<parts.length-1) pieces.push({a:q.a[i]})});
@@ -71,8 +72,8 @@ function harden(q){
     if(level==='easy'){ const drop=pick(q.opts.map((_,i)=>i).filter(i=>i!==q.a)); return {...q,opts:q.opts.filter((_,i)=>i!==drop),a:q.a-(drop<q.a?1:0)} }
     // a query with a short, plain result: take the options away and have it typed
     const ans=String(q.opts[q.a]);
-    if(q.sql&&/^[\w .,'-]{1,40}$/.test(ans)&&!/^(no rows|null|none|an error)/i.test(ans))
-      return {...q,t:'fill',code:'Result: ___',a:[[norm(ans)]],show:[ans],hint:'No options this time: type the result exactly as the query would return it.'};
+    if(q.sql&&!q.pickOnly&&/^[\w .,'-]{1,40}$/.test(ans)&&!/^(no rows|null|none|an error)/i.test(ans))   // pickOnly: an answer that only makes sense as a choice
+      return {...q,t:'fill',code:'Result: ___',a:[[norm(ans)]],show:[ans],hint:KIT.typeHint||'No options this time: type the result exactly as the query would return it.'};
     return q;
   }
   if(q.t==='multi') return level==='easy'?{...q,hint:`${q.a.length} of these are correct.`}:q;

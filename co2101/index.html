@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>CO2101 Networking: git gud</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=JetBrains+Mono:wght@400..800&display=swap">
+<link rel="stylesheet" href="../engine.css">
+<link rel="stylesheet" href="../kit.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../theme.js"></script>
+</head>
+<body>
+
+<main id="v-notes">
+  <header style="display:grid;gap:10px">
+    <h1>Operating Systems and Networking: Class Test 2 revision</h1>
+    <p class="muted">Class Test 2 covers the networking part: the Week 7 to 10 lectures (calendar weeks 17 to 20), the IP addressing tutorial, the MTU practice questions, Lab 4 (networking basics) and Lab 5 (socket programming). Sections 4 and 5 are calculation: practise them on the Practice drill tab until they are quick.</p>
+    <div class="toc" id="toc"></div>
+  </header>
+
+<section class="wk" data-ref>
+<h2 id="sheet">Numbers to know</h2>
+<table>
+<tr><th>Prefix</th><th>Mask</th><th>Addresses</th><th>Usable</th></tr>
+<tr><td>/24</td><td>255.255.255.0</td><td>256</td><td>254</td></tr>
+<tr><td>/25</td><td>255.255.255.128</td><td>128</td><td>126</td></tr>
+<tr><td>/26</td><td>255.255.255.192</td><td>64</td><td>62</td></tr>
+<tr><td>/27</td><td>255.255.255.224</td><td>32</td><td>30</td></tr>
+<tr><td>/28</td><td>255.255.255.240</td><td>16</td><td>14</td></tr>
+<tr><td>/29</td><td>255.255.255.248</td><td>8</td><td>6</td></tr>
+<tr><td>/30</td><td>255.255.255.252</td><td>4</td><td>2</td></tr>
+</table>
+<p>Usable hosts = 2<sup>(32 − prefix)</sup> − 2</p>
+<p>Fragment data = 8 × floor((MTU − 20) ÷ 8)<br>Offset = start byte ÷ 8</p>
+<p>Ports: 22 SSH · 25 SMTP · 53 DNS · 67/68 DHCP · 80 HTTP · 443 HTTPS</p>
+<p class="small">Highlights: <mark>what a term means</mark> <mark class="s">how it behaves</mark> <mark class="x">limits and traps</mark></p>
+</section>
+
+<section class="wk" data-title="1 Networks and layers">
+<h2 id="intro">1 Networks and layers (Week 7)</h2>
+<p>A <b>computer network</b> is <mark>a set of interconnected autonomous devices that can communicate and share resources</mark>. It has three basic components:</p>
+<ul>
+<li><b>Nodes</b>: devices that send and receive data.</li>
+<li><b>Communication links</b>: what carries the data, wired or wireless.</li>
+<li><b>Protocols</b>: <mark>the rules that govern the communication</mark>.</li>
+</ul>
+<p>A <b>distributed system</b> is different: it is <mark>software on top of a network that makes many computers work as one system</mark> (Netflix, cloud computing).</p>
+
+<h3>Packets</h3>
+<p>All data ends up as bits. The text "Hi" in ASCII is 01001000 01101001: 8 bits (1 byte) per character. Data is sent in <b>packets</b>, which work like envelopes:</p>
+<ul>
+<li>The <b>header</b> says how to deliver it: from, to, sequence number, error checking, length.</li>
+<li>The <b>payload</b> is the data, and it has a maximum size.</li>
+<li>Data too big for one packet is sent as several. They <mark class="s">may arrive out of order</mark>, which is why each carries a <b>sequence number</b>.</li>
+</ul>
+<table>
+<tr><th></th><th>Circuit switching</th><th>Packet switching</th></tr>
+<tr><td>How</td><td>The route is reserved for one conversation</td><td>Data is cut into blocks that share the links</td></tr>
+<tr><td>Effect on others</td><td><mark class="x">Blocked until it ends</mark></td><td>Nobody is blocked</td></tr>
+<tr><td>Analogy</td><td>A car reserving a motorway lane</td><td>Many cars sharing the lane</td></tr>
+</table>
+
+<h3>Classifying networks</h3>
+<table>
+<tr><th>By scale</th><th>Covers</th><th>Examples</th></tr>
+<tr><td><b>PAN</b></td><td>Around one person, short range</td><td>Bluetooth, RFID, NFC, infrared</td></tr>
+<tr><td><b>LAN</b></td><td>A home, office or building; privately owned</td><td>Ethernet (IEEE 802.3), Wi-Fi (IEEE 802.11)</td></tr>
+<tr><td><b>MAN</b></td><td>A city or large campus, joining LANs</td><td>JANET, the UK academic network</td></tr>
+<tr><td><b>WAN</b></td><td>A country or continent</td><td>Run by telecom companies and ISPs</td></tr>
+</table>
+<ul>
+<li><b>Unicast</b>: to <mark>one device</mark>. <b>Broadcast</b>: to <mark>all devices</mark>. <b>Multicast</b>: to <mark>a chosen subset</mark>.</li>
+<li>In a <b>broadcast network</b> one channel is shared: every machine receives each message and <mark class="s">ignores those not addressed to it</mark>.</li>
+<li>In a <b>point-to-point network</b> devices are joined directly and a message may pass through several <b>hops</b>.</li>
+<li><b>Subnet</b> = routers + communication lines. <b>Network</b> = subnet + hosts. <b>Internetwork</b> = <mark>different networks joined by gateways</mark>; the Internet is the largest.</li>
+</ul>
+
+<h3>Layers, services and protocols</h3>
+<p>Communication is too complicated for one piece of software, so it is split into layers. Each layer talks to the same layer on the other machine (its <b>peer</b>) and uses the layer below to do it.</p>
+<ul>
+<li>A <b>service</b> is <mark>the set of operations a layer offers to the layer above</mark>. It says what, not how.</li>
+<li>A <b>protocol</b> is <mark>the rules between the same layer on two machines</mark>.</li>
+<li><b>Connection-oriented</b> service is like <mark>the telephone</mark>: set up first, then a sequence of messages. <b>Connectionless</b> is like <mark>the post</mark>: each message is self-contained.</li>
+</ul>
+<table>
+<tr><th>#</th><th>OSI layer</th><th>Job</th><th>Data unit</th><th>Examples</th></tr>
+<tr><td>7</td><td>Application</td><td>Network services for applications</td><td>Data</td><td>HTTP, DNS, SMTP, DHCP</td></tr>
+<tr><td>6</td><td>Presentation</td><td>Formatting, encryption, compression</td><td>Data</td><td>TLS/SSL, JPEG, UTF-8</td></tr>
+<tr><td>5</td><td>Session</td><td>Starts, manages and ends sessions</td><td>Data</td><td>RPC</td></tr>
+<tr><td>4</td><td>Transport</td><td>Application-to-application delivery, using ports</td><td><mark>Segment</mark> (TCP), datagram (UDP)</td><td>TCP, UDP</td></tr>
+<tr><td>3</td><td>Network</td><td>IP addressing and routing between networks</td><td><mark>Packet</mark></td><td>IPv4, IPv6, ICMP</td></tr>
+<tr><td>2</td><td>Data link</td><td>Frames between directly connected devices; MAC addresses; error detection</td><td><mark>Frame</mark></td><td>Ethernet, Wi-Fi</td></tr>
+<tr><td>1</td><td>Physical</td><td>Raw bits as electrical, optical or radio signals</td><td><mark>Bits</mark></td><td>Copper, fibre, radio</td></tr>
+</table>
+<p>The <b>TCP/IP model</b> has <mark>4 layers</mark>: link (host-to-network, which <mark class="s">combines OSI's data link and physical</mark>), internet (IP), transport (TCP, UDP) and application.</p>
+<p><b>Encapsulation</b>: as data goes down the sender's stack, <mark class="s">each layer adds its own header</mark>. For a web request the order is HTTP, then TCP, then IP, then the Ethernet (MAC) header on the outside. <b>De-encapsulation</b> is the receiver stripping them off in reverse on the way up.</p>
+</section>
+
+<section class="wk" data-title="2 Physical and data link">
+<h2 id="link">2 Physical and data link layers (Week 8)</h2>
+<h3>Physical layer (Layer 1)</h3>
+<p>Its aim is to <mark>transmit raw bits reliably</mark>: a 1 sent should arrive as a 1. Media are wired (copper, optical fibre) or wireless (radio, microwaves, infrared).</p>
+<ul>
+<li><b>Optical fibre</b>: a <mark>laser</mark> turns the electrical signal into pulses of light, a glass fibre the width of a hair carries them, and a <mark>photodiode</mark> turns them back.</li>
+<li><b>Encoding</b> turns bits into signal patterns. <b>NRZ</b> uses one level for 0 and another for 1, and <mark class="x">loses sync on a long run of identical bits</mark>. <b>Manchester</b> has <mark class="s">a transition in the middle of every bit</mark> (1 = high to low, 0 = low to high), so the clock travels with the data. <b>4B/5B</b> adds redundant bits to avoid bad patterns.</li>
+<li>Sender and receiver clocks must stay in sync, or the bits are read at the wrong moments.</li>
+</ul>
+<table>
+<tr><th>Mode</th><th>Direction</th><th>Example</th></tr>
+<tr><td><b>Simplex</b></td><td>One way only</td><td>Radio broadcast</td></tr>
+<tr><td><b>Half-duplex</b></td><td>Both ways, not at the same time</td><td>Walkie-talkie</td></tr>
+<tr><td><b>Full-duplex</b></td><td>Both ways at once</td><td>Phone call</td></tr>
+</table>
+<p>Security at Layer 1 is <mark>physical</mark>: locks, cages, cameras, alarms, access control.</p>
+
+<h3>Data link layer (Layer 2)</h3>
+<p>Its job is to send data reliably over an unreliable link between <mark>devices on the same network</mark>. It offers three kinds of service:</p>
+<ul>
+<li><b>Unacknowledged connectionless</b>: bits are sent with no concern for their fate (original Ethernet).</li>
+<li><b>Acknowledged connectionless</b>: <mark class="s">each frame must be acknowledged, and is resent if no acknowledgement comes in time</mark> (Wi-Fi).</li>
+<li><b>Acknowledged connection-oriented</b>: a connection is set up first and frames arrive in order.</li>
+</ul>
+<p><b>Framing</b>: each packet from the network layer is wrapped in a frame.</p>
+<table>
+<tr><th>Part of a frame</th><th>Holds</th></tr>
+<tr><td>Header</td><td>Source and destination addresses</td></tr>
+<tr><td>Payload</td><td>The message</td></tr>
+<tr><td>Trailer</td><td>Error detection and correction bits</td></tr>
+<tr><td>Flag</td><td>Marks the start and end</td></tr>
+</table>
+<p>An <b>Ethernet frame</b> carries <mark>up to 1500 bytes of data</mark>, plus 18 bytes for the destination and source MAC addresses, the type, and the CRC.</p>
+
+<h3>MAC addresses</h3>
+<ul>
+<li>A <b>MAC address</b> identifies a network card (NIC). It is <mark>6 bytes (48 bits) in hexadecimal</mark>, for example 00:1A:2B:3C:4D:5E, and is unique.</li>
+<li>The <mark>first 3 bytes identify the manufacturer</mark>; the last 3 are that manufacturer's number for the card.</li>
+<li>A device has one MAC address <mark class="s">per network card</mark>: a laptop with wired and Wi-Fi cards has two.</li>
+<li>Written 00-04-5A-63-A1-66 on Windows, 00:04:5A:63:A1:66 on Apple and Linux, 0004.5A63.A166 on Cisco.</li>
+<li>An IP address says <mark>where you are</mark>; a MAC address says <mark>who you are</mark>.</li>
+</ul>
+
+<h3>Errors and flow</h3>
+<ul>
+<li><b>Parity bit</b>: with <b>even parity</b> the bit is chosen so the total number of 1s is even (odd parity: odd). Data 0110110 has four 1s, so the even parity bit is 0 and 01101100 is sent.</li>
+<li>Parity <mark class="x">misses any error that flips an even number of bits</mark>, so it is no good for burst errors.</li>
+<li>Ethernet uses <b>CRC</b>: a calculation over the data is stored in the frame, the receiver repeats it, and <mark class="s">a frame whose CRC does not match is dropped</mark>. A higher layer (TCP) asks for it again.</li>
+<li><b>Error control</b> needs three things: <mark>acknowledgements</mark> (ACK, NACK), <mark>timers</mark> and <mark>sequence numbers</mark>.</li>
+<li><b>Flow control</b> stops a fast sender swamping a slow receiver: <b>feedback-based</b> (the receiver signals) or <b>rate-based</b> (the protocol limits the rate).</li>
+</ul>
+
+<h3>ARP</h3>
+<p><b>ARP</b> (Address Resolution Protocol) finds <mark>the MAC address that goes with an IP address on the local network</mark>.</p>
+<ol>
+<li>The sender <mark class="s">broadcasts</mark> a request: "Who has 192.168.1.20? Tell me your MAC address."</li>
+<li>The device with that IP address replies with its MAC address.</li>
+</ol>
+<p>See the table with <code>arp -a</code> on Windows or <code>arp -n</code> on Linux. Security at Layer 2: <b>MACsec</b> encrypts the contents of a frame.</p>
+</section>
+
+<section class="wk" data-title="3 Network commands">
+<h2 id="cmd">3 Network commands (Week 8 tutorial, Lab 4)</h2>
+<table>
+<tr><th>Linux</th><th>Windows</th><th>Answers the question</th></tr>
+<tr><td><code>ip -4 addr</code>, <code>ifconfig</code></td><td><code>ipconfig</code></td><td>What is my IP address and prefix?</td></tr>
+<tr><td><code>ping</code></td><td><code>ping</code></td><td>Can I reach it, and how long does it take?</td></tr>
+<tr><td><code>nslookup</code></td><td><code>nslookup</code>, <code>Resolve-DnsName</code></td><td>What is the IP address for this name?</td></tr>
+<tr><td><code>whois</code></td><td></td><td>Who is responsible for this domain or address?</td></tr>
+<tr><td><code>traceroute</code></td><td><code>tracert</code></td><td>Which routers does my data pass through?</td></tr>
+</table>
+<ul>
+<li><code>inet 192.168.1.42/24</code> means address 192.168.1.42, prefix /24, subnet 192.168.1.0/24. Ignore 127.0.0.1: it is the <mark>loopback</mark> address.</li>
+<li><b>ping</b> reports the <b>round-trip time (RTT)</b>: <mark>there and back</mark>. <code>-c 4</code> sends four requests; <code>-4</code> forces IPv4. In <code>rtt min/avg/max/mdev</code> the second figure is the average.</li>
+<li>ping can show whether a device is reachable, whether DNS works, and how long packets take. <mark class="x">No reply does not prove a site is down</mark>: servers and firewalls often block ping.</li>
+<li><b>TTL</b> (time to live) is a field in the IP header. <mark class="s">Each hop decreases it by 1, and at 0 the packet is discarded.</mark></li>
+<li><b>traceroute</b> sends packets with TTL 1, then 2, then 3: each router that discards one reports back. <code>* * *</code> means <mark class="x">that hop did not reply</mark>, which is not necessarily a fault.</li>
+<li><b>mtr</b> adds latency and packet-loss figures for each hop.</li>
+<li><b>whois</b> on a domain and on an IP address can name different organisations: the domain's owner need not run the network its site is hosted on (Netflix uses AWS).</li>
+<li>A name can return several IP addresses, for load sharing and resilience. DNS record types: <b>A</b> (IPv4), <b>AAAA</b> (IPv6), <b>NS</b> (name server), <b>MX</b> (mail server).</li>
+</ul>
+<h3>How fast can data travel?</h3>
+<p>Signals in fibre travel at about <mark>200,000 km/s</mark>, two-thirds of the speed of light.</p>
+<pre>Minimum RTT = (2 × distance) ÷ 200,000
+
+6,000 km apart:  (2 × 6,000) ÷ 200,000 = 0.06 s = 60 ms</pre>
+<p>Real RTT is higher: cables take indirect routes and routers queue packets. It can also be much lower than the distance suggests, when <mark class="s">the server that replies is nearer than the organisation it belongs to</mark>.</p>
+</section>
+
+<section class="wk" data-title="4 IP addressing and subnets">
+<h2 id="ip">4 The network layer and IP addressing (Week 9)</h2>
+<h3>Switches, routers and what changes on the way</h3>
+<ul>
+<li>A <b>switch</b> is a <mark>Layer 2</mark> device: it forwards <b>frames</b> between devices on one LAN.</li>
+<li>A <b>router</b> is a <mark>Layer 3</mark> device: it forwards <b>IP packets</b> between networks, using its <b>routing table</b>.</li>
+<li>To reach another network, a host sends the frame to its <b>default gateway</b>. The frame's destination MAC is <mark class="s">the gateway's</mark>; the packet's destination IP is <mark class="s">the final server's</mark>.</li>
+<li>At every router <mark class="s">the frame is thrown away and a new one made for the next hop. The IP addresses in the packet do not change.</mark></li>
+</ul>
+<p>The network layer does three things: <mark>logical addressing</mark>, <mark>routing and forwarding</mark>, and <mark>fragmentation and reassembly</mark>. IP is <b>connectionless</b> and <b>best effort</b>: packets may arrive out of order or not at all, and the transport layer deals with that.</p>
+
+<h3>The IPv4 header</h3>
+<p><mark>20 bytes fixed</mark>, plus up to 40 bytes of options.</p>
+<table>
+<tr><th>Field</th><th>Purpose</th></tr>
+<tr><td>IHL</td><td>Header length, in 32-bit words</td></tr>
+<tr><td>Total length</td><td>Length of the whole datagram in bytes (at most 65,535)</td></tr>
+<tr><td>Identification, flags, fragment offset</td><td>Used when the datagram is fragmented</td></tr>
+<tr><td>Time to live</td><td>Discards packets that have been travelling too long</td></tr>
+<tr><td>Header checksum</td><td>Detects a corrupted header</td></tr>
+<tr><td>Source and destination address</td><td>The sending and receiving hosts</td></tr>
+</table>
+<p>Payload = total length − header length. A datagram with total length 84 and a 20-byte header carries 64 bytes.</p>
+
+<h3>IPv4 addresses</h3>
+<ul>
+<li><mark>32 bits</mark>, written as four decimal numbers from 0 to 255: 143.210.72.91. There are 2<sup>32</sup>, about 4.3 billion.</li>
+<li>An address is a <b>network part</b> followed by a <b>host part</b>. The <b>subnet mask</b> says where the split is.</li>
+<li><b>CIDR</b> notation a.b.c.d/N: <mark>N is the number of leading 1 bits in the mask</mark>. /24 is 255.255.255.0.</li>
+<li>Old <b>classes</b>: A (about 16 million hosts), B (64 thousand), C (254), D multicast, E reserved. CIDR replaced them.</li>
+</ul>
+<table>
+<tr><th>Special address</th><th>Meaning</th></tr>
+<tr><td>127.0.0.1 (any 127.x.x.x)</td><td>Loopback: this computer talking to itself</td></tr>
+<tr><td>255.255.255.255</td><td>Broadcast to everything on the local network</td></tr>
+<tr><td>0.0.0.0</td><td>This host or this network</td></tr>
+<tr><td>10.0.0.0/8, 172.16.0.0/12, 192.168.0.0/16</td><td><mark>Private</mark>: not routable on the Internet</td></tr>
+</table>
+<p><mark class="x">172.16.0.0/12 covers 172.16 to 172.31 only.</mark> 172.32.0.1 is a public address.</p>
+
+<h3>Binary and decimal</h3>
+<p>The place values of an octet are 128, 64, 32, 16, 8, 4, 2, 1.</p>
+<pre>57 to binary:   57 = 32 + 16 + 8 + 1        →  00111001
+10000100 to decimal:   128 + 4 = 132</pre>
+
+<h3>Network address, broadcast address, hosts</h3>
+<p>Write the address and the mask in binary. Where the mask has 1s is the network part; where it has 0s is the host part.</p>
+<ul>
+<li><b>Network address</b>: <mark>host bits all 0</mark>. The first address in the subnet.</li>
+<li><b>Broadcast address</b>: <mark>host bits all 1</mark>. The last address in the subnet.</li>
+<li><b>Usable hosts</b> = <mark>2<sup>(32 − prefix)</sup> − 2</mark>. The two taken away are the network and broadcast addresses.</li>
+</ul>
+<pre>192.168.1.34 /24     mask 255.255.255.0
+  network 192.168.1.0     broadcast 192.168.1.255     host ID 34     254 hosts
+
+142.152.1.77 /26     mask 255.255.255.192     blocks of 64: 0, 64, 128, 192
+  77 is in the block that starts at 64
+  network 142.152.1.64    broadcast 142.152.1.127     62 hosts
+
+143.210.71.202 /23   mask 255.255.254.0       third octet in blocks of 2
+  network 143.210.70.0    broadcast 143.210.71.255    510 hosts</pre>
+<p>The quick way for /25 to /30: the block size is 2<sup>(32 − prefix)</sup>. Find the multiple of the block size at or below the last octet: that is the network address. The broadcast address is one below the next block.</p>
+
+<h3>Subnetting</h3>
+<p>Splitting a /24 into /N subnets gives <mark>2<sup>(N − 24)</sup> subnets</mark>. To size a subnet for a number of hosts, <mark class="x">add 2 first</mark>, then round up to a power of 2.</p>
+<table>
+<tr><th>Department</th><th>Hosts</th><th>+2</th><th>Size</th><th>Subnet</th><th>Range</th></tr>
+<tr><td>Sales</td><td>50</td><td>52</td><td>64</td><td>/26</td><td>192.168.1.0 to .63</td></tr>
+<tr><td>Admin</td><td>50</td><td>52</td><td>64</td><td>/26</td><td>192.168.1.64 to .127</td></tr>
+<tr><td>Accounts</td><td>16</td><td>18</td><td>32</td><td>/27</td><td>192.168.1.128 to .159</td></tr>
+<tr><td>Management</td><td>14</td><td>16</td><td>16</td><td>/28</td><td>192.168.1.160 to .175</td></tr>
+</table>
+<p>Accounts needs 16 hosts, and a /28 has 16 addresses but only 14 usable, so it gets a /27.</p>
+
+<h3>Running out of IPv4</h3>
+<ul>
+<li><b>Dynamic allocation</b>: a device gets a temporary address that is reused later.</li>
+<li><b>NAT</b> (Network Address Translation): devices inside use private addresses, and the router <mark class="s">rewrites the source address to its one public address on the way out</mark>, and back again on the way in. The lecture calls it the key reason IPv4 has lasted.</li>
+<li><b>IPv6</b>: <mark>128-bit</mark> addresses in hexadecimal, simpler headers, better security. Most devices run both at once (<b>dual stack</b>).</li>
+</ul>
+</section>
+
+<section class="wk" data-title="5 MTU and fragmentation">
+<h2 id="frag">5 MTU and fragmentation (Week 9, MTU practice questions)</h2>
+<ul>
+<li>The <b>MTU</b> of a link is <mark>the largest IP datagram it can carry, including the IP header</mark>.</li>
+<li>A datagram bigger than the MTU is <b>fragmented</b>, provided <mark class="x">DF = 0</mark> (DF means "don't fragment").</li>
+<li>Every fragment gets <mark class="s">its own 20-byte header</mark>.</li>
+<li><b>MF</b> = 1 means more fragments follow. <mark>Only the final fragment has MF = 0.</mark></li>
+<li><b>Fragment offset</b> = where the fragment's data starts in the original payload, <mark>÷ 8</mark>. So every fragment except the last must carry a multiple of 8 bytes.</li>
+<li>Fragments are <mark class="s">put back together only at the destination</mark>.</li>
+</ul>
+<h3>The method</h3>
+<ol>
+<li>Largest data in a fragment that is not the last: <mark>8 × floor((MTU − 20) ÷ 8)</mark>.</li>
+<li>Fill fragments with that much data until what is left fits in one.</li>
+<li>Total length of each = its data + 20.</li>
+<li>Offset of each = bytes of data before it ÷ 8.</li>
+<li>MF = 1 on all but the last.</li>
+</ol>
+<pre>3,000 bytes of data, MTU 1,000, header 20
+Largest data = 8 × floor(980 ÷ 8) = 976
+
+Fragment   Data   Total length   Offset   MF
+   1        976       996           0      1
+   2        976       996         122      1
+   3        976       996         244      1
+   4         72        92         366      0</pre>
+<h3>Two networks in a row</h3>
+<p>Fragment for the first MTU. Then, on the second network, <mark class="s">split only the fragments that are too long, and leave the rest alone</mark>. Offsets always count from the start of the original payload. A piece keeps MF = 1 unless it is the very end of the original data.</p>
+<pre>4,000 bytes of data, first MTU 2,000, second MTU 1,200
+
+First network (1,976 per fragment):     Second network (1,176 per fragment):
+  1   1,976   offset 0     MF 1           1.1   1,176   offset 0     MF 1
+  2   1,976   offset 247   MF 1           1.2     800   offset 147   MF 1
+  3      48   offset 494   MF 0           2.1   1,176   offset 247   MF 1
+                                          2.2     800   offset 394   MF 1
+                                          3        48   offset 494   MF 0</pre>
+<p class="small">The Week 9 lecture slide shows a quicker version that does not round to a multiple of 8 (980 bytes per fragment). The MTU practice solutions use the rounded method above, with offsets and MF flags, and this kit follows them.</p>
+</section>
+
+<section class="wk" data-title="6 Routing">
+<h2 id="route">6 Routing (Week 9)</h2>
+<ul>
+<li><b>Routing</b> finds the best path from source to destination. Routers forward each packet using the destination IP address.</li>
+<li><b>Flooding</b>: <mark>forward every packet on every outgoing link</mark>. It survives failures but is very wasteful. It is stopped by a <b>hop counter</b> or by remembering packets already forwarded.</li>
+<li><b>Shortest path routing</b>: the network is a graph, with routers as nodes and links as edges with costs. <b>Dijkstra's algorithm</b> finds the lowest-cost path.</li>
+</ul>
+<h3>Dijkstra, step by step</h3>
+<ol>
+<li>Give the start node cost 0 and every other node cost ∞. Nothing is visited.</li>
+<li>Take the unvisited node with the lowest cost.</li>
+<li>For each unvisited neighbour, work out cost so far + link cost. If that beats the neighbour's current cost, <mark class="s">update it and record where it came from</mark>.</li>
+<li>Mark the node visited. Repeat from step 2 until every node is visited.</li>
+</ol>
+<pre>Links:  A-B 5   A-C 8   B-C 4   B-D 3   C-E 4   D-E 3
+
+A → B → D → E = 5 + 3 + 3 = 11     (shortest)
+A → C → E     = 8 + 4     = 12
+A → B → C → E = 5 + 4 + 4 = 13
+
+If B-D rises to 30:   A → C → E = 12 becomes the shortest.</pre>
+<ul>
+<li>For the <mark>fewest hops</mark>, set every link cost to 1.</li>
+<li>To <mark>avoid a link</mark>, give it cost ∞. A failed link is one whose cost has become infinite.</li>
+<li><b>Dynamic routing</b>: routers measure conditions, share updates with neighbours and adapt.</li>
+<li><b>Hierarchical routing</b>: routers are grouped into regions and only need to know <mark>their own region and how to reach the others</mark>, which keeps routing tables small.</li>
+</ul>
+<h3>Routing on the Internet</h3>
+<ul>
+<li>The Internet is a network of <b>autonomous systems</b> (ASes). An AS is <mark>a set of IP prefixes run by one administrative body</mark>, with its own routing policy and a number from IANA.</li>
+<li><b>Inside an AS</b>: interior gateway protocols, <mark>OSPF</mark> and RIP. OSPF uses Dijkstra's algorithm.</li>
+<li><b>Between ASes</b>: exterior gateway protocols, <mark>BGP</mark>. BGP is <mark class="s">policy-driven</mark>: routes follow business rules, not only the shortest path.</li>
+</ul>
+</section>
+
+<section class="wk" data-title="7 Transport layer">
+<h2 id="trans">7 The transport layer (Week 10)</h2>
+<p>The network layer delivers <mark>host to host</mark>. The transport layer delivers <mark>application to application</mark>, using <b>port numbers</b>.</p>
+<table>
+<tr><th></th><th>TCP</th><th>UDP</th></tr>
+<tr><td>Connection</td><td>Connection-oriented: handshake first</td><td>Connectionless: no handshake</td></tr>
+<tr><td>Delivery</td><td>Reliable, ordered byte stream</td><td>Datagrams; no guarantee of delivery or order</td></tr>
+<tr><td>Lost data</td><td>Acknowledged and retransmitted</td><td><mark class="x">Not recovered</mark>: the application gets what arrived</td></tr>
+<tr><td>Flow and congestion control</td><td>Yes</td><td>No</td></tr>
+<tr><td>Used for</td><td>HTTP/1.1 and HTTP/2, email, file transfer</td><td>Voice calls, online games, typical DNS queries, HTTP/3 (through QUIC)</td></tr>
+</table>
+<p>Both use ports to reach the right application and both detect errors. DNS can use either.</p>
+
+<h3>The three-way handshake</h3>
+<pre>1. SYN        client → server    Seq = 100
+2. SYN-ACK    server → client    Seq = 200, Ack = 101
+3. ACK        client → server    Seq = 101, Ack = 201</pre>
+<ul>
+<li>An <b>acknowledgement number</b> is <mark>the next sequence number expected</mark>.</li>
+<li>A SYN uses up one sequence number, which is why each side acknowledges the other's number + 1.</li>
+<li>For data: <mark class="s">Ack = sequence number + number of bytes received</mark>. A segment with Seq = 1000 and 300 bytes holds bytes 1000 to 1299, so the acknowledgement is 1300.</li>
+</ul>
+
+<h3>Flow control and congestion control</h3>
+<ul>
+<li><b>Flow control</b> protects <mark>the receiver</mark>: it advertises a receive window (rwnd), and less buffer space means the sender sends less.</li>
+<li><b>Congestion control</b> protects <mark>the network</mark>: when congestion is detected the sender shrinks its congestion window (cwnd).</li>
+</ul>
+
+<h3>Ports and sockets</h3>
+<ul>
+<li>A port number is <mark>16 bits</mark>: 0 to 65,535, which is 65,536 values. TCP and UDP have separate port spaces.</li>
+<li>An IP address identifies a network interface; a port identifies an endpoint on it; <mark>IP + port + protocol</mark> identifies a socket.</li>
+</ul>
+<table>
+<tr><th>Range</th><th>Name</th><th>Examples</th></tr>
+<tr><td>0 to 1,023</td><td>System (well-known)</td><td>22 SSH, 25 SMTP, 53 DNS, 80 HTTP, 443 HTTPS</td></tr>
+<tr><td>1,024 to 49,151</td><td>User (registered)</td><td>3306 MySQL, 8080</td></tr>
+<tr><td>49,152 to 65,535</td><td>Dynamic (private)</td><td>A browser's temporary port, such as 51002</td></tr>
+</table>
+<ul>
+<li>A TCP connection is identified by the <b>4-tuple</b>: <mark>source IP, source port, destination IP, destination port</mark>.</li>
+<li>So five SSH sessions from one laptop can all go to port 22 on the server: <mark class="s">each has a different source port</mark>.</li>
+<li><b>Multiplexing</b>: many sockets share the network. <b>Demultiplexing</b>: the OS hands arriving data to the right socket.</li>
+<li>Browser tabs and connections are not one-to-one: tabs on the same site may share a connection, and one page may use several.</li>
+</ul>
+</section>
+
+<section class="wk" data-title="8 Application layer">
+<h2 id="app">8 The application layer (Week 10)</h2>
+<table>
+<tr><th>Protocol</th><th>Job</th></tr>
+<tr><td><b>DHCP</b></td><td>Gives a device its IP address and network settings automatically</td></tr>
+<tr><td><b>DNS</b></td><td>Turns domain names into IP addresses</td></tr>
+<tr><td><b>HTTP / HTTPS</b></td><td>Exchanges web resources; HTTPS secures the exchange</td></tr>
+<tr><td><b>SMTP</b></td><td>Sends email and passes it between mail servers</td></tr>
+<tr><td><b>IMAP</b></td><td>Reads email and keeps it in sync across devices</td></tr>
+<tr><td><b>POP3</b></td><td>Downloads email</td></tr>
+</table>
+<h3>DHCP</h3>
+<p>Supplies an <mark>IP address, subnet mask, default gateway and DNS servers</mark>. It runs over UDP: <mark>server port 67, client port 68</mark>. The four messages spell <b>DORA</b>:</p>
+<ol>
+<li><b>Discover</b>: the client <mark class="s">broadcasts</mark> to find DHCP servers (it has no address yet).</li>
+<li><b>Offer</b>: a server offers an address and settings.</li>
+<li><b>Request</b>: the client asks for the offer it chose.</li>
+<li><b>Acknowledge</b>: the server confirms the lease.</li>
+</ol>
+<h3>DNS</h3>
+<ul>
+<li>Names are read <mark>right to left</mark>, general to specific: root, <code>uk</code>, <code>ac.uk</code>, <code>leicester.ac.uk</code>, <code>www.leicester.ac.uk</code>.</li>
+<li>With nothing cached, the <b>resolver</b> asks a <mark>root server</mark> (which refers it to .uk), then the <mark>TLD server</mark> (which refers it on), then the <mark>authoritative server</mark>, which gives the address record.</li>
+<li>A cached answer skips the whole lookup.</li>
+</ul>
+<h3>HTTP</h3>
+<ul>
+<li>The client sends a <b>request</b>; the server sends a <b>response</b> with a status code and optional content.</li>
+<li>HTTP is <mark>stateless</mark>: no built-in memory between requests. Sites keep sessions with cookies.</li>
+</ul>
+<pre>Request                         Response
+GET /index.html HTTP/1.1        HTTP/1.1 200 OK
+Host: www.example.com           Content-Type: text/html
+User-Agent: Mozilla/5.0         Content-Length: 17
+
+(blank line ends the headers)   &lt;h1&gt;Welcome!&lt;/h1&gt;</pre>
+<p>Request line = <mark>method, target, version</mark>. Status line = version, code, reason. Then headers, a <mark class="x">required blank line</mark>, and an optional body.</p>
+<table>
+<tr><th>Code</th><th>Class</th><th>Example</th></tr>
+<tr><td>1xx</td><td>Informational</td><td>100 Continue</td></tr>
+<tr><td>2xx</td><td>Success</td><td>200 OK</td></tr>
+<tr><td>3xx</td><td>Redirection</td><td>301 Moved Permanently</td></tr>
+<tr><td>4xx</td><td>Client error</td><td>404 Not Found</td></tr>
+<tr><td>5xx</td><td>Server error</td><td>500 Internal Server Error</td></tr>
+</table>
+<h3>Email</h3>
+<p>Sender's app → <mark>SMTP</mark> → sender's mail server → <mark>SMTP</mark> → recipient's mail server → <mark>IMAP or POP3</mark> → recipient's app.</p>
+<h3>From Wi-Fi to website</h3>
+<p>Join the network: <b>DHCP</b>. Find the server: <b>DNS</b>. Load the page securely: <b>HTTPS</b>.</p>
+</section>
+
+<section class="wk" data-title="9 Socket programming">
+<h2 id="sock">9 Socket programming (Lab 5, Tutorial 5)</h2>
+<p>A <b>socket</b> is <mark>a communication endpoint through which a program sends and receives data</mark>. The <b>server</b> waits; the <b>client</b> starts the conversation. The lab uses HOST 127.0.0.1 (loopback, so both programs are on one machine) and your UID as the port, if it is between 1024 and 65535.</p>
+<table>
+<tr><th></th><th>TCP</th><th>UDP</th></tr>
+<tr><td>Socket type</td><td><code>SOCK_STREAM</code></td><td><code>SOCK_DGRAM</code></td></tr>
+<tr><td>Server setup</td><td><code>bind()</code>, <code>listen()</code>, <code>accept()</code></td><td><code>bind()</code> only</td></tr>
+<tr><td>Client setup</td><td><code>connect()</code></td><td>Nothing</td></tr>
+<tr><td>Send</td><td><code>sendall(data)</code></td><td><code>sendto(data, address)</code></td></tr>
+<tr><td>Receive</td><td><code>recv(size)</code></td><td><code>recvfrom(size)</code>, which returns the data and the sender's address</td></tr>
+</table>
+<table>
+<tr><th>Call</th><th>What it does</th></tr>
+<tr><td><code>bind()</code></td><td><mark>Assigns the local IP address and port</mark></td></tr>
+<tr><td><code>listen()</code></td><td><mark>Makes a TCP socket ready to receive connections</mark></td></tr>
+<tr><td><code>accept()</code></td><td><mark>Returns a new connected socket and the client's address</mark></td></tr>
+<tr><td><code>connect()</code></td><td>Sets up a TCP connection to the server (this is when the handshake happens)</td></tr>
+<tr><td><code>sendall()</code></td><td>Sends all the bytes, or raises an error</td></tr>
+<tr><td><code>recv(1024)</code></td><td>Receives <mark class="x">up to</mark> 1024 bytes: not necessarily one whole message</td></tr>
+</table>
+<pre># TCP server                                   # TCP client
+with socket.socket(socket.AF_INET,             with socket.socket(socket.AF_INET,
+                   socket.SOCK_STREAM) as server:                 socket.SOCK_STREAM) as client:
+    server.bind((HOST, PORT))                      client.connect((HOST, PORT))
+    server.listen()                                client.sendall(message.encode("utf-8"))
+    conn, addr = server.accept()                   data = client.recv(1024)
+    with conn:                                     print(data.decode("utf-8"))
+        data = conn.recv(1024)
+        conn.sendall(reply.encode("utf-8"))</pre>
+<ul>
+<li>The server talks to the client on <mark class="s"><code>conn</code>, not on the listening socket</mark>. <code>addr</code> is the client's IP and its temporary port, such as ('127.0.0.1', 52788).</li>
+<li>Sockets carry <mark>bytes</mark>: <code>encode()</code> before sending, <code>decode()</code> after receiving.</li>
+<li>The server must be running first, or <code>connect()</code> fails with <mark class="x">ConnectionRefusedError</mark>.</li>
+<li>A <b>UDP</b> server needs no <code>listen()</code> or <code>accept()</code>: there is no connection. <code>recvfrom()</code> tells it who sent the datagram, and it replies with <code>sendto(reply, addr)</code>.</li>
+<li><b>Time server</b>: the time comes from the <mark>server's</mark> clock; the client only displays it.</li>
+<li><b>Chat</b>: the client sends then receives, the server receives then sends. <mark class="x">If both wait to receive first, both wait for ever.</mark> <code>recv()</code> returning no bytes means the other side has closed, hence <code>if not data: break</code>.</li>
+</ul>
+<table>
+<tr><th>Error</th><th>Check first</th></tr>
+<tr><td>ConnectionRefusedError</td><td>Is the server running and listening on that host and port?</td></tr>
+<tr><td>OSError: Address already in use</td><td>Is another program using the port? Stop the old server or pick another port.</td></tr>
+<tr><td>TypeError: a bytes-like object is required</td><td>A string is being sent without <code>encode()</code>.</td></tr>
+</table>
+<p class="small">Exercise 5 of the lab (a threaded server for several clients) is marked as not tested in Test 2.</p>
+</section>
+</main>
+
+<script src="../engine.js"></script>
+<script src="kit.js"></script>
+<script>boot()</script>
+</body>
+</html>
