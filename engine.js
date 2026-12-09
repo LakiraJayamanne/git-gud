@@ -71,6 +71,8 @@ function harden(q){
   if(q.t==='fill') return hardenFill(q);
   if(q.t==='mc'){
     if(level==='easy'){ const drop=pick(q.opts.map((_,i)=>i).filter(i=>i!==q.a)); return {...q,opts:q.opts.filter((_,i)=>i!==drop),a:q.a-(drop<q.a?1:0)} }
+    // a calculation that carries its accepted typed answers: take the options away
+    if(q.typed) return {...q,t:'fill',code:'Answer: ___',a:[q.typed.map(norm)],show:[q.typed[0]],hint:KIT.typeHint||'No options this time: work it out and type the answer.'};
     // a query with a short, plain result: take the options away and have it typed
     const ans=String(q.opts[q.a]);
     if(q.sql&&!q.pickOnly&&/^[\w .,'-]{1,40}$/.test(ans)&&!/^(no rows|null|none|an error)/i.test(ans))   // pickOnly: an answer that only makes sense as a choice
@@ -79,7 +81,9 @@ function harden(q){
   }
   if(q.t==='multi') return level==='easy'?{...q,hint:`${q.a.length} of these are correct.`}:q;
   if(q.t==='match'&&tough()&&!q.rights){ const own=q.pairs.map(p=>p[1]);
-    const decoys=shuf(BANK.filter(b=>b.t==='match'&&b!==q).flatMap(b=>b.pairs.map(p=>p[1])).filter(r=>!own.includes(r))).slice(0,2);
+    // two extra wrong answers, from the same topic when it has them: a decoy from another topic gives itself away
+    const from=same=>shuf(BANK.filter(b=>b.t==='match'&&b!==q&&(b.topic===q.topic)===same).flatMap(b=>b.pairs.map(p=>p[1])).filter(r=>!own.includes(r)));
+    const decoys=[...new Set([...from(true),...from(false)])].slice(0,2);
     return {...q,rights:shuf([...own,...decoys])} }
   return q;
 }
