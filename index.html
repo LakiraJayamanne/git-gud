@@ -108,8 +108,8 @@ body{background-image:linear-gradient(color-mix(in srgb,var(--fg) 4%,transparent
 button,.cta{border-radius:6px;border-width:2px;text-transform:uppercase;letter-spacing:.06em;font-size:.8rem;box-shadow:3px 3px 0 color-mix(in srgb,var(--fg) 22%,transparent)}
 button:active,.cta:active{transform:translate(3px,3px);box-shadow:none}
 .cta{display:inline-block;font:700 .85rem var(--mono);padding:11px 22px;border:2px solid var(--amber);background:var(--amber);color:var(--ink);text-decoration:none;transition:transform .15s}
-/* the three words are coloured like tokens in a code editor: no filled block behind them */
-.hl{color:var(--c);padding:0}.hl i{display:none}
+/* the three words get an arcade title treatment: their colour, with a hard offset shadow in a darker shade of it */
+.hl{color:var(--c);padding:0;text-shadow:.07em .07em 0 color-mix(in srgb,var(--c) 38%,#000)}.hl i{display:none}
 .hero .row{margin-top:22px;color:var(--muted);font-size:.92rem;gap:16px}
 section>h2::before{content:"\25B8  ";color:var(--link)}
 .panel h3,.rank h3,.try header{text-transform:uppercase;letter-spacing:.08em;font-size:.76rem}
