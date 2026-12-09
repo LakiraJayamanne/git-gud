@@ -31,14 +31,17 @@ def triangle():
                'The project (iron) triangle. Stretch one side and the others must move. Refuse to move them and quality, in the middle, drops.').replace('<svg ', '<svg style="max-width:400px" ', 1)
 
 def wbs():
-    out = box(250, 4, 140, 36, '1 Conference', 'a')
-    for x, t in ((10, '1.1 Venue'), (235, '1.2 Speakers'), (460, '1.3 Marketing')):
-        out += plain(320, 40, x + 85, 80) + box(x, 80, 170, 36, t)
-    for x, t in ((110, '1.2.1 Invite speakers'), (330, '1.2.2 Set the timetable')):
-        out += plain(320, 116, x + 100, 156) + box(x, 156, 200, 36, t, 'band')
-    out += '<text class="s" x="320" y="212" text-anchor="middle">Lowest level = work packages. The number shows the parent: 1.2.1 sits under 1.2.</text>'
-    return fig(640, 220, 'A work breakdown structure drawn as a tree: project, deliverables, work packages', out,
-               'A work breakdown structure is a tree: the project, its deliverables, then work packages. (An illustrative activity-oriented example.)')
+    # the lecture's "Simple Work Breakdown Structure": project, tasks, sub tasks, work packages
+    out = box(250, 4, 140, 36, 'Project', 'a')
+    for x, t in ((10, 'Task 1'), (235, 'Task 2'), (460, 'Task 3')):
+        out += plain(320, 40, x + 85, 76) + box(x, 76, 170, 36, t)
+    for x, t in ((10, 'Sub task 1.1'), (190, 'Sub task 1.2')):
+        out += plain(95, 112, x + 80, 148) + box(x, 148, 160, 36, t)
+    for x, t in ((10, 'Work package 1.1.1'), (220, 'Work package 1.1.2')):
+        out += plain(90, 184, x + 95, 220) + box(x, 220, 190, 36, t, 'band')
+    out += '<text class="s" x="430" y="243">Lowest level = work packages</text>'
+    return fig(640, 262, 'A work breakdown structure: project, tasks, sub tasks, work packages', out,
+               'The lecture\u2019s simple work breakdown structure: project, tasks, sub tasks, then work packages. The number shows the parent.')
 
 def gantt():
     tasks, out = [('Design', 1, 3, 1), ('Build', 3, 7, 1), ('Test', 6, 9, 0), ('Deploy', 9, 10, 0)], ''

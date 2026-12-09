@@ -290,6 +290,11 @@ addEventListener('DOMContentLoaded',()=>{
     try{localStorage.setItem('sk.sec.'+kitId,i)}catch{}; paintTools(); if(scroll) notes.scrollIntoView() };
   body.forEach(s=>{ const b=mk('button','nk-link'); b.type='button'; b.textContent=nameOf(s); b.onclick=()=>go(s,1); s._link=b; s._show=b.onclick; toc.append(b) });
 
+  // Every diagram points at one shared arrowhead (url(#ah)). The browser uses the first one in the page, and that one
+  // sits in a section that is now usually hidden, so keep a copy at the top of the page that is always rendered.
+  const ah=notes.querySelector('.dg marker');
+  if(ah){ const sv=document.createElementNS('http://www.w3.org/2000/svg','svg'); sv.setAttribute('class','dg'); sv.setAttribute('aria-hidden','true');
+    sv.setAttribute('width',0); sv.setAttribute('height',0); sv.style.position='absolute'; sv.innerHTML='<defs>'+ah.outerHTML+'</defs>'; document.body.prepend(sv) }
   head?.classList.add('nk-head'); main.append(...body); side.append(...refs);
   main.append(nav); notes.classList.add('nk'); notes.append(toc,side,main);
   let saved=0; try{saved=+localStorage.getItem('sk.sec.'+kitId)||0}catch{}; if(body.length) go(body[saved]||body[0]);

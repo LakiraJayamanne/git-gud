@@ -3228,6 +3228,9 @@ M('team','The team is focused on problem solving, members depend on each other a
 M('team','The project has been delivered. Some members are anxious about what comes next, and the leader hands out awards. Which stage?',['Adjourning','Performing','Norming','Forming'],0,'Adjourning: wrapping up, disbanding, anxiety about separation. Ceremonies give a feeling of completeness.');
 M('team','In which stage do members usually accept whatever authority the leader offers?',['Forming','Storming','Norming','Performing'],0,'In forming, members depend on the leader. The resistance comes next, in storming.');
 
+M('team',"What are the two summary rows at the bottom of the lecture's example skills matrix?",['Total and Skills Average','Minimum and Maximum','Cost and Time','Owner and Status'],0,'Each skill column is totalled and averaged across the team.');
+M('team',"In which of Tuckman's stages do standards evolve and members come to accept the group?",['Norming','Forming','Storming','Adjourning'],0,'Norming: cohesion, acceptance of the group and its members, roles adopted, standards evolve.');
+M('team',"Which of Tuckman's stages is marked by a lack of unity?",['Storming','Norming','Performing','Forming'],0,'Storming: conflict, competition and a lack of unity. The leader lets members share ideas and disagree.');
 // Lecture 4: careers and employability
 P('emp','Match each employability learning objective to how you evidence it.',[['10a: I can articulate my strengths and skills','CV and/or LinkedIn'],['10b: I can articulate my motivations for a future opportunity','Cover letter and/or personal statement']],'Strengths and skills go in the CV; motivations go in the letter.');
 M('emp','What is the most a CV should run to?',['2 sides of A4','1 side of A4','3 sides of A4','There is no limit'],0,'Clear and concise: no more than two sides, and no paragraphs.');
@@ -3283,6 +3286,10 @@ M('wbs','What is a Gantt chart?',['A bar chart that illustrates a project schedu
 M('wbs','Who designed and popularised the Gantt chart, and roughly when?',['Henry Gantt, around 1910 to 1915','Bruce Tuckman, in 1965','Henry Ford, in 1903','Winston Royce, in 1970'],0,'Henry Gantt, around 1910 to 1915.');
 X('wbs','What do modern Gantt charts also show, according to Lecture 6?',['Dependency relationships between activities','The current schedule status',"Each team member's skill score",'The risk register'],[0,1],'Lecture 7 adds the catch: on their own, plain Gantt charts do not show dependencies.');
 
+M('wbs',"What are the levels of the lecture's simple work breakdown structure, top to bottom?",['Project, task, sub task, work package','Project, phase, sprint, story','Programme, project, risk, issue','Task, project, work package, sub task'],0,'Numbered 1, then 1.1, then 1.1.1.');
+M('wbs',"In the lecture's construction master WBS, what sits under 1.8 M&E Services?",['Plumbing and electric','Joinery and plastering','Cladding and roofing','Excavation and piling'],0,'Finishes (1.9) holds joinery, plastering and decorating; External (1.5) holds cladding and roofing; Site prep (1.2) holds excavation and piling.');
+M('wbs','On a Gantt chart, what does a diamond show?',['A milestone: a task of zero days','A summary task','A delayed task','A dependency'],0,'"Book venue" is 0 days in the lecture\'s conference chart, drawn as a diamond.');
+M('wbs','On a Gantt chart, what is the black bar drawn over a group of tasks?',['A summary task','A milestone','The critical path','A recurring task'],0,'It spans all the subtasks beneath it.');
 // Lecture 7: scheduling part 2
 M('cpm','A Gantt chart is defined as a graphical representation of…',['activity against time','cost against time','probability against impact','skills against people'],0,'It helps project professionals monitor progress.');
 X('cpm','What can the bars on a Gantt chart show?',['Start and end dates','Dependencies and deadlines','How much of the task is complete','Who owns the task','The float of every activity'],[0,1,2,3],'Float comes from the critical path method, not from a Gantt bar.');
@@ -3309,6 +3316,9 @@ M('cpm','An activity has ES = 8, EF = 15, LS = 10 and LF = 17. Which statement i
 M('cpm',"What does PERT stand for, as named in the lecture's learning outcomes?",['Programme Evaluation Review Technique','Project Estimation and Risk Tool','Planned Earned Resource Total','Programme Expenditure Reporting Table'],0,'It is named in the learning outcomes alongside critical path analysis.');
 X('cpm','What does constructing a CPM (or CPA) diagram let you do?',['Determine the project completion time','Identify the critical path',"Score each team member's skills",'Calculate earned value'],[0,1],'The two results the lecture summary names.');
 
+P('cpm','Match each type of task on a Gantt chart to its meaning.',[['Project summary task','Special task identifying the entire project'],['Summary task','Any task with lower-level subtasks'],['Work package','Lowest task in the hierarchy, where the work gets done'],['Recurring task','Recurs with regular timing, such as a status meeting'],['Split task','Has a planned pause for a specific period of time'],['Milestone task','An event at a specific point in time']],'From the annotated Gantt chart in Lecture 7.');
+M('cpm','A weekly status meeting appears on the Gantt chart. What type of task is it?',['A recurring task','A split task','A milestone task','A summary task'],0,'Recurring: a task or event that recurs with regular timing.');
+M('cpm','A task is planned to stop for two weeks and then resume. What type of task is it?',['A split task','A recurring task','A milestone task','A summary task'],0,'Split task: a planned pause for a specific period of time.');
 // Lecture 8: managing risk
 M('risk','Which definition of project risk covers both kinds of risk?',['An uncertainty that can have a negative or positive effect on meeting project objectives','The possibility of loss or injury','A problem that has already happened','A task with no owner'],0,'"The possibility of loss or injury" is the dictionary definition, which only covers negative risk.');
 M('risk','What are positive risks sometimes called?',['Opportunities','Issues','Threats','Contingencies'],0,'Risks that result in good things happening.');
@@ -3342,6 +3352,10 @@ M('risk','A risk register entry says: "If the contractor is late, escalate to th
 M('risk',"Which categories does the lecture's risk register template use for each risk?",['The six PESTLE categories','The five Tuckman stages','The seven lifecycle stages','Business, technical, organisational, project management'],0,'The template lists: political, economical, social, technological, legal, environmental/ethical.');
 M('risk','Risk management looks at two things about an event. Which?',['Its likelihood and its impact','Its cost and its owner','Its start and its finish','Its float and its duration'],0,'From the lecture summary.');
 
+M('risk','What is another name for the triple constraints?',['The project management triangle, or iron triangle','The risk register','The PESTLE headings','The critical path'],0,'Cost, time and scope, with quality: the targets a project is aiming for.');
+M('risk',"What are the two axes of the lecture's risk chart?",['Probability of failure (Pf) and consequence of failure (Cf)','Cost and time','Likelihood and owner','Severity and status'],0,'Both run from 0 to 1.0. Low risk sits near the origin.');
+M('risk',"In the lecture's example risk register, what is the mitigating action for consultant or contractor delays?",['Include late penalties in contracts','Escalate to the project sponsor','Cancel the contract','Complete a business case'],0,'Mitigating: done beforehand. The contingent action is to escalate to the sponsor and contracts manager.');
+M('risk',"In the lecture's example risk register, the project's purpose and need are not well defined. What is the mitigating action?",['Complete a business case','Include late penalties in contracts','Hold scheduling workshops','Hire a consultant'],0,'If the risk happens anyway, the contingent action is to escalate to the project board.');
 // Lecture 9: managing costs
 X('cost','Why is effective cost monitoring important throughout a project?',['It lets you give the sponsor a true picture of progress','It reduces risk','It identifies areas of inefficiency','It provides valuable information for future planning','It removes the need for a budget'],[0,1,2,3],'Four reasons from the lecture.');
 M('cost','How is a financial value put on the time your internal team spends?',["From timesheets, using each worker's salary broken down into an hourly rate",'By dividing the budget equally among staff','From the number of lines of code','By asking the sponsor'],0,'Then overheads are added.');
@@ -3368,6 +3382,10 @@ X('cost','In the law firm case study, how did the head of department get the pro
 M('cost','What does the law firm case study show about cost monitoring?',['Spotting a problem early lets you intervene before the loss happens','Estimates are always wrong','Morale has no effect on cost','Budgets should never be fixed'],0,'The overshoot was caught after the first thousand of 6,000 files.');
 P('cost',"The lecture's earned value chart labels several other terms. Match them.",[['Budget at completion','The total planned budget for the whole project'],['Estimate at completion','What the project is now expected to cost in total'],['Estimate to complete','What it is expected to cost from today to the end'],['Variance at completion','The gap between the budget and the estimate at completion']],'These appear on the chart only; the sums in the lecture use PV, EV and AC.');
 
+M('cost','What is another name for the cost variance?',['Spending or price variance','Volume or quantity variance','Schedule slip','Management reserve'],0,'CV = BCWP − ACWP. The schedule variance (BCWP − BCWS) is the volume or quantity variance.');
+M('cost','On the earned value chart, where is the management reserve?',['The band above the budget at completion','Below the earned value curve','Between planned value and earned value','After the "Today" line only'],0,'It is extra held above the planned budget.');
+M('cost','In the timesheet flow, what happens straight after timesheet entry?',['Automated validation rules check it','The project manager signs it off','It goes to the finance system','The schedule is rebuilt'],0,'Entry, automated validation, administrative approval, project manager validation, then finance (ERP).');
+M('cost','What does the earned value chart plot?',['Cost against time','Probability against impact','Tasks against weeks','Scope against quality'],0,'The three curves (PV, EV, AC) are read where they cross the "Today" line.');
 // Lecture 10: software development methodologies
 X('sdlc','A software development methodology is a framework used to do what to the development of an information system?',['Structure it','Plan it','Control it','Sell it'],[0,1,2],'Structure, plan and control.');
 M('sdlc','Which model was the first process model to be introduced?',['Waterfall','Agile','Iterative','Scrum'],0,'Also called the linear-sequential life cycle model.');
@@ -3406,8 +3424,24 @@ M('sdlc',"How long is a sprint in the lecture's Scrum diagram?",['1 to 4 weeks',
 M('sdlc','A client is unsure what they want and expects their needs to change often. Which approach suits best?',['Agile','Waterfall','No methodology','Feasibility study only'],0,'Agile adapts to change through short cycles. Waterfall needs each phase finished before the next begins.');
 M('sdlc',"In which model can a phase begin only when the previous phase's deliverables are complete?",['Waterfall','Agile','Scrum','Iterative'],0,'Each phase depends on the deliverables of the one before, with no overlap.');
 
+M('sdlc',"How many boxes are in the lecture's classical waterfall diagram?",['Six','Seven','Four','Five'],0,'Feasibility study, requirements analysis and specification, design, coding and unit testing, integration and system testing, maintenance.');
+M('sdlc',"In the classical waterfall diagram, what comes straight after design?",['Coding and unit testing','Integration and system testing','Maintenance','Requirements analysis'],0,'The diagram merges coding with unit testing, and has no separate deploy box.');
+M('sdlc',"In the iterative model diagram, which step follows testing?",['Evaluation','Deployment','Initial planning','Requirements'],0,'Evaluation feeds back into planning for the next cycle.');
+M('sdlc','In the iterative model diagram, what is the way out of the loop?',['Deployment','Evaluation','Testing','Initial planning'],0,'Initial planning is the way in; deployment is the way out.');
+M('sdlc','In the agile lifecycle diagram, a release is reviewed and not accepted. What happens next?',['Record and incorporate the changes, adjust and track, then the next iteration','The project is cancelled','It is released to market anyway','The team returns to the feasibility study'],0,'If it is accepted: test, then release to market.');
+X('sdlc','In the agile lifecycle diagram, who has continuous visibility?',['Clients','Developers','Users','Competitors'],[0,1,2],'"Continuous visibility: clients, developers, users."');
+M('sdlc',"Which actors appear in the lecture's use case diagram?",['Customer and Email System','Sponsor and Project Manager','Product Owner and Scrum Master','Tester and Developer'],0,'An actor can be a person or another system.');
+
 /* ---------- flashcards ---------- */
 const CARDS=[
+['cpm','Gantt task types','Project summary (whole project), summary (has subtasks), work package (lowest), recurring (e.g. status meeting), split (planned pause), milestone (point in time).'],
+['wbs','WBS levels','Project → task → sub task → work package (1 → 1.1 → 1.1.1).'],
+['wbs','Gantt symbols','Black bar over a group: summary task. Diamond: milestone (0 days). Arrows: dependencies.'],
+['risk','Triple constraints','Also the project management triangle or iron triangle.'],
+['cost','Other names for the variances','CV: spending or price variance. SV: volume or quantity variance.'],
+['sdlc','Classical waterfall diagram','Six boxes: feasibility, requirements analysis and specification, design, coding and unit testing, integration and system testing, maintenance.'],
+['sdlc','Iterative loop','Initial planning → planning → requirements → analysis and design → implementation → testing → evaluation → repeat. Deployment exits.'],
+['sdlc','Agile lifecycle','Develop, integrate and test → release → feedback review → accepted: test and release to market; not accepted: record changes, adjust and track, next iteration.'],
 ['proj','A project is…','Temporary, one-off, delivers results, not small.'],
 ['proj','Temporary','Lasts for a limited time, usually with an agreed start and end date.'],
 ['proj','Project vs operation vs activity','Project: new accounting system. Operation (not a project): processing a payment. Activity (too small): an internal email.'],
