@@ -191,3 +191,5 @@ dialog.gate:not([open]){display:none}
 dialog.gate::backdrop{background:rgb(0 0 0/.65)}
 dialog.gate>div:last-child{display:grid;gap:14px}
 progress{accent-color:var(--accent,#f5a623);height:10px;flex:1;min-width:120px;max-width:320px}
+
+.brand a.home{display:inline-flex;vertical-align:-4px;color:var(--muted);transition:color .2s}.brand a.home:hover{color:var(--accent)}

@@ -217,6 +217,7 @@ body{font-size:var(--fs,17px);line-height:1.65}
 body::after{animation:none}
 p,li,dd{max-width:70ch}
 h1,h2,h3,.brand,.tab,.btn,.chip,th{font-family:var(--mono)}
+.brand a.home{display:inline-flex;vertical-align:-4px;color:var(--muted);transition:color .2s}.brand a.home:hover{color:var(--accent)}
 h3{font-size:1.05rem;margin-top:.8rem}
 table{font-size:.93rem}
 th{font-size:.76rem}
@@ -229,7 +230,7 @@ th{font-size:.76rem}
 <link rel="stylesheet" href="../kit.css">
 
 <div class="bar"><div class="bar-in">
-  <span class="brand"><a href="../">git gud</a>CO2123 Test 2</span>
+  <span class="brand"><a class="home" href="../" aria-label="git gud home" title="git gud home"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a>CO2123 Test 2</span>
   <button class="tab" data-view="notes" aria-selected="true">Notes</button>
   <button class="tab" data-view="cards" aria-selected="false">Flashcards</button>
   <button class="tab" data-view="quiz" aria-selected="false">Quiz</button>

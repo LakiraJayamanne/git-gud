@@ -141,7 +141,7 @@ function boot(){
 const HAS_GEN=typeof gen==='function', HAS_FILL=typeof genFill==='function';
 const views=['notes','cards','quiz',...(HAS_GEN?['drill']:[]),'mock'];
 const TAB_NAME={notes:'Notes',cards:'Flashcards',quiz:'Quiz',drill:KIT.drillName||'Drill',mock:'Mock test'};
-document.body.prepend(el('div','bar',`<div class="bar-in"><span class="brand"><a href="../">git gud</a>${esc(KIT.title)}</span>${views.map((v,i)=>`<button class="tab" data-view="${v}" aria-selected="${i===0}">${TAB_NAME[v]}</button>`).join('')}</div>`));
+document.body.prepend(el('div','bar',`<div class="bar-in"><span class="brand"><a class="home" href="../" aria-label="git gud home" title="git gud home"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a>${esc(KIT.title)}</span>${views.map((v,i)=>`<button class="tab" data-view="${v}" aria-selected="${i===0}">${TAB_NAME[v]}</button>`).join('')}</div>`));
 $('#v-notes').insertAdjacentHTML('afterend',TABS_HTML);
 $('#v-drill p').textContent=KIT.drillIntro||'Every question here is freshly generated, so no two are the same.';
 
