@@ -78,3 +78,14 @@
 .try{border:1px dashed var(--line);border-radius:8px;padding:8px 12px}
 .try summary{cursor:pointer;font-weight:600}
 .try p{margin:8px 0 0}
+
+/* interactive tools in the notes (co2101: subnet explorer, fragment cutter) */
+.tool{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:10px;background:var(--surface)}
+.tool-in{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center}
+.tool input[type=text],.tool input[type=number]{font:600 .9rem var(--mono);padding:5px 8px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+.tool input[type=number]{width:7em}
+.tool-bits{font:600 .95rem var(--mono);overflow-x:auto;white-space:nowrap}
+.tool-bits .n{color:var(--pk)} .tool-bits .h{color:var(--bad)}
+.tool-bar{display:flex;gap:3px}
+.tool-bar div{border:1px solid var(--line);border-radius:6px;padding:6px 2px;text-align:center;font:600 .78rem var(--mono);min-width:0;overflow:hidden}
+.tool-bar div.end{border-color:var(--pk)}

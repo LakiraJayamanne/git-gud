@@ -338,6 +338,18 @@
 <div>192.168.10.75 /27 → block 32 → multiples 0, 32, <b>64</b>, 96 → network .64 → broadcast .95 → usable .65 to .94 (30 hosts).</div>
 <div>Prefix shorter than /24: do the same in the third number, with block = 2<sup>(24 − prefix)</sup>. 143.210.71.202 /23 → block 2 → network 143.210.<b>70</b>.0, broadcast 143.210.<b>71</b>.255.</div>
 <div>Mask from a prefix: each 255 is 8 bits, then 128, 192, 224, 240, 248, 252 add 1 to 6 more. /19 = 8 + 8 + 3 → 255.255.224.0. /26 → 255.255.255.192.</div></div>
+<div class="tool" data-tool="sub">
+<b>Subnet explorer</b>
+<div class="tool-in">
+<label>Address <input class="t-a" type="text" value="192.168.10.75" size="15" inputmode="decimal" autocomplete="off"></label>
+<label>Prefix <b>/<span class="t-pv">27</span></b> <input class="t-p" type="range" min="8" max="30" value="27"></label>
+<button type="button" class="btn t-new">New question</button>
+<button type="button" class="btn primary t-show" hidden>Show the answer</button>
+</div>
+<div class="tool-bits" aria-hidden="true"></div>
+<table class="t-out" aria-live="polite"></table>
+<div class="small">Drag the prefix and watch the split between network bits and host bits move. "New question" hides the answers: work it out on paper, then show.</div>
+</div>
 <div class="trap"><b>Where the marks go:</b>
 <ul>
 <li>The network is the start of the block the host is <b>in</b>: look at or below the host, never the next one up. .4 /29 is in the block starting .0, not .8.</li>
@@ -409,6 +421,18 @@
  2    976     996     122     1
  3    976     996     244     1
  4     72      92     366     0</pre>
+<div class="tool" data-tool="frag">
+<b>Fragment cutter</b>
+<div class="tool-in">
+<label>Data (excluding header) <input class="t-d" type="number" value="3000" min="1" max="12000" step="1"> bytes</label>
+<label>MTU <input class="t-m" type="number" value="1000" min="200" max="9000" step="1"> bytes</label>
+<button type="button" class="btn t-new">New question</button>
+<button type="button" class="btn primary t-show" hidden>Show the answer</button>
+</div>
+<div class="t-work" aria-live="polite"></div>
+<div class="tool-bar" aria-hidden="true"></div>
+<table class="t-out"></table>
+</div>
 <details class="try"><summary>Try it: 2,380 bytes of data, MTU 820. How many fragments, the offset of fragment 3, the total length of the last one?</summary><p>820 − 20 = 800 (a multiple of 8) → 800 + 800 + 780 → <b>3 fragments</b> → offsets 0, 100, <b>200</b> → last total length 780 + 20 = <b>800</b>.</p></details>
 <details class="try"><summary>Try it: 4,000 bytes of data, MTU 1,500. Fragments, offsets, last total length?</summary><p>1,500 − 20 = 1,480 → 1,480 + 1,480 + 1,040 → 3 fragments → offsets 0, 185, 370 → last total length 1,040 + 20 = 1,060.</p></details>
 <h3>Two networks</h3>
@@ -625,5 +649,66 @@ conn.sendall(reply.encode("utf-8"))</pre>
 <script src="../engine.js"></script>
 <script src="kit.js"></script>
 <script>boot()</script>
+<script>
+// The two tools in the notes (subnet explorer, fragment cutter). Plain DOM, no state outside the tool's own element.
+// ponytail: listens on the document, so a tool still works if the page moves or copies its section.
+(()=>{
+const ip2n=s=>{const p=String(s).trim().split('.');if(p.length!==4||p.some(x=>!/^\d{1,3}$/.test(x)||+x>255))return null;return p.reduce((n,x)=>n*256+ +x,0)};
+const n2ip=n=>[Math.floor(n/16777216)%256,Math.floor(n/65536)%256,Math.floor(n/256)%256,n%256].join('.');
+const subnet=(n,p)=>{const size=2**(32-p),net=Math.floor(n/size)*size;return{size,net,bc:net+size-1,mask:2**32-size}};
+const cut=(data,mtu)=>{const md=8*Math.floor((mtu-20)/8),fr=[];if(data+20<=mtu)return{md,fr:[{d:data,off:0,mf:0}]};
+  let off=0;while(data>0){const d=Math.min(md,data);data-=d;fr.push({d,off,mf:data?1:0});off+=d}return{md,fr}};
+const fmt=n=>n.toLocaleString('en-GB'), pick=a=>a[Math.floor(Math.random()*a.length)], q=(t,c)=>t.querySelector(c);
+const rows=r=>r.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('');
+
+function drawSub(t){
+  const p=+q(t,'.t-p').value, n=ip2n(q(t,'.t-a').value), hide=t.dataset.hide==='1';
+  q(t,'.t-pv').textContent=p; q(t,'.t-show').hidden=!hide;
+  if(n===null){q(t,'.tool-bits').textContent='';q(t,'.t-out').innerHTML=rows([['Address','Type four numbers from 0 to 255, with dots: 192.168.10.75']]);return}
+  const bits=n.toString(2).padStart(32,'0'), dot=b=>b.replace(/(.{8})(?=.)/g,'$1 . ');
+  let out='',i=0; for(const ch of dot(bits)){ if(ch==='0'||ch==='1'){out+=`<span class="${i<p?'n':'h'}">${ch}</span>`;i++} else out+=ch }
+  q(t,'.tool-bits').innerHTML=out+`<div class="small"><span class="n">${p} network bits</span> · <span class="h">${32-p} host bits</span></div>`;
+  const s=subnet(n,p), where=p>=24?['last',s.size]:p>=16?['third',s.size/256]:['second',s.size/65536], a=v=>hide?'?':v;
+  q(t,'.t-out').innerHTML=rows([
+    ['Block size',a(`${fmt(s.size)} addresses: blocks of ${fmt(where[1])} in the ${where[0]} number`)],
+    ['Mask',a(n2ip(s.mask))],['Network',a(n2ip(s.net))],['Broadcast',a(n2ip(s.bc))],
+    ['Usable range',a(`${n2ip(s.net+1)} to ${n2ip(s.bc-1)}`)],['Usable hosts',a(fmt(s.size-2))]]);
+}
+function drawFrag(t){
+  const data=Math.round(+q(t,'.t-d').value), mtu=Math.round(+q(t,'.t-m').value), hide=t.dataset.hide==='1';
+  q(t,'.t-show').hidden=!hide;
+  if(!(data>=1&&data<=12000&&mtu>=200&&mtu<=9000)){q(t,'.t-work').textContent='Data from 1 to 12,000 bytes and an MTU from 200 to 9,000 bytes.';q(t,'.tool-bar').innerHTML='';q(t,'.t-out').innerHTML='';return}
+  const {md,fr}=cut(data,mtu), last=fr[fr.length-1];
+  if(hide){q(t,'.t-work').textContent='How many fragments? The offset of each? The total length of the last one?';q(t,'.tool-bar').innerHTML='';q(t,'.t-out').innerHTML='';return}
+  q(t,'.t-work').innerHTML=fr.length===1?`${fmt(data)} + 20 = ${fmt(data+20)} fits in the MTU: <b>no fragmentation</b>.`
+    :`MTU − 20 = ${fmt(mtu-20)}${(mtu-20)%8?` → round down to a multiple of 8 → <b>${fmt(md)}</b>`:` (a multiple of 8) → <b>${fmt(md)}</b>`} bytes of data in each full fragment. `
+     +`${fr.length-1} × ${fmt(md)} = ${fmt((fr.length-1)*md)}, leaving ${fmt(last.d)} → <b>${fr.length} fragments</b>. Last total length ${fmt(last.d)} + 20 = <b>${fmt(last.d+20)}</b>.`;
+  const few=fr.length<=10;
+  q(t,'.tool-bar').innerHTML=few?fr.map(f=>`<div style="flex:${Math.max(f.d,md/5)}" class="${f.mf?'':'end'}">${fmt(f.d)}</div>`).join(''):'';
+  const shown=few?fr.map((f,i)=>[i,f]):[...fr.slice(0,4).map((f,i)=>[i,f]),null,[fr.length-1,last]];
+  q(t,'.t-out').innerHTML='<tr><th>#</th><th>Data</th><th>Total length</th><th>Offset</th><th>MF</th></tr>'
+    +shown.map(r=>r?`<tr><td>${r[0]+1}</td><td>${fmt(r[1].d)}</td><td>${fmt(r[1].d+20)}</td><td>${fmt(r[1].off)} ÷ 8 = ${fmt(r[1].off/8)}</td><td>${r[1].mf}</td></tr>`:'<tr><td colspan="5">…</td></tr>').join('');
+}
+const draw=t=>t.dataset.tool==='sub'?drawSub(t):drawFrag(t);
+function fresh(t){
+  if(t.dataset.tool==='sub'){const p=pick([24,25,26,26,27,27,28,28,29,30,23,22,20,19]);
+    q(t,'.t-a').value=[pick([10,172,192,143,130]),pick([16,168,210,0,5]),Math.floor(Math.random()*256),1+Math.floor(Math.random()*254)].join('.');q(t,'.t-p').value=p}
+  else{const mtu=pick([500,576,620,820,1000,1200,1500]);q(t,'.t-m').value=mtu;q(t,'.t-d').value=20*Math.floor((mtu+Math.random()*3*mtu)/20)}
+  t.dataset.hide='1';draw(t)}
+document.addEventListener('input',e=>{const t=e.target.closest('.tool');if(t){t.dataset.hide='';draw(t)}});
+document.addEventListener('click',e=>{const t=e.target.closest('.tool');if(!t)return;
+  if(e.target.closest('.t-new'))fresh(t);else if(e.target.closest('.t-show')){t.dataset.hide='';draw(t)}});
+document.querySelectorAll('.tool').forEach(draw);
+// self-check: the worked examples in these notes
+const S=(a,p)=>subnet(ip2n(a),p), F=(d,m)=>cut(d,m).fr, ok=[
+  n2ip(S('192.168.10.75',27).net)==='192.168.10.64', n2ip(S('192.168.10.75',27).bc)==='192.168.10.95',
+  n2ip(S('143.210.71.202',23).net)==='143.210.70.0', n2ip(S('143.210.71.202',23).bc)==='143.210.71.255',
+  n2ip(S('10.0.0.1',19).mask)==='255.255.224.0', n2ip(S('10.0.0.1',19).bc)==='10.0.31.255', n2ip(S('192.168.66.4',29).net)==='192.168.66.0',
+  F(3000,1000).length===4, F(3000,1000)[3].d===72, F(3000,1000)[3].off/8===366, F(2380,820).map(f=>f.off/8).join()==='0,100,200',
+  F(2380,820)[2].d===780, F(4000,1500)[2].d===1040, F(1400,1500).length===1, F(976,996).length===1, F(977,996).length===2];
+document.documentElement.dataset.tools=ok.every(Boolean)?'ok':'FAIL '+ok.map((v,i)=>v?'':i).join(' ');
+if(!ok.every(Boolean))console.error('notes tools self-check failed',ok);
+})();
+</script>
 </body>
 </html>
