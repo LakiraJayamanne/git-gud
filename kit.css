@@ -73,3 +73,8 @@
 
 /* small screens: a wide diagram scrolls sideways at a readable size instead of shrinking */
 @media (max-width:700px){.dg{overflow-x:auto}.dg svg{min-width:620px}}
+
+/* try-it questions in the notes: the working is hidden until opened */
+.try{border:1px dashed var(--line);border-radius:8px;padding:8px 12px}
+.try summary{cursor:pointer;font-weight:600}
+.try p{margin:8px 0 0}

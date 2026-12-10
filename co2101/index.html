@@ -328,12 +328,38 @@
 142.152.1.77 /26    net 142.152.1.64    bc 142.152.1.127     62 hosts   (blocks of 64)
 143.210.71.202 /23  net 143.210.70.0    bc 143.210.71.255   510 hosts   (mask 255.255.254.0)</pre>
 <p>First host = network + 1; last host = broadcast − 1 (142.152.1.<b>65</b> to .<b>126</b>). <b>Wildcard mask</b> = the mask inverted: /26 → <mark>0.0.0.63</mark>.</p>
+<div class="rule"><b>The method. Use it every time: it answers network, broadcast, range and host count.</b>
+<ol>
+<li><b>Block size</b> = 2<sup>(32 − prefix)</sup>: /24 → 256 · /25 → 128 · /26 → 64 · /27 → 32 · /28 → 16 · /29 → 8 · /30 → 4.</li>
+<li><b>Network</b> = the biggest multiple of the block that is <b>not above</b> the host's last number.</li>
+<li><b>Broadcast</b> = network + block − 1 (one below where the next block starts).</li>
+<li><b>Usable range</b> = network + 1 to broadcast − 1. <b>Usable hosts</b> = block − 2.</li>
+</ol>
+<div>192.168.10.75 /27 → block 32 → multiples 0, 32, <b>64</b>, 96 → network .64 → broadcast .95 → usable .65 to .94 (30 hosts).</div>
+<div>Prefix shorter than /24: do the same in the third number, with block = 2<sup>(24 − prefix)</sup>. 143.210.71.202 /23 → block 2 → network 143.210.<b>70</b>.0, broadcast 143.210.<b>71</b>.255.</div>
+<div>Mask from a prefix: each 255 is 8 bits, then 128, 192, 224, 240, 248, 252 add 1 to 6 more. /19 = 8 + 8 + 3 → 255.255.224.0. /26 → 255.255.255.192.</div></div>
+<div class="trap"><b>Where the marks go:</b>
+<ul>
+<li>The network is the start of the block the host is <b>in</b>: look at or below the host, never the next one up. .4 /29 is in the block starting .0, not .8.</li>
+<li>The first and last addresses are never hosts. A range that ends on the broadcast address (.1 to .63 for a /26) is wrong: it is .1 to .62.</li>
+<li>A subnet is named by its network address. 192.168.1.42/24 is a host; its subnet is 192.168.1.0/24.</li>
+</ul></div>
+<p><b>Why two addresses are lost:</b> the first is the subnet's own name (routers use it to mean "this whole group"), and the last means "everyone on this subnet" (a packet sent to it goes to every device). Neither can belong to one machine.</p>
+<details class="try"><summary>Try it: 10.0.5.200 /26. Network, broadcast, usable range?</summary><p>Block 64 → multiples 0, 64, 128, <b>192</b> → network 10.0.5.192 → broadcast 10.0.5.255 → usable .193 to .254.</p></details>
+<details class="try"><summary>Try it: 172.16.4.130 /27. Network, broadcast, usable range, hosts?</summary><p>Block 32 → multiples …, 96, <b>128</b>, 160 → network .128 → broadcast .159 → usable .129 to .158 → 30 hosts.</p></details>
 <h3>Subnetting</h3>
 <ul>
 <li>/24 into /N → <mark>2<sup>(N − 24)</sup> subnets</mark>.</li>
 <li>Sizing: <mark class="x">hosts + 2</mark>, round up to a power of 2.</li>
 <li>Need 20 subnets → 2<sup>5</sup> = 32 → /29 (6 hosts each).</li>
 </ul>
+<div class="rule"><b>Three kinds of question, one line each.</b> Powers of 2: 2, 4, 8, 16, 32, 64, 128, 256, 512.
+<ol>
+<li><b>How many subnets?</b> 2<sup>(new prefix − old prefix)</sup>. /24 into /28 → 2<sup>4</sup> = 16. /24 into /25 → 2<sup>1</sup> = 2.</li>
+<li><b>"At least N subnets":</b> the first power of 2 that is N or more gives the bits to borrow; new prefix = old prefix + bits. At least 7 → 8 = 2<sup>3</sup> → /27. At least 24 → 32 = 2<sup>5</sup> → /29.</li>
+<li><b>"Room for N hosts":</b> N + 2, rounded up to a power of 2, is the block. 400 hosts → 402 → 512 → /23.</li>
+</ol></div>
+<details class="try"><summary>Try it: a /24 must become at least 12 subnets. Which prefix, and how many hosts in each?</summary><p>First power of 2 that is 12 or more: 16 = 2<sup>4</sup> → /28 → blocks of 16 → 14 hosts each.</p></details>
 <table>
 <tr><th>Needs</th><th>+2</th><th>Size</th><th>Subnet</th><th>Range</th></tr>
 <tr><td>50</td><td>52</td><td>64</td><td>/26</td><td>.0 to .63</td></tr>
@@ -360,6 +386,7 @@
 <li><b>Offset</b> = start byte <mark>÷ 8</mark>.</li>
 <li>Reassembled <mark class="s">only at the destination</mark>.</li>
 </ul>
+<div class="trap"><b>Read what you are given first.</b> "Data (excluding header)" or "payload" is already the data: use it as it is. Only when the question gives the <b>total length</b>, header included, do you take 20 off before you start.</div>
 <h3>Method</h3>
 <ol>
 <li>Data per fragment = <mark>8 × floor((MTU − 20) ÷ 8)</mark>.</li>
@@ -368,6 +395,12 @@
 <li>Offset = data before it ÷ 8.</li>
 <li>MF = 1 on all but the last.</li>
 </ol>
+<div class="trap"><b>Where the marks go:</b>
+<ul>
+<li>MTU − 20 is not always a multiple of 8. 1,000 − 20 = 980 → round <b>down</b> to 976. Forget this and the count of fragments comes out one short.</li>
+<li>The last fragment's total length is its <b>leftover data + 20</b>, not the MTU.</li>
+<li>The first fragment always has offset 0, and MF = 1 if anything follows it.</li>
+</ul></div>
 <!--dg:frag--><figure class="dg"><svg viewBox="0 0 700 116" role="img" aria-label="A 3000 byte payload cut into fragments of 976, 976, 976 and 72 bytes"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs><text class="" x="0" y="16" text-anchor="start">Original payload: 3,000 bytes     MTU 1,000     header 20</text><rect class="b" x="0" y="28" width="191.2" height="40" rx="6"/><text x="95.6" y="52.5" text-anchor="middle">976</text><text class="s" x="95.6" y="88" text-anchor="middle">offset 0</text><text class="s" x="95.6" y="106" text-anchor="middle">MF 1</text><rect class="b" x="195.2" y="28" width="191.2" height="40" rx="6"/><text x="290.79999999999995" y="52.5" text-anchor="middle">976</text><text class="s" x="290.79999999999995" y="88" text-anchor="middle">offset 122</text><text class="s" x="290.79999999999995" y="106" text-anchor="middle">MF 1</text><rect class="b" x="390.4" y="28" width="191.2" height="40" rx="6"/><text x="486.0" y="52.5" text-anchor="middle">976</text><text class="s" x="486.0" y="88" text-anchor="middle">offset 244</text><text class="s" x="486.0" y="106" text-anchor="middle">MF 1</text><rect class="a" x="585.5999999999999" y="28" width="92" height="40" rx="6"/><text x="631.5999999999999" y="52.5" text-anchor="middle">72</text><text class="s" x="631.5999999999999" y="88" text-anchor="middle">offset 366</text><text class="s" x="631.5999999999999" y="106" text-anchor="middle">MF 0</text></svg><figcaption>Each fragment gets its own 20-byte header. The offset is where its data starts in the original, divided by 8. Only the last has MF = 0.</figcaption></figure>
 <pre>3,000 bytes, MTU 1,000:   8 × floor(980 ÷ 8) = 976
 
@@ -376,6 +409,8 @@
  2    976     996     122     1
  3    976     996     244     1
  4     72      92     366     0</pre>
+<details class="try"><summary>Try it: 2,380 bytes of data, MTU 820. How many fragments, the offset of fragment 3, the total length of the last one?</summary><p>820 − 20 = 800 (a multiple of 8) → 800 + 800 + 780 → <b>3 fragments</b> → offsets 0, 100, <b>200</b> → last total length 780 + 20 = <b>800</b>.</p></details>
+<details class="try"><summary>Try it: 4,000 bytes of data, MTU 1,500. Fragments, offsets, last total length?</summary><p>1,500 − 20 = 1,480 → 1,480 + 1,480 + 1,040 → 3 fragments → offsets 0, 185, 370 → last total length 1,040 + 20 = 1,060.</p></details>
 <h3>Two networks</h3>
 <p><mark class="s">Split only the fragments that are too long.</mark> Offsets still count from the original start. MF stays 1 except at the very end.</p>
 <pre>4,000 bytes, MTU 2,000 then 1,200
@@ -444,6 +479,10 @@ If B-D becomes 30:  A→C→E = 12 wins</pre>
 <li><b>Ack</b> = <mark>next number expected</mark>. A SYN uses one number, so +1.</li>
 <li>Data: <mark class="s">Ack = Seq + bytes received</mark>. Seq 1000, 300 bytes → Ack 1300.</li>
 </ul>
+<div class="rule"><b>Acknowledgement number</b> = the sequence number of the last segment that arrived + the bytes of data in it = the next byte expected.
+<div>Seq 2000 carrying 300 bytes → Ack 2300. Two segments in a row (Seq 2000 with 300 bytes, then Seq 2300 with 500 bytes): work from the <b>second</b> → Ack 2800.</div></div>
+<div class="trap">The Ack is never just the Seq that arrived: add the length. With no data, a SYN or a FIN still counts as 1.</div>
+<details class="try"><summary>Try it: a segment with Seq 5000 carrying 1,460 bytes arrives, and everything before it. What Ack goes back?</summary><p>5000 + 1,460 = <b>6460</b>.</p></details>
 <table>
 <tr><th>Control</th><th>Protects</th><th>Window</th></tr>
 <tr><td><b>Flow</b></td><td><mark>The receiver</mark></td><td>rwnd</td></tr>
@@ -537,6 +576,13 @@ Host: www.example.com           Content-Type: text/html
 <tr><td>Send</td><td><code>sendall(data)</code></td><td><code>sendto(data, addr)</code></td></tr>
 <tr><td>Receive</td><td><code>recv(n)</code></td><td><code>recvfrom(n)</code> → data, addr</td></tr>
 </table>
+<div class="rule"><b>The four call orders. Learn them as four lines.</b>
+<pre>TCP server   socket → bind → listen → accept → recv → sendall
+TCP client   socket → connect → sendall → recv
+UDP server   socket → bind → recvfrom (data, addr) → sendto(reply, addr)
+UDP client   socket → sendto(data, (HOST, PORT)) → recvfrom</pre></div>
+<div class="trap">UDP has no <code>connect</code>, <code>listen</code> or <code>accept</code>. A UDP server replies to the <code>addr</code> that <code>recvfrom</code> handed it. The server must be running before the client starts.</div>
+<details class="try"><summary>Try it: which calls does a UDP client make, in order? And a TCP client?</summary><p>UDP: <code>socket</code>, <code>sendto</code>, <code>recvfrom</code>. TCP: <code>socket</code>, <code>connect</code>, <code>sendall</code>, <code>recv</code>.</p></details>
 <table>
 <tr><th>Call</th><th>Does</th></tr>
 <tr><td><code>bind()</code></td><td><mark>Sets local IP and port</mark></td></tr>
