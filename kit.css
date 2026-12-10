@@ -89,3 +89,8 @@
 .tool-bar{display:flex;gap:3px}
 .tool-bar div{border:1px solid var(--line);border-radius:6px;padding:6px 2px;text-align:center;font:600 .78rem var(--mono);min-width:0;overflow:hidden}
 .tool-bar div.end{border-color:var(--pk)}
+.tool ol.t-work{margin:0;padding-left:1.4em;display:grid;gap:3px}
+.tool .t-code{margin:0;overflow-x:auto;line-height:2}
+.tool select{font:600 .85rem var(--mono);padding:3px 6px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--fg)}
+.tool select.ok{border-color:var(--good);color:var(--good)} .tool select.no{border-color:var(--bad);color:var(--bad)}
+.tool .t-why{margin:0;padding-left:1.2em;display:grid;gap:3px} .tool .t-why .no{color:var(--bad)}

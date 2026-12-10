@@ -331,7 +331,7 @@
 <div class="rule"><b>The method. Use it every time: it answers network, broadcast, range and host count.</b>
 <ol>
 <li><b>Block size</b> = 2<sup>(32 − prefix)</sup>: /24 → 256 · /25 → 128 · /26 → 64 · /27 → 32 · /28 → 16 · /29 → 8 · /30 → 4.</li>
-<li><b>Network</b> = the biggest multiple of the block that is <b>not above</b> the host's last number.</li>
+<li><b>Network</b> = the biggest multiple of the block that is <b>not above</b> the host's last number. To find it, count up in blocks (0, 32, 64, 96, …) and stop before you pass the host's number.</li>
 <li><b>Broadcast</b> = network + block − 1 (one below where the next block starts).</li>
 <li><b>Usable range</b> = network + 1 to broadcast − 1. <b>Usable hosts</b> = block − 2.</li>
 </ol>
@@ -348,6 +348,7 @@
 </div>
 <div class="tool-bits" aria-hidden="true"></div>
 <table class="t-out" aria-live="polite"></table>
+<ol class="t-work small"></ol>
 <div class="small">Drag the prefix and watch the split between network bits and host bits move. "New question" hides the answers: work it out on paper, then show.</div>
 </div>
 <div class="trap"><b>Where the marks go:</b>
@@ -401,11 +402,13 @@
 <div class="trap"><b>Read what you are given first.</b> "Data (excluding header)" or "payload" is already the data: use it as it is. Only when the question gives the <b>total length</b>, header included, do you take 20 off before you start.</div>
 <h3>Method</h3>
 <ol>
-<li>Data per fragment = <mark>8 × floor((MTU − 20) ÷ 8)</mark>.</li>
-<li>Fill fragments until the rest fits in one.</li>
-<li>Total length = data + 20.</li>
-<li>Offset = data before it ÷ 8.</li>
-<li>MF = 1 on all but the last.</li>
+<li><b>What is the data?</b> Given as data or payload: use it. Given as a total length: take 20 off.</li>
+<li><b>Does it fit?</b> Data + 20 no bigger than the MTU → one piece, no fragmentation, stop here.</li>
+<li><b>Data in a full fragment</b> = <mark>8 × floor((MTU − 20) ÷ 8)</mark>: take 20 off the MTU, divide by 8, drop anything after the decimal point, multiply by 8 again.</li>
+<li><b>How many fragments?</b> Data ÷ that number, rounded <b>up</b>. Leftover for the last one = data − (full fragments × that number).</li>
+<li><b>Total length</b> = data + 20: the full ones come to the MTU or just under, the last is leftover + 20.</li>
+<li><b>Offset</b> of a fragment = the data in all the fragments before it ÷ 8. The first is 0.</li>
+<li><b>MF</b> = 1 on all but the last.</li>
 </ol>
 <div class="trap"><b>Where the marks go:</b>
 <ul>
@@ -607,6 +610,30 @@ UDP server   socket → bind → recvfrom (data, addr) → sendto(reply, addr)
 UDP client   socket → sendto(data, (HOST, PORT)) → recvfrom</pre></div>
 <div class="trap">UDP has no <code>connect</code>, <code>listen</code> or <code>accept</code>. A UDP server replies to the <code>addr</code> that <code>recvfrom</code> handed it. The server must be running before the client starts.</div>
 <details class="try"><summary>Try it: which calls does a UDP client make, in order? And a TCP client?</summary><p>UDP: <code>socket</code>, <code>sendto</code>, <code>recvfrom</code>. TCP: <code>socket</code>, <code>connect</code>, <code>sendall</code>, <code>recv</code>.</p></details>
+<div class="tool" data-tool="code">
+<b>Code builder</b>
+<div class="tool-in">
+<label>Program <select class="t-prog"></select></label>
+<button type="button" class="btn primary t-check">Check</button>
+<button type="button" class="btn t-new">Start again</button>
+<button type="button" class="btn t-reveal">Show me</button>
+<span class="t-score" aria-live="polite"></span>
+</div>
+<pre class="t-code"></pre>
+<ul class="t-why small"></ul>
+<div class="small">Pick the missing word for every blank, then check. Each right answer comes with the reason for that line. Do all four programs until you can fill them without thinking.</div>
+</div>
+<details class="try"><summary>Read it line by line: TCP server</summary><table><tr><th>Line</th><th>What it does</th></tr><tr><td><code>import socket</code></td><td>Brings in Python's socket library.</td></tr><tr><td><code>HOST = "127.0.0.1"</code></td><td>Loopback: this same machine. <code>PORT</code> is a number from 1024 to 65535.</td></tr><tr><td><code>socket.socket(socket.AF_INET, socket.SOCK_STREAM)</code></td><td>Creates the endpoint. <code>AF_INET</code> = IPv4 addresses. <code>SOCK_STREAM</code> = TCP.</td></tr><tr><td><code>with … as server:</code></td><td>Names it <code>server</code> and closes it automatically at the end.</td></tr><tr><td><code>server.bind((HOST, PORT))</code></td><td>Gives the socket its address and port. One argument: a pair in its own brackets.</td></tr><tr><td><code>server.listen()</code></td><td>Ready for connections.</td></tr><tr><td><code>conn, addr = server.accept()</code></td><td>Waits here until a client connects. Returns a new socket for this client, and the client's address.</td></tr><tr><td><code>data = conn.recv(1024)</code></td><td>Reads up to 1024 bytes the client sent. Bytes, not text.</td></tr><tr><td><code>message = data.decode("utf-8")</code></td><td>Bytes → text.</td></tr><tr><td><code>conn.sendall(reply.encode("utf-8"))</code></td><td>Text → bytes, and sends all of it back on <code>conn</code>.</td></tr></table></details>
+<details class="try"><summary>Read it line by line: TCP client</summary><table><tr><th>Line</th><th>What it does</th></tr><tr><td><code>socket.socket(socket.AF_INET, socket.SOCK_STREAM)</code></td><td>The same kind of socket as the server: IPv4, TCP.</td></tr><tr><td><code>client.connect((HOST, PORT))</code></td><td>Connects to the server. If the server is not running: ConnectionRefusedError.</td></tr><tr><td><code>client.sendall(message.encode("utf-8"))</code></td><td>Text → bytes, sent in full.</td></tr><tr><td><code>data = client.recv(1024)</code></td><td>Waits for the reply.</td></tr><tr><td><code>print(data.decode("utf-8"))</code></td><td>Bytes → text, and shows it.</td></tr></table></details>
+<details class="try"><summary>Read it line by line: UDP server</summary><table><tr><th>Line</th><th>What it does</th></tr><tr><td><code>socket.socket(socket.AF_INET, socket.SOCK_DGRAM)</code></td><td>IPv4, UDP.</td></tr><tr><td><code>server_socket.bind((HOST, PORT))</code></td><td>Takes its port. That is all the setting up there is: no <code>listen</code>, no <code>accept</code>.</td></tr><tr><td><code>data, addr = server_socket.recvfrom(1024)</code></td><td>Waits for a datagram. Returns two things: the data, and the sender's address.</td></tr><tr><td><code>server_socket.sendto(response.encode("utf-8"), addr)</code></td><td>Replies to that sender. The address goes on every send.</td></tr></table></details>
+<details class="try"><summary>Read it line by line: UDP client</summary><table><tr><th>Line</th><th>What it does</th></tr><tr><td><code>socket.socket(socket.AF_INET, socket.SOCK_DGRAM)</code></td><td>IPv4, UDP.</td></tr><tr><td><code>client_socket.sendto(message.encode("utf-8"), (HOST, PORT))</code></td><td>Sends straight away, naming the server. No <code>connect</code>.</td></tr><tr><td><code>data, server_address = client_socket.recvfrom(1024)</code></td><td>Waits for the reply (for ever, unless <code>settimeout</code> was set).</td></tr><tr><td><code>print(data.decode("utf-8"))</code></td><td>Bytes → text.</td></tr></table></details>
+<div class="trap"><b>Where the marks go:</b>
+<ul>
+<li><code>recv</code> and <code>sendall</code> go with TCP; <code>recvfrom</code> and <code>sendto</code> go with UDP. Mixing the pairs is the usual slip.</li>
+<li>The TCP server talks on <code>conn</code> (what <code>accept</code> returned), never on <code>server</code>.</li>
+<li><code>encode</code> on the way out, <code>decode</code> on the way in. Out = you are sending; in = it has arrived.</li>
+<li><code>bind</code> is the server's (it takes an address); <code>connect</code> is the TCP client's (it goes to one).</li>
+</ul></div>
 <table>
 <tr><th>Call</th><th>Does</th></tr>
 <tr><td><code>bind()</code></td><td><mark>Sets local IP and port</mark></td></tr>
@@ -664,7 +691,7 @@ const rows=r=>r.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('');
 function drawSub(t){
   const p=+q(t,'.t-p').value, n=ip2n(q(t,'.t-a').value), hide=t.dataset.hide==='1';
   q(t,'.t-pv').textContent=p; q(t,'.t-show').hidden=!hide;
-  if(n===null){q(t,'.tool-bits').textContent='';q(t,'.t-out').innerHTML=rows([['Address','Type four numbers from 0 to 255, with dots: 192.168.10.75']]);return}
+  if(n===null){q(t,'.tool-bits').textContent='';q(t,'.t-work').innerHTML='';q(t,'.t-out').innerHTML=rows([['Address','Type four numbers from 0 to 255, with dots: 192.168.10.75']]);return}
   const bits=n.toString(2).padStart(32,'0'), dot=b=>b.replace(/(.{8})(?=.)/g,'$1 . ');
   let out='',i=0; for(const ch of dot(bits)){ if(ch==='0'||ch==='1'){out+=`<span class="${i<p?'n':'h'}">${ch}</span>`;i++} else out+=ch }
   q(t,'.tool-bits').innerHTML=out+`<div class="small"><span class="n">${p} network bits</span> · <span class="h">${32-p} host bits</span></div>`;
@@ -673,6 +700,17 @@ function drawSub(t){
     ['Block size',a(`${fmt(s.size)} addresses: blocks of ${fmt(where[1])} in the ${where[0]} number`)],
     ['Mask',a(n2ip(s.mask))],['Network',a(n2ip(s.net))],['Broadcast',a(n2ip(s.bc))],
     ['Usable range',a(`${n2ip(s.net+1)} to ${n2ip(s.bc-1)}`)],['Usable hosts',a(fmt(s.size-2))]]);
+  // the working, one small step at a time, in the number where the split falls
+  const idx=p>=24?3:p>=16?2:1, b=where[1], o=n2ip(n).split('.').map(Number)[idx], m=Math.floor(o/b)*b;
+  const near=[m-b,m,m+b].filter(x=>x>=0&&x<=255), tail=idx<3?` Every number after it is 0 in the network address and 255 in the broadcast address.`:'';
+  q(t,'.t-work').innerHTML=hide?'':[
+    `Block: 2<sup>(32 − ${p})</sup> = ${fmt(s.size)} addresses${idx<3?`, which is ${fmt(s.size)} ÷ ${fmt(256**(3-idx))} = ${b} in the ${where[0]} number`:''}.`,
+    b===256?`A block is the whole ${where[0]} number (0 to 255), so it starts at 0.`
+      :`Count up in ${b}s: ${m-b>0?'…, ':''}${near.join(', ')}${m+b<=255?', …':'.'} The host's ${where[0]} number is ${o}; the biggest multiple not above it is <b>${m}</b>.`,
+    `Network: put ${m} there → <b>${n2ip(s.net)}</b>.${tail}`,
+    `Broadcast: ${m} + ${b} − 1 = ${m+b-1} → <b>${n2ip(s.bc)}</b>.`,
+    `Usable range: network + 1 to broadcast − 1 → ${n2ip(s.net+1)} to ${n2ip(s.bc-1)}.`,
+    `Usable hosts: ${fmt(s.size)} − 2 = ${fmt(s.size-2)}.`].map(x=>`<li>${x}</li>`).join('');
 }
 function drawFrag(t){
   const data=Math.round(+q(t,'.t-d').value), mtu=Math.round(+q(t,'.t-m').value), hide=t.dataset.hide==='1';
@@ -689,14 +727,53 @@ function drawFrag(t){
   q(t,'.t-out').innerHTML='<tr><th>#</th><th>Data</th><th>Total length</th><th>Offset</th><th>MF</th></tr>'
     +shown.map(r=>r?`<tr><td>${r[0]+1}</td><td>${fmt(r[1].d)}</td><td>${fmt(r[1].d+20)}</td><td>${fmt(r[1].off)} ÷ 8 = ${fmt(r[1].off/8)}</td><td>${r[1].mf}</td></tr>`:'<tr><td colspan="5">…</td></tr>').join('');
 }
-const draw=t=>t.dataset.tool==='sub'?drawSub(t):drawFrag(t);
+const BANK=['SOCK_DGRAM','SOCK_STREAM','accept','bind','close','connect','decode','encode','listen','recv','recvfrom','sendall','sendto','socket'];
+// {{word|why}} marks a blank. The code is the lab's, with the names the quiz uses.
+const PROGS={
+'TCP server':`with socket.socket(socket.AF_INET, socket.{{SOCK_STREAM|SOCK_STREAM = a TCP socket: a reliable, ordered stream of bytes.}}) as server:
+    server.{{bind|bind gives the socket its own IP address and port, so clients know where to find it.}}((HOST, PORT))
+    server.{{listen|listen makes it ready for connections. Nothing is accepted yet.}}()
+    conn, addr = server.{{accept|accept waits for a client, then returns a NEW socket (conn) for talking to it, and the client's address.}}()
+    data = conn.{{recv|recv reads up to 1024 bytes from the client. On conn, not on server.}}(1024)
+    conn.{{sendall|sendall sends every byte of the reply, or raises an error.}}(reply.{{encode|Sockets carry bytes, not text: encode turns the string into bytes.}}("utf-8"))`,
+'TCP client':`with socket.socket(socket.AF_INET, socket.{{SOCK_STREAM|SOCK_STREAM = TCP. Both ends of a connection use the same type.}}) as client:
+    client.{{connect|connect sets up the TCP connection to the server (the three-way handshake). The server must already be running.}}((HOST, PORT))
+    client.{{sendall|sendall sends the whole message.}}(message.{{encode|Text becomes bytes before it is sent.}}("utf-8"))
+    data = client.{{recv|recv waits for the reply: up to 1024 bytes.}}(1024)
+    print(data.{{decode|decode turns the bytes that arrived back into text.}}("utf-8"))`,
+'UDP server':`with socket.socket(socket.AF_INET, socket.{{SOCK_DGRAM|SOCK_DGRAM = a UDP socket: separate datagrams, no connection.}}) as server_socket:
+    server_socket.{{bind|A UDP server still binds, so clients know its port. There is no listen and no accept.}}((HOST, PORT))
+    data, addr = server_socket.{{recvfrom|recvfrom returns the data AND who sent it. With no connection, that is the only way to know.}}(1024)
+    server_socket.{{sendto|sendto names the destination on every send: here the addr that recvfrom handed over.}}(response.{{encode|Bytes, not text.}}("utf-8"), addr)`,
+'UDP client':`with socket.socket(socket.AF_INET, socket.{{SOCK_DGRAM|SOCK_DGRAM = UDP.}}) as client_socket:
+    client_socket.{{sendto|No connect in UDP: the client just sends, naming the server's address each time.}}(message.{{encode|Text becomes bytes.}}("utf-8"), (HOST, PORT))
+    data, server_address = client_socket.{{recvfrom|recvfrom waits for the reply and says who it came from.}}(1024)
+    print(data.{{decode|Bytes back into text.}}("utf-8"))`};
+const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const blanks=prog=>[...PROGS[prog].matchAll(/\{\{(\w+)\|([^}]*)\}\}/g)].map(m=>({a:m[1],why:m[2]}));
+function drawCode(t){
+  const sel=q(t,'.t-prog'); if(!sel.options.length) sel.innerHTML=Object.keys(PROGS).map(k=>`<option>${k}</option>`).join('');
+  const opts='<option value="">___</option>'+BANK.map(w=>`<option>${w}</option>`).join('');
+  q(t,'.t-code').innerHTML=esc(PROGS[sel.value]).replace(/\{\{(\w+)\|[^}]*\}\}/g,()=>`<select class="t-blank" aria-label="missing word">${opts}</select>`);
+  q(t,'.t-why').innerHTML=''; q(t,'.t-score').textContent='';
+}
+function checkCode(t,reveal){
+  const bl=blanks(q(t,'.t-prog').value), sels=[...t.querySelectorAll('.t-blank')]; let right=0;
+  sels.forEach((s,i)=>{ if(reveal) s.value=bl[i].a; const ok=s.value===bl[i].a; right+=ok; s.className='t-blank '+(ok?'ok':'no') });
+  q(t,'.t-score').textContent=reveal?'':`${right} of ${bl.length} right${right===bl.length?'. That is the whole program.':': the red ones are wrong, try them again.'}`;
+  q(t,'.t-why').innerHTML=bl.map((b,i)=>reveal||sels[i].value===b.a?`<li><code>${b.a}</code>: ${esc(b.why)}</li>`:`<li class="no">Blank ${i+1}: not yet.</li>`).join('');
+}
+const draw=t=>t.dataset.tool==='sub'?drawSub(t):t.dataset.tool==='code'?drawCode(t):drawFrag(t);
 function fresh(t){
   if(t.dataset.tool==='sub'){const p=pick([24,25,26,26,27,27,28,28,29,30,23,22,20,19]);
     q(t,'.t-a').value=[pick([10,172,192,143,130]),pick([16,168,210,0,5]),Math.floor(Math.random()*256),1+Math.floor(Math.random()*254)].join('.');q(t,'.t-p').value=p}
   else{const mtu=pick([500,576,620,820,1000,1200,1500]);q(t,'.t-m').value=mtu;q(t,'.t-d').value=20*Math.floor((mtu+Math.random()*3*mtu)/20)}
   t.dataset.hide='1';draw(t)}
-document.addEventListener('input',e=>{const t=e.target.closest('.tool');if(t){t.dataset.hide='';draw(t)}});
+document.addEventListener('input',e=>{const t=e.target.closest('.tool');if(!t)return;
+  if(t.dataset.tool==='code'){if(e.target.closest('.t-prog'))draw(t);return}
+  t.dataset.hide='';draw(t)});
 document.addEventListener('click',e=>{const t=e.target.closest('.tool');if(!t)return;
+  if(t.dataset.tool==='code'){if(e.target.closest('.t-check'))checkCode(t);else if(e.target.closest('.t-reveal'))checkCode(t,true);else if(e.target.closest('.t-new'))draw(t);return}
   if(e.target.closest('.t-new'))fresh(t);else if(e.target.closest('.t-show')){t.dataset.hide='';draw(t)}});
 document.querySelectorAll('.tool').forEach(draw);
 // self-check: the worked examples in these notes
@@ -705,7 +782,9 @@ const S=(a,p)=>subnet(ip2n(a),p), F=(d,m)=>cut(d,m).fr, ok=[
   n2ip(S('143.210.71.202',23).net)==='143.210.70.0', n2ip(S('143.210.71.202',23).bc)==='143.210.71.255',
   n2ip(S('10.0.0.1',19).mask)==='255.255.224.0', n2ip(S('10.0.0.1',19).bc)==='10.0.31.255', n2ip(S('192.168.66.4',29).net)==='192.168.66.0',
   F(3000,1000).length===4, F(3000,1000)[3].d===72, F(3000,1000)[3].off/8===366, F(2380,820).map(f=>f.off/8).join()==='0,100,200',
-  F(2380,820)[2].d===780, F(4000,1500)[2].d===1040, F(1400,1500).length===1, F(976,996).length===1, F(977,996).length===2];
+  F(2380,820)[2].d===780, F(4000,1500)[2].d===1040, F(1400,1500).length===1, F(976,996).length===1, F(977,996).length===2,
+  Object.keys(PROGS).every(k=>blanks(k).length>=5&&blanks(k).every(b=>BANK.includes(b.a))),
+  blanks('TCP server').map(b=>b.a).join()==='SOCK_STREAM,bind,listen,accept,recv,sendall,encode', blanks('UDP client').map(b=>b.a).join()==='SOCK_DGRAM,sendto,encode,recvfrom,decode'];
 document.documentElement.dataset.tools=ok.every(Boolean)?'ok':'FAIL '+ok.map((v,i)=>v?'':i).join(' ');
 if(!ok.every(Boolean))console.error('notes tools self-check failed',ok);
 })();
