@@ -80,6 +80,128 @@
 <p class="small"><mark>what a term means</mark> <mark class="s">how it behaves</mark> <mark class="x">limits and traps</mark></p>
 </section>
 
+<section class="wk" data-title="Cheat sheet">
+<h2 id="cheat">Cheat sheet: everything on one page</h2>
+<div class="trap"><b>Multi-answer with negative marking:</b> one wrong tick cancels a right one. Tick only what you are sure of: one sure tick = half marks, a guessed second tick can make it 0.</div>
+
+<h3>1 Networks and layers (Week 7)</h3>
+<table>
+<tr><th>Type</th><th>Range</th><th>Example</th></tr>
+<tr><td>PAN</td><td>a few metres</td><td>Bluetooth, ID card on a reader (NFC)</td></tr>
+<tr><td>LAN</td><td>a building</td><td>Ethernet, Wi-Fi (802.11); privately owned; uses broadcasting</td></tr>
+<tr><td>MAN</td><td>a city</td><td>linking offices across a city</td></tr>
+<tr><td>WAN</td><td>country / world</td><td>leased telecom lines; needs routing</td></tr>
+</table>
+<dl class="ref">
+<dt>Unicast / multicast / broadcast</dt><dd>one / a group / everyone</dd>
+<dt>Broadcast network</dt><dd>everyone gets it; the <b>address field</b> says who should process it</dd>
+<dt>Connection-oriented</dt><dd>setup first, in order, reliable: like a <b>phone call</b> (TCP)</dd>
+<dt>Connectionless</dt><dd>no setup, each message alone: like <b>the post</b> (UDP, IP). No reply = unacknowledged</dd>
+<dt>Bluetooth models</dt><dd>master-slave and peer-to-peer</dd>
+<dt>Encapsulation</dt><dd>going down, <b>each layer adds its header</b>; peer layers talk to each other; headers come off going up</dd>
+<dt>Node</dt><dd>can be sender and receiver</dd>
+</dl>
+<table>
+<tr><th>Layer (TCP/IP)</th><th>Unit</th><th>Address</th><th>Examples</th></tr>
+<tr><td>Application</td><td>message</td><td>name (DNS)</td><td>HTTP, SMTP, DNS, DHCP</td></tr>
+<tr><td>Transport</td><td>segment</td><td>port</td><td>TCP, UDP</td></tr>
+<tr><td>Network (Internet)</td><td>packet / datagram</td><td>IP</td><td>IP, routers</td></tr>
+<tr><td>Link</td><td>frame</td><td>MAC</td><td>Ethernet, switches</td></tr>
+<tr><td>Physical</td><td>bits</td><td>none</td><td>cables, radio</td></tr>
+</table>
+
+<h3>2 Physical and data link (Week 8)</h3>
+<dl class="ref">
+<dt>Frame for me?</dt><dd><b>MAC address matching</b> (not IP, not port)</dd>
+<dt>FCS / CRC</dt><dd><b>detects</b> errors in a frame; does not resend</dd>
+<dt>Switch</dt><dd>forwards frames by MAC (learns which port each MAC is on)</dd>
+<dt>MAC address</dt><dd>48 bits, burned into the card; FF:FF:FF:FF:FF:FF = broadcast</dd>
+</dl>
+
+<h3>3 Commands (Lab 4)</h3>
+<table>
+<tr><th>Command</th><th>Shows</th></tr>
+<tr><td>ping</td><td>is it reachable + round-trip time; "4 sent, 3 received, 25% loss" = 1 got no reply</td></tr>
+<tr><td>traceroute</td><td>each <b>hop = a router</b> on the way</td></tr>
+<tr><td>nslookup / dig</td><td>name → IP. The answer is the Address <b>under Name:</b>, the top one is your DNS server</td></tr>
+<tr><td>whois</td><td>who registered the domain, its name servers</td></tr>
+<tr><td>ifconfig / ip addr / ipconfig</td><td>my IP, mask, MAC</td></tr>
+<tr><td>netstat / ss</td><td>open connections and listening ports</td></tr>
+</table>
+
+<h3>4 IP and subnets (Week 9)</h3>
+<ol>
+<li>Block = 2<sup>(32 − prefix)</sup> in the octet the prefix ends in</li>
+<li>Network = biggest multiple of block ≤ host number</li>
+<li>Broadcast = network + block − 1</li>
+<li>Usable = network + 1 to broadcast − 1; hosts = block − 2</li>
+<li>Split into N subnets: add log<sub>2</sub>N bits (8 subnets of /24 → /27)</li>
+</ol>
+<dl class="ref">
+<dt>/24 network</dt><dd>last number → 0 (192.168.5.37/24 → 192.168.5.0)</dd>
+<dt>Default gateway</dt><dd>the router that sends traffic <b>outside</b> your network</dd>
+<dt>Private ranges</dt><dd>10.x, 172.16–31.x, 192.168.x</dd>
+<dt>NAT</dt><dd>maps many private IPs to one public IP, because there aren't enough public addresses. Does <b>not</b> encrypt</dd>
+<dt>DHCP</dt><dd><b>DORA</b>: Discover (broadcast) → Offer → Request → Ack. Nothing to do with DNS registration</dd>
+<dt>Address exhaustion fix</dt><dd>NAT + dynamic (DHCP) allocation</dd>
+<dt>IPv6</dt><dd>128 bits, huge space, simpler header, auto-configures. <b>Not</b> compatible with IPv4 without dual stack / tunnelling</dd>
+</dl>
+
+<h3>5 MTU and fragmentation (Week 9)</h3>
+<ol>
+<li>Data per fragment = (MTU − 20) rounded <b>down</b> to a multiple of 8</li>
+<li>Read the question: "data (excluding header)" is already data, don't take 20 off it</li>
+<li>Last fragment data = what's left; its total length = left + 20</li>
+<li>Offset = bytes before it ÷ 8</li>
+<li>MF = 1 on every fragment except the last</li>
+<li>Two networks: split for net 1, then split <b>each piece</b> again for net 2 (check the last piece too), count all</li>
+<li>Reassembled only at the destination. DF = 1 and too big → dropped</li>
+</ol>
+
+<h3>6 Routing (Week 9)</h3>
+<dl class="ref">
+<dt>Inside one network (AS)</dt><dd>RIP (distance vector, hop count), OSPF (link state, Dijkstra)</dd>
+<dt>Between ISPs</dt><dd><b>BGP</b></dd>
+<dt>Routing table</dt><dd>longest prefix match wins; default route 0.0.0.0/0</dd>
+</dl>
+
+<h3>7 Transport (Week 10)</h3>
+<table>
+<tr><th></th><th>TCP</th><th>UDP</th></tr>
+<tr><td>Ports, checksum (detect errors)</td><td>yes</td><td>yes</td></tr>
+<tr><td>Handshake, Acks, resend, in order</td><td>yes</td><td>no</td></tr>
+<tr><td>Flow / congestion control</td><td>yes</td><td>no</td></tr>
+<tr><td>Gains</td><td>reliability</td><td>low latency, simple</td></tr>
+<tr><td>Used for</td><td>web, email, files</td><td>DNS, streaming, games</td></tr>
+</table>
+<dl class="ref">
+<dt>Which app gets it?</dt><dd><b>port number</b></dd>
+<dt>Handshake</dt><dd>SYN → SYN-ACK → ACK (client sends SYN first)</dd>
+<dt>Ack number</dt><dd>seq + data length (4400 + 400 → 4800)</dd>
+<dt>Flow control</dt><dd>don't swamp the <b>receiver</b></dd>
+<dt>Congestion control</dt><dd>don't swamp the <b>network</b></dd>
+</dl>
+
+<h3>8 Application (Week 10)</h3>
+<dl class="ref">
+<dt>DNS</dt><dd>name → IP, port 53, UDP</dd>
+<dt>HTTP</dt><dd>port 80 (HTTPS 443); <code>GET /index.html</code> asks for that page</dd>
+<dt>Email</dt><dd><b>SMTP sends</b> (25); <b>IMAP</b> syncs, <b>POP3</b> downloads (receive)</dd>
+<dt>Server not answering on 80</dt><dd>check the app is listening on 80 + check the firewall</dd>
+</dl>
+
+<h3>9 Sockets (Lab 5)</h3>
+<table>
+<tr><th>TCP server</th><th>TCP client</th><th>UDP</th></tr>
+<tr><td>socket(AF_INET, SOCK_STREAM)<br>bind((host, port))<br>listen()<br>conn, addr = accept()<br>conn.recv(1024)<br>conn.sendall(...)</td><td>socket(AF_INET, SOCK_STREAM)<br>connect((host, port))<br>sendall(...)<br>recv(1024)</td><td>socket(AF_INET, SOCK_DGRAM)<br>server: bind, recvfrom<br>client: sendto(msg, (host, port))<br>no listen / accept / connect</td></tr>
+</table>
+<dl class="ref">
+<dt>.encode("utf-8")</dt><dd>string → bytes to send (not encryption); .decode() turns bytes back</dd>
+<dt>SOCK_STREAM / SOCK_DGRAM</dt><dd>TCP / UDP. Only inside socket(...), never after <code>server.</code></dd>
+<dt>AF_INET / AF_INET6</dt><dd>IPv4 / IPv6</dd>
+</dl>
+</section>
+
 <section class="wk" data-title="1 Networks and layers">
 <h2 id="intro">1 Networks and layers (Week 7)</h2>
 <ul>
