@@ -173,6 +173,32 @@
 <dt>Classes</dt><dd>A 1–127, B 128–191, C 192–223, D multicast, E reserved</dd>
 <dt>Private</dt><dd>10.x, 172.16–31.x, 192.168.x</dd>
 <dt>Network / broadcast</dt><dd>host bits all 0 / all 1; neither can be given to a host</dd>
+</dl>
+<table>
+<tr><th>Prefix</th><th>Mask</th><th>Block</th><th>Usable</th><th>Works in</th></tr>
+<tr><td>/16</td><td>255.255.0.0</td><td>256 (3rd no.)</td><td>65,534</td><td>3rd number</td></tr>
+<tr><td>/22</td><td>255.255.252.0</td><td>4 (3rd no.)</td><td>1,022</td><td>3rd number</td></tr>
+<tr><td>/23</td><td>255.255.254.0</td><td>2 (3rd no.)</td><td>510</td><td>3rd number</td></tr>
+<tr><td>/24</td><td>255.255.255.0</td><td>256</td><td>254</td><td>4th number</td></tr>
+<tr><td>/25</td><td>255.255.255.128</td><td>128</td><td>126</td><td>4th</td></tr>
+<tr><td>/26</td><td>255.255.255.192</td><td>64</td><td>62</td><td>4th</td></tr>
+<tr><td>/27</td><td>255.255.255.224</td><td>32</td><td>30</td><td>4th</td></tr>
+<tr><td>/28</td><td>255.255.255.240</td><td>16</td><td>14</td><td>4th</td></tr>
+<tr><td>/29</td><td>255.255.255.248</td><td>8</td><td>6</td><td>4th</td></tr>
+<tr><td>/30</td><td>255.255.255.252</td><td>4</td><td>2</td><td>4th</td></tr>
+</table>
+<ol>
+<li><b>Block</b> = 2<sup>(32 − prefix)</sup> (/24 and up, 4th number) or 2<sup>(24 − prefix)</sup> (below /24, 3rd number)</li>
+<li><b>Network</b> = biggest multiple of the block ≤ the host's number (count 0, 32, 64… stop before you pass it)</li>
+<li><b>Broadcast</b> = network + block − 1</li>
+<li><b>Usable</b> = network + 1 to broadcast − 1; hosts = 2<sup>(32 − prefix)</sup> − 2</li>
+<li><b>N subnets</b>: borrow bits until 2<sup>bits</sup> ≥ N (8 subnets of a /24 → 3 bits → /27)</li>
+</ol>
+<pre>192.168.10.75 /27   block 32  → net .64   bc .95    usable .65–.94   30 hosts
+192.168.5.37  /24   → net 192.168.5.0   bc 192.168.5.255   254 hosts
+143.210.71.202 /23  block 2 in 3rd no. → net 143.210.70.0   bc 143.210.71.255   510 hosts
+                    (usable 143.210.70.1 to 143.210.71.254)</pre>
+<dl class="ref">
 <dt>NAT</dt><dd>maps private addresses to <b>one public IP</b> (rewrites the port too), because there <b>aren't enough public IPv4 addresses</b>. Hides devices from outside. Not encryption</dd>
 <dt>Address exhaustion fix</dt><dd><b>NAT</b> + <b>dynamic (DHCP) allocation</b></dd>
 <dt>DHCP</dt><dd>gives IP, mask, gateway, DNS. <b>DORA</b>: Discover (broadcast) → Offer → Request → Ack. UDP 67/68. No DNS registration step, no "port range"</dd>
@@ -184,6 +210,14 @@
 <dt>MTU</dt><dd>biggest packet a link carries</dd>
 <dt>Rules</dt><dd>data per fragment multiple of 8; offset in 8-byte units; MF = 1 except the last; DF = 1 → dropped instead; reassembled only at the <b>destination</b></dd>
 </dl>
+<ol>
+<li>Data per fragment = (MTU − 20) rounded down to a multiple of 8</li>
+<li>"Data (excluding header)" is already data: don't take 20 off it</li>
+<li>Last fragment data = what's left; total length = left + 20</li>
+<li>Offset = bytes before ÷ 8</li>
+<li>Two networks: split for net 1, then split <b>every</b> piece again for net 2, count all</li>
+</ol>
+<pre>2,600 data, MTU 800 → 776 each → 776, 776, 776, 272 → last total 292, offsets 0, 97, 194, 291</pre>
 
 <h3>6 Routing (Week 9)</h3>
 <dl class="ref">
