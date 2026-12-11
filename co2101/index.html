@@ -81,113 +81,154 @@
 </section>
 
 <section class="wk" data-title="Cheat sheet">
-<h2 id="cheat">Cheat sheet: everything on one page</h2>
-<div class="trap"><b>Multi-answer with negative marking:</b> one wrong tick cancels a right one. Tick only what you are sure of: one sure tick = half marks, a guessed second tick can make it 0.</div>
+<h2 id="cheat">Cheat sheet: all the theory on one page</h2>
+<div class="trap"><b>Multi-answer with negative marking:</b> one wrong tick cancels a right one. Tick only what you are sure of. One sure tick = half marks; a guessed second tick can make it 0.</div>
+<div class="rule"><b>"NOT" questions:</b> three options are true, so find the one that's false. Read every option, then answer.</div>
 
 <h3>1 Networks and layers (Week 7)</h3>
-<table>
-<tr><th>Type</th><th>Range</th><th>Example</th></tr>
-<tr><td>PAN</td><td>a few metres</td><td>Bluetooth, ID card on a reader (NFC)</td></tr>
-<tr><td>LAN</td><td>a building</td><td>Ethernet, Wi-Fi (802.11); privately owned; uses broadcasting</td></tr>
-<tr><td>MAN</td><td>a city</td><td>linking offices across a city</td></tr>
-<tr><td>WAN</td><td>country / world</td><td>leased telecom lines; needs routing</td></tr>
-</table>
 <dl class="ref">
-<dt>Unicast / multicast / broadcast</dt><dd>one / a group / everyone</dd>
-<dt>Broadcast network</dt><dd>everyone gets it; the <b>address field</b> says who should process it</dd>
-<dt>Connection-oriented</dt><dd>setup first, in order, reliable: like a <b>phone call</b> (TCP)</dd>
-<dt>Connectionless</dt><dd>no setup, each message alone: like <b>the post</b> (UDP, IP). No reply = unacknowledged</dd>
-<dt>Bluetooth models</dt><dd>master-slave and peer-to-peer</dd>
-<dt>Encapsulation</dt><dd>going down, <b>each layer adds its header</b>; peer layers talk to each other; headers come off going up</dd>
-<dt>Node</dt><dd>can be sender and receiver</dd>
+<dt>Computer network</dt><dd>interconnected autonomous devices that share resources. Parts: <b>nodes</b>, <b>links</b>, <b>protocols</b> (the rules)</dd>
+<dt>Node</dt><dd>can be a sender <b>and</b> a receiver</dd>
+<dt>Distributed system</dt><dd>software that makes many computers act as one; <b>depends on networks</b></dd>
+<dt>Protocols vs links</dt><dd>protocols = the rules; links = the connections. Links don't set the rules, and protocols don't set the physical topology</dd>
+<dt>Packet</dt><dd>header (source, destination, sequence no.) + payload + trailer (error check). The sequence number lets them be put back in order</dd>
+<dt>Circuit switching</dt><dd>path reserved for one conversation; others are blocked (old phones)</dd>
+<dt>Packet switching</dt><dd>links shared by everyone's packets (the Internet)</dd>
 </dl>
 <table>
-<tr><th>Layer (TCP/IP)</th><th>Unit</th><th>Address</th><th>Examples</th></tr>
-<tr><td>Application</td><td>message</td><td>name (DNS)</td><td>HTTP, SMTP, DNS, DHCP</td></tr>
-<tr><td>Transport</td><td>segment</td><td>port</td><td>TCP, UDP</td></tr>
-<tr><td>Network (Internet)</td><td>packet / datagram</td><td>IP</td><td>IP, routers</td></tr>
-<tr><td>Link</td><td>frame</td><td>MAC</td><td>Ethernet, switches</td></tr>
-<tr><td>Physical</td><td>bits</td><td>none</td><td>cables, radio</td></tr>
+<tr><th>Type</th><th>Range</th><th>Examples / facts</th></tr>
+<tr><td>PAN</td><td>~1 m, one person</td><td>Bluetooth, NFC, RFID, infrared (line of sight), ID card on a reader</td></tr>
+<tr><td>LAN</td><td>room / building (10 m to 1 km)</td><td>Ethernet 802.3, Wi-Fi 802.11. <b>Privately owned</b>, uses <b>broadcasting</b></td></tr>
+<tr><td>MAN</td><td>city (~10 km)</td><td>joins LANs, cable TV, JANET; offices across a city</td></tr>
+<tr><td>WAN</td><td>country / continent</td><td>ISPs, <b>leased telecom lines</b>, needs <b>routing</b>; different owners for hosts and lines</td></tr>
+<tr><td>Internet</td><td>planet</td><td>network of networks (ASes)</td></tr>
 </table>
+<dl class="ref">
+<dt>Bluetooth</dt><dd>one-to-one or one-to-many; <b>master-slave</b> or <b>peer-to-peer</b></dd>
+<dt>Unicast / multicast / broadcast</dt><dd>one / a group / all</dd>
+<dt>Broadcast network</dt><dd>everyone receives it; the <b>address field</b> decides who processes it, and the rest ignore it</dd>
+<dt>Subnet / network / internetwork</dt><dd>routers + lines / subnet + hosts / networks joined by gateways</dd>
+<dt>Service</dt><dd>what a layer offers the layer <b>above</b></dd>
+<dt>Protocol</dt><dd>rules between the <b>same layer</b> on two machines (peers)</dd>
+<dt>Interface</dt><dd>between <b>adjacent layers</b> on one machine</dd>
+<dt>Connection-oriented</dt><dd><b>telephone</b>: set up first, in order, reliable. NOT for "speed over reliability"</dd>
+<dt>Connectionless</dt><dd><b>post</b>: no setup, each message alone. Acknowledged (Wi-Fi) or unacknowledged (original Ethernet, "no reply")</dd>
+<dt>6 primitives</dt><dd>LISTEN, CONNECT, ACCEPT, RECEIVE, SEND, DISCONNECT. Calling one hands control to the OS (kernel). Client-server exchange = <b>6 packets</b></dd>
+<dt>Encapsulation</dt><dd>going down, <b>each layer adds its own header</b> (data link adds a trailer too). Peer layers "talk" to each other. Headers come off going up (decapsulation). Happens at <b>every</b> layer</dd>
+<dt>Routers</dt><dd>layers 1 to 3 only. Layers 4 to 7 run end to end</dd>
+</dl>
+<table>
+<tr><th>OSI</th><th>Job</th><th>Unit</th><th>Address</th><th>Examples</th></tr>
+<tr><td>7 Application</td><td>services for apps</td><td>data</td><td>names</td><td>HTTP, DNS, SMTP, DHCP, FTP</td></tr>
+<tr><td>6 Presentation</td><td>format, encrypt, compress</td><td>data</td><td></td><td>TLS, JPEG, UTF-8</td></tr>
+<tr><td>5 Session</td><td>manages sessions</td><td>data</td><td></td><td>RPC, NetBIOS</td></tr>
+<tr><td>4 Transport</td><td>app to app</td><td>segment (TCP) / datagram (UDP)</td><td><b>port</b></td><td>TCP, UDP</td></tr>
+<tr><td>3 Network</td><td>addressing, routing, fragmentation</td><td>packet</td><td><b>IP</b></td><td>IPv4, IPv6, ICMP, OSPF</td></tr>
+<tr><td>2 Data link</td><td>frames, MAC, error detection</td><td>frame</td><td><b>MAC</b></td><td>Ethernet, Wi-Fi, PPP</td></tr>
+<tr><td>1 Physical</td><td>raw bits as signals</td><td>bits</td><td></td><td>copper, fibre, radio</td></tr>
+</table>
+<p><b>TCP/IP = 4 layers</b>: application, transport, internet, link (= OSI data link + physical). It has <b>no presentation or session</b> layer. OSI = 7. Layers 1 to 4 = data delivery, 5 to 7 = application support.</p>
 
 <h3>2 Physical and data link (Week 8)</h3>
 <dl class="ref">
-<dt>Frame for me?</dt><dd><b>MAC address matching</b> (not IP, not port)</dd>
-<dt>FCS / CRC</dt><dd><b>detects</b> errors in a frame; does not resend</dd>
-<dt>Switch</dt><dd>forwards frames by MAC (learns which port each MAC is on)</dd>
-<dt>MAC address</dt><dd>48 bits, burned into the card; FF:FF:FF:FF:FF:FF = broadcast</dd>
+<dt>Physical</dt><dd>sends raw bits. Wired: copper, coax, fibre (laser → photodiode). Wireless: radio, microwave, infrared. Security = locks and cameras</dd>
+<dt>Amplitude / frequency shift</dt><dd>1 and 0 are different heights / different frequencies of the carrier wave</dd>
+<dt>NRZ</dt><dd>one level per bit; <b>loses sync</b> on long runs</dd>
+<dt>Manchester</dt><dd>transition mid-bit (1 = high→low, 0 = low→high); clock built in</dd>
+<dt>Simplex / half / full duplex</dt><dd>radio / walkie-talkie / phone call</dd>
+<dt>Frame</dt><dd>header (addresses) + payload + trailer (error bits). Ethernet: dest MAC 6, src MAC 6, type 2, data 46 to 1500, CRC 4 (bytes)</dd>
+<dt>Frame meant for me?</dt><dd><b>MAC address matching</b></dd>
+<dt>MAC</dt><dd>48 bits, hex, unique per NIC; first 3 bytes = manufacturer. MAC = <b>who</b> you are, IP = <b>where</b> you are</dd>
+<dt>FCS / CRC</dt><dd>the trailer that <b>detects</b> errors; bad frame → <b>dropped</b>. Does not resend or guarantee delivery</dd>
+<dt>Parity</dt><dd>even parity makes the count of 1s even; misses an even number of flipped bits</dd>
+<dt>Error control</dt><dd>ACKs + timers + sequence numbers. NACK = resend now</dd>
+<dt>Flow control</dt><dd>feedback-based (receiver tells sender) or rate-based</dd>
+<dt>ARP</dt><dd>IP → MAC on the local network; request is broadcast, owner replies</dd>
+<dt>Switch / router</dt><dd>switch: layer 2, frames, inside a LAN. Router: layer 3, IP, between networks</dd>
 </dl>
 
 <h3>3 Commands (Lab 4)</h3>
 <table>
-<tr><th>Command</th><th>Shows</th></tr>
-<tr><td>ping</td><td>is it reachable + round-trip time; "4 sent, 3 received, 25% loss" = 1 got no reply</td></tr>
-<tr><td>traceroute</td><td>each <b>hop = a router</b> on the way</td></tr>
-<tr><td>nslookup / dig</td><td>name → IP. The answer is the Address <b>under Name:</b>, the top one is your DNS server</td></tr>
-<tr><td>whois</td><td>who registered the domain, its name servers</td></tr>
-<tr><td>ifconfig / ip addr / ipconfig</td><td>my IP, mask, MAC</td></tr>
-<tr><td>netstat / ss</td><td>open connections and listening ports</td></tr>
+<tr><th>Command</th><th>Tells you</th></tr>
+<tr><td>ping</td><td>reachable + round-trip time (RTT); "4 sent, 3 received, 25% loss" = 1 request got no reply. No reply ≠ down (firewalls block it)</td></tr>
+<tr><td>traceroute / tracert</td><td>each numbered <b>hop = a router</b> on the path (TTL 1, 2, 3...). <code>* * *</code> = that hop didn't reply</td></tr>
+<tr><td>nslookup</td><td>name → IP. Answer = the Address <b>under Name:</b>. <code>Server</code> at the top = your resolver</td></tr>
+<tr><td>whois</td><td><b>domain registration</b>: registrant, name servers, dates</td></tr>
+<tr><td>ipconfig / ip addr</td><td>my IP, mask, default gateway</td></tr>
+<tr><td>arp -a</td><td>IP → MAC table</td></tr>
 </table>
-
-<h3>4 IP and subnets (Week 9)</h3>
-<ol>
-<li>Block = 2<sup>(32 − prefix)</sup> in the octet the prefix ends in</li>
-<li>Network = biggest multiple of block ≤ host number</li>
-<li>Broadcast = network + block − 1</li>
-<li>Usable = network + 1 to broadcast − 1; hosts = block − 2</li>
-<li>Split into N subnets: add log<sub>2</sub>N bits (8 subnets of /24 → /27)</li>
-</ol>
 <dl class="ref">
-<dt>/24 network</dt><dd>last number → 0 (192.168.5.37/24 → 192.168.5.0)</dd>
-<dt>Default gateway</dt><dd>the router that sends traffic <b>outside</b> your network</dd>
-<dt>Private ranges</dt><dd>10.x, 172.16–31.x, 192.168.x</dd>
-<dt>NAT</dt><dd>maps many private IPs to one public IP, because there aren't enough public addresses. Does <b>not</b> encrypt</dd>
-<dt>DHCP</dt><dd><b>DORA</b>: Discover (broadcast) → Offer → Request → Ack. Nothing to do with DNS registration</dd>
-<dt>Address exhaustion fix</dt><dd>NAT + dynamic (DHCP) allocation</dd>
-<dt>IPv6</dt><dd>128 bits, huge space, simpler header, auto-configures. <b>Not</b> compatible with IPv4 without dual stack / tunnelling</dd>
+<dt>TTL</dt><dd>−1 per router, dropped at 0 (stops loops)</dd>
+<dt>127.0.0.1</dt><dd>loopback (this machine)</dd>
+<dt>DNS records</dt><dd>A = IPv4, AAAA = IPv6, NS = name server, MX = mail</dd>
 </dl>
 
-<h3>5 MTU and fragmentation (Week 9)</h3>
-<ol>
-<li>Data per fragment = (MTU − 20) rounded <b>down</b> to a multiple of 8</li>
-<li>Read the question: "data (excluding header)" is already data, don't take 20 off it</li>
-<li>Last fragment data = what's left; its total length = left + 20</li>
-<li>Offset = bytes before it ÷ 8</li>
-<li>MF = 1 on every fragment except the last</li>
-<li>Two networks: split for net 1, then split <b>each piece</b> again for net 2 (check the last piece too), count all</li>
-<li>Reassembled only at the destination. DF = 1 and too big → dropped</li>
-</ol>
+<h3>4 IP, NAT, DHCP, IPv6 (Week 9)</h3>
+<dl class="ref">
+<dt>IP</dt><dd>connectionless, best effort: packets may be lost or out of order</dd>
+<dt>Network layer jobs</dt><dd>addressing, routing, fragmentation</dd>
+<dt>At each router</dt><dd>new frame (new MACs), <b>same IP addresses</b></dd>
+<dt>Default gateway</dt><dd>the router that forwards traffic to destinations <b>outside</b> the local network</dd>
+<dt>IPv4 header</dt><dd>20 bytes; TTL, protocol, checksum, source, destination, ID/flags/offset for fragments</dd>
+<dt>Classes</dt><dd>A 1–127, B 128–191, C 192–223, D multicast, E reserved</dd>
+<dt>Private</dt><dd>10.x, 172.16–31.x, 192.168.x</dd>
+<dt>Network / broadcast</dt><dd>host bits all 0 / all 1; neither can be given to a host</dd>
+<dt>NAT</dt><dd>maps private addresses to <b>one public IP</b> (rewrites the port too), because there <b>aren't enough public IPv4 addresses</b>. Hides devices from outside. Not encryption</dd>
+<dt>Address exhaustion fix</dt><dd><b>NAT</b> + <b>dynamic (DHCP) allocation</b></dd>
+<dt>DHCP</dt><dd>gives IP, mask, gateway, DNS. <b>DORA</b>: Discover (broadcast) → Offer → Request → Ack. UDP 67/68. No DNS registration step, no "port range"</dd>
+<dt>IPv6</dt><dd>128 bits, hex; <b>huge address space</b>, <b>simpler header</b> (faster routing), <b>auto-configuration</b>. Needs <b>dual stack</b> to work with IPv4. Not encrypted, doesn't shrink routing tables</dd>
+</dl>
+
+<h3>5 Fragmentation (Week 9)</h3>
+<dl class="ref">
+<dt>MTU</dt><dd>biggest packet a link carries</dd>
+<dt>Rules</dt><dd>data per fragment multiple of 8; offset in 8-byte units; MF = 1 except the last; DF = 1 → dropped instead; reassembled only at the <b>destination</b></dd>
+</dl>
 
 <h3>6 Routing (Week 9)</h3>
 <dl class="ref">
-<dt>Inside one network (AS)</dt><dd>RIP (distance vector, hop count), OSPF (link state, Dijkstra)</dd>
-<dt>Between ISPs</dt><dd><b>BGP</b></dd>
-<dt>Routing table</dt><dd>longest prefix match wins; default route 0.0.0.0/0</dd>
+<dt>Flooding</dt><dd>send on every link; stopped by a hop counter</dd>
+<dt>Dijkstra</dt><dd>shortest path by link cost. Fewest hops = all costs 1; broken link = ∞</dd>
+<dt>Dynamic / hierarchical</dt><dd>routers share updates / only know their region (smaller tables)</dd>
+<dt>Autonomous system (AS)</dt><dd>prefixes run by one body (an ISP)</dd>
+<dt>Inside one AS (IGP)</dt><dd><b>OSPF</b> (uses Dijkstra), <b>RIP</b></dd>
+<dt>Between ASes / ISPs (EGP)</dt><dd><b>BGP</b>, policy-driven (business rules)</dd>
 </dl>
 
 <h3>7 Transport (Week 10)</h3>
 <table>
 <tr><th></th><th>TCP</th><th>UDP</th></tr>
-<tr><td>Ports, checksum (detect errors)</td><td>yes</td><td>yes</td></tr>
-<tr><td>Handshake, Acks, resend, in order</td><td>yes</td><td>no</td></tr>
-<tr><td>Flow / congestion control</td><td>yes</td><td>no</td></tr>
-<tr><td>Gains</td><td>reliability</td><td>low latency, simple</td></tr>
-<tr><td>Used for</td><td>web, email, files</td><td>DNS, streaming, games</td></tr>
+<tr><td>Ports (multiplexing), segmentation, checksum (<b>detect</b> errors)</td><td>yes</td><td>yes</td></tr>
+<tr><td>Connection (handshake), ACKs, resend, in order</td><td>yes</td><td>no</td></tr>
+<tr><td>Flow + congestion control</td><td>yes</td><td>no</td></tr>
+<tr><td>Advantage</td><td>reliable</td><td><b>reduced latency</b>, low overhead, simple error checking</td></tr>
+<tr><td>Used for</td><td>web, email, files</td><td>voice, games, streaming, DNS (late is worse than lost)</td></tr>
 </table>
 <dl class="ref">
-<dt>Which app gets it?</dt><dd><b>port number</b></dd>
-<dt>Handshake</dt><dd>SYN → SYN-ACK → ACK (client sends SYN first)</dd>
-<dt>Ack number</dt><dd>seq + data length (4400 + 400 → 4800)</dd>
-<dt>Flow control</dt><dd>don't swamp the <b>receiver</b></dd>
-<dt>Congestion control</dt><dd>don't swamp the <b>network</b></dd>
+<dt>Which app gets the data?</dt><dd><b>port number</b> (16 bits, 0–65,535)</dd>
+<dt>Port ranges</dt><dd>0–1,023 well-known · 1,024–49,151 registered · 49,152+ dynamic</dd>
+<dt>Socket</dt><dd>IP + port + protocol. A connection = 4-tuple (src IP, src port, dst IP, dst port)</dd>
+<dt>Handshake</dt><dd>client sends <b>SYN</b> → SYN-ACK → ACK</dd>
+<dt>Ack</dt><dd>next byte expected = seq + data length</dd>
+<dt>Flow control</dt><dd>protects the <b>receiver</b> (rwnd, advertised by the receiver)</dd>
+<dt>Congestion control</dt><dd>protects the <b>network</b> (cwnd)</dd>
 </dl>
 
 <h3>8 Application (Week 10)</h3>
+<table>
+<tr><th>Protocol</th><th>Port</th><th>Job</th></tr>
+<tr><td>DNS</td><td>53 (UDP mostly)</td><td>name → IP. Resolver asks root → TLD (.uk) → authoritative. Cached = no lookup</td></tr>
+<tr><td>DHCP</td><td>67 / 68</td><td>hands out IP settings (DORA)</td></tr>
+<tr><td>HTTP / HTTPS</td><td>80 / 443</td><td>web. <b>Stateless</b> (cookies for sessions). <code>GET /index.html</code> = asks for that page</td></tr>
+<tr><td>SMTP</td><td>25</td><td><b>sends</b> mail (and server to server)</td></tr>
+<tr><td>IMAP</td><td></td><td><b>receives</b>, synced across devices</td></tr>
+<tr><td>POP3</td><td></td><td><b>receives</b>, downloads</td></tr>
+<tr><td>SSH</td><td>22</td><td>secure remote login</td></tr>
+</table>
 <dl class="ref">
-<dt>DNS</dt><dd>name → IP, port 53, UDP</dd>
-<dt>HTTP</dt><dd>port 80 (HTTPS 443); <code>GET /index.html</code> asks for that page</dd>
-<dt>Email</dt><dd><b>SMTP sends</b> (25); <b>IMAP</b> syncs, <b>POP3</b> downloads (receive)</dd>
-<dt>Server not answering on 80</dt><dd>check the app is listening on 80 + check the firewall</dd>
+<dt>HTTP codes</dt><dd>1xx info · 2xx success (200 OK) · 3xx redirect (301) · 4xx client error (404) · 5xx server error (500)</dd>
+<dt>Server not answering on 80</dt><dd>check the app is <b>listening</b> on 80 + check the <b>firewall</b></dd>
+<dt>Joining Wi-Fi and opening a site</dt><dd>DHCP → DNS → HTTPS</dd>
 </dl>
 
 <h3>9 Sockets (Lab 5)</h3>
@@ -196,9 +237,9 @@
 <tr><td>socket(AF_INET, SOCK_STREAM)<br>bind((host, port))<br>listen()<br>conn, addr = accept()<br>conn.recv(1024)<br>conn.sendall(...)</td><td>socket(AF_INET, SOCK_STREAM)<br>connect((host, port))<br>sendall(...)<br>recv(1024)</td><td>socket(AF_INET, SOCK_DGRAM)<br>server: bind, recvfrom<br>client: sendto(msg, (host, port))<br>no listen / accept / connect</td></tr>
 </table>
 <dl class="ref">
-<dt>.encode("utf-8")</dt><dd>string → bytes to send (not encryption); .decode() turns bytes back</dd>
-<dt>SOCK_STREAM / SOCK_DGRAM</dt><dd>TCP / UDP. Only inside socket(...), never after <code>server.</code></dd>
-<dt>AF_INET / AF_INET6</dt><dd>IPv4 / IPv6</dd>
+<dt>accept()</dt><dd>waits for a client; returns a new socket (conn) + the client's address</dd>
+<dt>.encode("utf-8")</dt><dd>string → <b>bytes</b> to send (not encryption); .decode() turns bytes back</dd>
+<dt>SOCK_STREAM / SOCK_DGRAM</dt><dd>TCP / UDP. AF_INET / AF_INET6 = IPv4 / IPv6</dd>
 </dl>
 </section>
 
