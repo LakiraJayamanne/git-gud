@@ -98,6 +98,11 @@ footer.end{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute
 .stats b{display:block;font:800 1.7rem/1.1 var(--mono)}
 .stats div:first-child b{color:var(--link)}
 .stats span{color:var(--muted);font-size:.88rem}
+.daily5{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.daily5 span{font:600 .8rem var(--mono);text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.d5{font:600 .85rem var(--mono);border:1px solid var(--line);border-radius:999px;padding:7px 14px;color:var(--fg);text-decoration:none;background:var(--surface)}
+.d5:hover{border-color:var(--link)}
+.d5.done{color:var(--muted)}
 .bar{display:grid;grid-template-columns:minmax(0,1fr) 110px auto;gap:12px;align-items:center;font-size:.92rem}
 .bar i{height:8px;border-radius:99px;background:linear-gradient(90deg,var(--amber) var(--p),color-mix(in srgb,var(--fg) 10%,transparent) var(--p))}
 .bar em{font:600 .8rem var(--mono);font-style:normal;color:var(--muted);min-width:7.5em;text-align:right}
@@ -186,6 +191,7 @@ html.calm{scroll-behavior:auto}
   <div class="prog">
     <div class="lvl" id="lvl"></div>
     <div class="stats" id="stats"></div>
+    <div class="daily5" id="daily" aria-label="Five minutes a day on each kit: missed questions first"></div>
     <div class="panel"><h3>Activity, last 20 weeks</h3><div id="heat"></div><p class="none">One square per day, one column per week, Monday at the top. A stronger colour means more questions answered.</p></div>
     <div class="panel" id="topics"></div>
   </div>
@@ -299,7 +305,11 @@ hero(); addEventListener('sk-sync',()=>{heroReady=true; hero()});
 const K=window.studyKit;
 if(K){
   const t=K.totals(), TOPIC={model:'Relational model',er:'ER modelling',norm:'Normalisation',sql:'SQL querying',sub:'Subqueries',join:'Joins',keys:'Keys in SQL',alter:'ALTER TABLE',grant:'GRANT and roles',trig:'Triggers',sec:'Security'};
-  let dueN=0; try{dueN=Object.values(JSON.parse(localStorage.getItem('sk.due.co2102'))||{}).filter(d=>d.at<=Date.now()).length}catch{}
+  // every kit's review queue, and whether today's five minutes are done on each
+  const KIT_IDS=['co2101','co2301','co2102'], day=new Date().toLocaleDateString('en-CA'); let dueN=0;
+  for(const id of KIT_IDS) try{dueN+=Object.values(JSON.parse(localStorage.getItem('sk.due.'+id))||{}).filter(d=>d.at<=Date.now()).length}catch{}
+  $('#daily').innerHTML='<span>Daily 5</span>'+KIT_IDS.map(id=>{ let done=false; try{done=localStorage.getItem('sk.daily.'+id)===day}catch{}
+    return `<a class="d5${done?' done':''}" href="${id}/?daily">${id.toUpperCase()} ${done?'✓':'▶'}</a>` }).join('');
   $('#stats').innerHTML=[[K.streak(),'day streak'],[t.today,'answered today'],[t.n,'answered in total'],[t.n?Math.round(100*t.c/t.n)+'%':'–','correct'],[dueN,'due for review']]
     .map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
   // level: one for every 50 questions answered, in any kit

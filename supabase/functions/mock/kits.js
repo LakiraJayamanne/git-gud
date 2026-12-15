@@ -346,6 +346,60 @@ $('#v-quiz').prepend(levelPicker(soloAsk));
 const lockType=()=>{ $('#qfmt').disabled=level==='nightmare'; $('#qfmt').title=level==='nightmare'?'Nightmare is fill-ins only':'' };
 addEventListener('sk-level',lockType); lockType();
 
+/* ---------- daily five and weak spots ---------- */
+// One panel at the top of the Quiz tab. Daily 5: five minutes on the clock, questions due for review first, then
+// everything else you have missed, then your weakest topics. Weak spots: every missed question still in the
+// review queue, by topic, and a button to go through them all now. Kept in this browser, like the rest.
+const DAILY_KEY='sk.daily.'+KIT.id, DAILY_MS=5*60e3, dayToday=()=>new Date().toLocaleDateString('en-CA');
+function dailyQueue(){
+  const T=window.studyKit?.act.topics||{}, seen=new Set(), out=[], add=q=>{ if(!seen.has(q.key)){seen.add(q.key); out.push(q)} };
+  shuf(dueNow()).forEach(q=>add({...q,review:true}));
+  shuf(BANK.filter(q=>due[q.key])).forEach(q=>add({...q,review:true}));
+  // weakest topic first; a topic never tried counts as nearly perfect, so real misses come before guesses
+  Object.keys(TOPICS).map(t=>{const r=T[KIT.id+':'+t]; return [t,r&&r.n?r.c/r.n:.999]}).sort((a,b)=>a[1]-b[1])
+    .forEach(([t])=>shuf(BANK.filter(q=>q.topic===t)).slice(0,6).forEach(add));
+  return out;
+}
+// asks `queue` in order inside `box`; with `ms` it stops handing out questions when the time is up (the one in hand is finished)
+function session(box,queue,ms,finish){
+  let right=0, seen=0; const end=ms?Date.now()+ms:0, clock=el('p','small daily-clock');
+  const tick=end&&setInterval(()=>{ const left=Math.max(0,end-Date.now()); clock.textContent=`${Math.floor(left/6e4)}:${String(Math.floor(left/1e3)%60).padStart(2,'0')} left`+(left?'':' · finish this one') },500);
+  function ask(){
+    let q; while(queue.length&&!(q=harden(queue.shift())));
+    if(!q||(end&&Date.now()>=end)){ clearInterval(tick); return finish(right,seen) }
+    const w=widget(q), check=el('button','btn primary','Check'), next=el('button','btn primary','Next question');
+    box.innerHTML=''; box.append(clock, el('span','eyebrow',label(q)), w.node, check);
+    check.onclick=()=>{ w.reveal(); const s=w.score(); record(q,s); seen++; right+=s; check.replaceWith(next); next.focus() };
+    next.onclick=ask;
+  }
+  ask();
+}
+(()=>{
+  const panel=el('details','room daily'), sum=el('summary'), box=el('div','daily-box'); panel.append(sum,box); $('#v-quiz .ctl').before(panel);
+  const r1=n=>Math.round(n*10)/10, doneToday=()=>{try{return localStorage.getItem(DAILY_KEY)===dayToday()}catch{return false}};
+  const paintSum=()=>{ const n=Object.keys(due).length;
+    sum.textContent=`Daily 5 · ${doneToday()?'done today ✓':'5 minutes'} · ${window.studyKit?.streak()||0} day streak`+(n?` · ${n} weak spot${n===1?'':'s'}`:'') };
+  function menu(note){
+    box.innerHTML=''; paintSum(); if(note) box.append(el('p','daily-note',note));
+    const go=el('button','btn primary',doneToday()?'Do another five minutes':'Start today’s five minutes');
+    go.onclick=()=>session(box,dailyQueue(),DAILY_MS,(right,seen)=>{ if(seen) try{localStorage.setItem(DAILY_KEY,dayToday())}catch{}
+      menu(seen?`${r1(right)} / ${seen} correct in five minutes. ${window.studyKit?.streak()||1} day streak. Anything you missed comes back in ten minutes, then after 1, 3 and 7 days.`:'No questions answered, so today is not ticked off yet.') });
+    box.append(go);
+    const weak=BANK.filter(q=>due[q.key]); if(!weak.length){ box.append(el('p','small','No weak spots yet: a question you get wrong anywhere on this kit lands here until you have got it right four times, spaced out.')); return }
+    const all=el('button','btn',`Review all ${weak.length} weak spot${weak.length===1?'':'s'} now`);
+    all.onclick=()=>session(box,shuf(weak).map(q=>({...q,review:true})),0,(right,seen)=>menu(`${r1(right)} / ${seen} of your weak spots correct.`));
+    box.append(all);
+    const list=el('div','weak'), by={}; weak.forEach(q=>(by[q.topic]??=[]).push(q));
+    Object.entries(by).sort((a,b)=>b[1].length-a[1].length).forEach(([t,qs])=>{
+      const d=el('details'); d.append(el('summary',null,`${esc(TOPICS[t])} · ${qs.length}`));
+      const ul=el('ul'); qs.forEach(q=>{ const li=el('li'); li.textContent=q.q; ul.append(li) }); d.append(ul); list.append(d) });
+    box.append(list);
+  }
+  panel.addEventListener('toggle',()=>{ if(panel.open) menu() }); addEventListener('sk-sync',paintSum); paintSum();
+  // a link from the home page: kit/?daily opens straight on it
+  if(new URLSearchParams(location.search).has('daily')) setTimeout(()=>{ show('quiz'); panel.open=true },0);
+})();
+
 /* ---------- rooms: play the quiz or sit a mock with friends ---------- */
 // Both run over a Supabase Realtime channel named after a four-letter code; nothing is stored. The person who
 // creates a room is the host. Everything received from other players is treated as untrusted text.
@@ -721,7 +775,7 @@ M('intro','Netflix and cloud computing platforms make many computers work as one
 X('intro','Which are the basic components of a computer network?',['Nodes','Communication links','Protocols','A distributed operating system'],[0,1,2],'Nodes send and receive, links carry the data (wired or wireless), protocols are the rules. A distributed OS is not required.');
 M('intro','B sends a large file to E. For the whole transfer the route is reserved for B, and A and C have to wait until it finishes. This is…',['circuit switching','packet switching','multicasting','flooding'],0,'Circuit switching dedicates the links to one conversation, like a car reserving a motorway lane. Packet switching breaks data into blocks so the links are shared.');
 M('intro','Why does each packet carry a sequence number?',['Packets may arrive out of order, so the receiver needs to put them back in order','So that routers know which link to send it down','To record how many hops it has made','To hold the error-checking code'],0,'A message too big for one packet is sent as several, and they can take different routes and arrive in any order.');
-X('intro','In the lecture\'s picture of a packet, which of these are in the header?',['From and To addresses','Sequence number','Error checking','The payload'],[0,1,2],'The header says how to deliver the payload: addresses, sequence, error checking and length. The payload is the data itself.');
+X('intro','The lecture draws a packet as a header followed by the payload. Which of these are in the header?',['From and To addresses','Sequence number','Error checking','The payload'],[0,1,2],'The header says how to deliver the payload: addresses, sequence, error checking and length. The payload is the data itself.');
 M('intro','The text file containing only the word "Hi" is sent as ASCII. How many bits is that?',['16','2','8','14'],0,'Each ASCII character is 8 bits (1 byte): H = 01001000, i = 01101001.');
 P('intro','Match each network to its scale.',[['PAN','Devices around one person, short range'],['LAN','A home, office or building, privately owned'],['MAN','A city or large campus, joining several LANs'],['WAN','A country or continent']],'Personal, local, metropolitan, wide: each is bigger than the last.');
 M('intro','JANET, which serves UK universities, is given in the lecture as an example of a…',['MAN','PAN','LAN','point-to-point network'],0,'The lecture lists JANET (the Joint Academic Network) under metropolitan area networks.');
@@ -1001,7 +1055,7 @@ X('intro','Which OSI layers are not present in the TCP/IP model?',['Presentation
 P('intro','Match each TCP/IP layer to the protocols the lecture lists for it.',[['Application','HTTP, SMTP, RTP, DNS'],['Transport','TCP, UDP'],['Internet','IP, ICMP'],['Link','DSL, SONET, 802.11, Ethernet']],'"The TCP/IP model with some protocols we will study."');
 M('intro','What is an interface, in the layered model?',['The boundary between two adjacent layers on the same machine','The rules between the same layer on two machines','The cable between two machines','The header a layer adds'],0,'Interface: between adjacent layers on one machine. Protocol: between peer layers on different machines.');
 P('intro',"Match each distance in the lecture's scale table to its network.",[['1 m (a square metre)','Personal area network'],['10 m to 1 km (room, building, campus)','Local area network'],['10 km (a city)','Metropolitan area network'],['100 to 1,000 km (country, continent)','Wide area network'],['10,000 km (the planet)','The Internet']],'The table classifies networks by how far apart the machines are.');
-M('intro',"In the slide's picture of a packet, what does the trailer hold?",['End of packet and error checking','Source and destination','The sequence number','The data'],0,'Header: source, destination, sequence number. Then the data. Trailer: end of packet, error checking.');
+M('intro','One slide draws a packet as three parts in a row: header, data, trailer. What does the trailer hold?',['End of packet and error checking','Source and destination','The sequence number','The data'],0,'Header: source, destination, sequence number. Then the data. Trailer: end of packet, error checking.');
 M('intro','Which of these is given as an example of a metropolitan area network?',['A cable TV network','Bluetooth','An ISP backbone','A home Wi-Fi network'],0,'The figure shows a head end feeding junction boxes, which feed the houses.');
 M('intro','At which layer does FTP sit?',['Application','Transport','Network','Data link'],0,'The layer 7 box lists SMTP, HTTP, FTP and DNS.');
 M('intro','In the layered model, where does data really travel between two machines?',['Only through the physical medium at the bottom','Directly between each pair of peer layers','Through the application layers','Through the interfaces'],0,'Peer layers talk "virtually". The real path is down one stack, across the medium, and up the other.');
@@ -1629,6 +1683,60 @@ $('#qtopic').onchange=$('#qfmt').onchange=soloAsk; askQuiz();
 $('#v-quiz').prepend(levelPicker(soloAsk));
 const lockType=()=>{ $('#qfmt').disabled=level==='nightmare'; $('#qfmt').title=level==='nightmare'?'Nightmare is fill-ins only':'' };
 addEventListener('sk-level',lockType); lockType();
+
+/* ---------- daily five and weak spots ---------- */
+// One panel at the top of the Quiz tab. Daily 5: five minutes on the clock, questions due for review first, then
+// everything else you have missed, then your weakest topics. Weak spots: every missed question still in the
+// review queue, by topic, and a button to go through them all now. Kept in this browser, like the rest.
+const DAILY_KEY='sk.daily.'+KIT.id, DAILY_MS=5*60e3, dayToday=()=>new Date().toLocaleDateString('en-CA');
+function dailyQueue(){
+  const T=window.studyKit?.act.topics||{}, seen=new Set(), out=[], add=q=>{ if(!seen.has(q.key)){seen.add(q.key); out.push(q)} };
+  shuf(dueNow()).forEach(q=>add({...q,review:true}));
+  shuf(BANK.filter(q=>due[q.key])).forEach(q=>add({...q,review:true}));
+  // weakest topic first; a topic never tried counts as nearly perfect, so real misses come before guesses
+  Object.keys(TOPICS).map(t=>{const r=T[KIT.id+':'+t]; return [t,r&&r.n?r.c/r.n:.999]}).sort((a,b)=>a[1]-b[1])
+    .forEach(([t])=>shuf(BANK.filter(q=>q.topic===t)).slice(0,6).forEach(add));
+  return out;
+}
+// asks `queue` in order inside `box`; with `ms` it stops handing out questions when the time is up (the one in hand is finished)
+function session(box,queue,ms,finish){
+  let right=0, seen=0; const end=ms?Date.now()+ms:0, clock=el('p','small daily-clock');
+  const tick=end&&setInterval(()=>{ const left=Math.max(0,end-Date.now()); clock.textContent=`${Math.floor(left/6e4)}:${String(Math.floor(left/1e3)%60).padStart(2,'0')} left`+(left?'':' · finish this one') },500);
+  function ask(){
+    let q; while(queue.length&&!(q=harden(queue.shift())));
+    if(!q||(end&&Date.now()>=end)){ clearInterval(tick); return finish(right,seen) }
+    const w=widget(q), check=el('button','btn primary','Check'), next=el('button','btn primary','Next question');
+    box.innerHTML=''; box.append(clock, el('span','eyebrow',label(q)), w.node, check);
+    check.onclick=()=>{ w.reveal(); const s=w.score(); record(q,s); seen++; right+=s; check.replaceWith(next); next.focus() };
+    next.onclick=ask;
+  }
+  ask();
+}
+(()=>{
+  const panel=el('details','room daily'), sum=el('summary'), box=el('div','daily-box'); panel.append(sum,box); $('#v-quiz .ctl').before(panel);
+  const r1=n=>Math.round(n*10)/10, doneToday=()=>{try{return localStorage.getItem(DAILY_KEY)===dayToday()}catch{return false}};
+  const paintSum=()=>{ const n=Object.keys(due).length;
+    sum.textContent=`Daily 5 · ${doneToday()?'done today ✓':'5 minutes'} · ${window.studyKit?.streak()||0} day streak`+(n?` · ${n} weak spot${n===1?'':'s'}`:'') };
+  function menu(note){
+    box.innerHTML=''; paintSum(); if(note) box.append(el('p','daily-note',note));
+    const go=el('button','btn primary',doneToday()?'Do another five minutes':'Start today’s five minutes');
+    go.onclick=()=>session(box,dailyQueue(),DAILY_MS,(right,seen)=>{ if(seen) try{localStorage.setItem(DAILY_KEY,dayToday())}catch{}
+      menu(seen?`${r1(right)} / ${seen} correct in five minutes. ${window.studyKit?.streak()||1} day streak. Anything you missed comes back in ten minutes, then after 1, 3 and 7 days.`:'No questions answered, so today is not ticked off yet.') });
+    box.append(go);
+    const weak=BANK.filter(q=>due[q.key]); if(!weak.length){ box.append(el('p','small','No weak spots yet: a question you get wrong anywhere on this kit lands here until you have got it right four times, spaced out.')); return }
+    const all=el('button','btn',`Review all ${weak.length} weak spot${weak.length===1?'':'s'} now`);
+    all.onclick=()=>session(box,shuf(weak).map(q=>({...q,review:true})),0,(right,seen)=>menu(`${r1(right)} / ${seen} of your weak spots correct.`));
+    box.append(all);
+    const list=el('div','weak'), by={}; weak.forEach(q=>(by[q.topic]??=[]).push(q));
+    Object.entries(by).sort((a,b)=>b[1].length-a[1].length).forEach(([t,qs])=>{
+      const d=el('details'); d.append(el('summary',null,`${esc(TOPICS[t])} · ${qs.length}`));
+      const ul=el('ul'); qs.forEach(q=>{ const li=el('li'); li.textContent=q.q; ul.append(li) }); d.append(ul); list.append(d) });
+    box.append(list);
+  }
+  panel.addEventListener('toggle',()=>{ if(panel.open) menu() }); addEventListener('sk-sync',paintSum); paintSum();
+  // a link from the home page: kit/?daily opens straight on it
+  if(new URLSearchParams(location.search).has('daily')) setTimeout(()=>{ show('quiz'); panel.open=true },0);
+})();
 
 /* ---------- rooms: play the quiz or sit a mock with friends ---------- */
 // Both run over a Supabase Realtime channel named after a four-letter code; nothing is stored. The person who
@@ -2801,6 +2909,60 @@ $('#qtopic').onchange=$('#qfmt').onchange=soloAsk; askQuiz();
 $('#v-quiz').prepend(levelPicker(soloAsk));
 const lockType=()=>{ $('#qfmt').disabled=level==='nightmare'; $('#qfmt').title=level==='nightmare'?'Nightmare is fill-ins only':'' };
 addEventListener('sk-level',lockType); lockType();
+
+/* ---------- daily five and weak spots ---------- */
+// One panel at the top of the Quiz tab. Daily 5: five minutes on the clock, questions due for review first, then
+// everything else you have missed, then your weakest topics. Weak spots: every missed question still in the
+// review queue, by topic, and a button to go through them all now. Kept in this browser, like the rest.
+const DAILY_KEY='sk.daily.'+KIT.id, DAILY_MS=5*60e3, dayToday=()=>new Date().toLocaleDateString('en-CA');
+function dailyQueue(){
+  const T=window.studyKit?.act.topics||{}, seen=new Set(), out=[], add=q=>{ if(!seen.has(q.key)){seen.add(q.key); out.push(q)} };
+  shuf(dueNow()).forEach(q=>add({...q,review:true}));
+  shuf(BANK.filter(q=>due[q.key])).forEach(q=>add({...q,review:true}));
+  // weakest topic first; a topic never tried counts as nearly perfect, so real misses come before guesses
+  Object.keys(TOPICS).map(t=>{const r=T[KIT.id+':'+t]; return [t,r&&r.n?r.c/r.n:.999]}).sort((a,b)=>a[1]-b[1])
+    .forEach(([t])=>shuf(BANK.filter(q=>q.topic===t)).slice(0,6).forEach(add));
+  return out;
+}
+// asks `queue` in order inside `box`; with `ms` it stops handing out questions when the time is up (the one in hand is finished)
+function session(box,queue,ms,finish){
+  let right=0, seen=0; const end=ms?Date.now()+ms:0, clock=el('p','small daily-clock');
+  const tick=end&&setInterval(()=>{ const left=Math.max(0,end-Date.now()); clock.textContent=`${Math.floor(left/6e4)}:${String(Math.floor(left/1e3)%60).padStart(2,'0')} left`+(left?'':' · finish this one') },500);
+  function ask(){
+    let q; while(queue.length&&!(q=harden(queue.shift())));
+    if(!q||(end&&Date.now()>=end)){ clearInterval(tick); return finish(right,seen) }
+    const w=widget(q), check=el('button','btn primary','Check'), next=el('button','btn primary','Next question');
+    box.innerHTML=''; box.append(clock, el('span','eyebrow',label(q)), w.node, check);
+    check.onclick=()=>{ w.reveal(); const s=w.score(); record(q,s); seen++; right+=s; check.replaceWith(next); next.focus() };
+    next.onclick=ask;
+  }
+  ask();
+}
+(()=>{
+  const panel=el('details','room daily'), sum=el('summary'), box=el('div','daily-box'); panel.append(sum,box); $('#v-quiz .ctl').before(panel);
+  const r1=n=>Math.round(n*10)/10, doneToday=()=>{try{return localStorage.getItem(DAILY_KEY)===dayToday()}catch{return false}};
+  const paintSum=()=>{ const n=Object.keys(due).length;
+    sum.textContent=`Daily 5 · ${doneToday()?'done today ✓':'5 minutes'} · ${window.studyKit?.streak()||0} day streak`+(n?` · ${n} weak spot${n===1?'':'s'}`:'') };
+  function menu(note){
+    box.innerHTML=''; paintSum(); if(note) box.append(el('p','daily-note',note));
+    const go=el('button','btn primary',doneToday()?'Do another five minutes':'Start today’s five minutes');
+    go.onclick=()=>session(box,dailyQueue(),DAILY_MS,(right,seen)=>{ if(seen) try{localStorage.setItem(DAILY_KEY,dayToday())}catch{}
+      menu(seen?`${r1(right)} / ${seen} correct in five minutes. ${window.studyKit?.streak()||1} day streak. Anything you missed comes back in ten minutes, then after 1, 3 and 7 days.`:'No questions answered, so today is not ticked off yet.') });
+    box.append(go);
+    const weak=BANK.filter(q=>due[q.key]); if(!weak.length){ box.append(el('p','small','No weak spots yet: a question you get wrong anywhere on this kit lands here until you have got it right four times, spaced out.')); return }
+    const all=el('button','btn',`Review all ${weak.length} weak spot${weak.length===1?'':'s'} now`);
+    all.onclick=()=>session(box,shuf(weak).map(q=>({...q,review:true})),0,(right,seen)=>menu(`${r1(right)} / ${seen} of your weak spots correct.`));
+    box.append(all);
+    const list=el('div','weak'), by={}; weak.forEach(q=>(by[q.topic]??=[]).push(q));
+    Object.entries(by).sort((a,b)=>b[1].length-a[1].length).forEach(([t,qs])=>{
+      const d=el('details'); d.append(el('summary',null,`${esc(TOPICS[t])} · ${qs.length}`));
+      const ul=el('ul'); qs.forEach(q=>{ const li=el('li'); li.textContent=q.q; ul.append(li) }); d.append(ul); list.append(d) });
+    box.append(list);
+  }
+  panel.addEventListener('toggle',()=>{ if(panel.open) menu() }); addEventListener('sk-sync',paintSum); paintSum();
+  // a link from the home page: kit/?daily opens straight on it
+  if(new URLSearchParams(location.search).has('daily')) setTimeout(()=>{ show('quiz'); panel.open=true },0);
+})();
 
 /* ---------- rooms: play the quiz or sit a mock with friends ---------- */
 // Both run over a Supabase Realtime channel named after a four-letter code; nothing is stored. The person who

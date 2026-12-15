@@ -193,3 +193,14 @@ dialog.gate>div:last-child{display:grid;gap:14px}
 progress{accent-color:var(--accent,#f5a623);height:10px;flex:1;min-width:120px;max-width:320px}
 
 .brand a.home{display:inline-flex;vertical-align:-4px;color:var(--muted);transition:color .2s}.brand a.home:hover{color:var(--accent)}
+
+/* daily five and weak spots (top of the Quiz tab) */
+.daily{margin-bottom:14px}
+.daily-box{display:grid;gap:12px;justify-items:start;margin-top:12px}
+.daily-box>*{max-width:100%}
+.daily-note{font-weight:600;margin:0}
+.daily-clock{font-family:var(--mono);margin:0}
+.weak{display:grid;gap:6px;width:100%}
+.weak summary{cursor:pointer;font:600 .85rem var(--sans)}
+.weak ul{margin:6px 0 4px;padding-left:20px;font-size:.88rem}
+.weak li{margin:3px 0}
