@@ -343,6 +343,60 @@ $('#v-quiz').prepend(levelPicker(soloAsk));
 const lockType=()=>{ $('#qfmt').disabled=level==='nightmare'; $('#qfmt').title=level==='nightmare'?'Nightmare is fill-ins only':'' };
 addEventListener('sk-level',lockType); lockType();
 
+/* ---------- daily five and weak spots ---------- */
+// One panel at the top of the Quiz tab. Daily 5: five minutes on the clock, questions due for review first, then
+// everything else you have missed, then your weakest topics. Weak spots: every missed question still in the
+// review queue, by topic, and a button to go through them all now. Kept in this browser, like the rest.
+const DAILY_KEY='sk.daily.'+KIT.id, DAILY_MS=5*60e3, dayToday=()=>new Date().toLocaleDateString('en-CA');
+function dailyQueue(){
+  const T=window.studyKit?.act.topics||{}, seen=new Set(), out=[], add=q=>{ if(!seen.has(q.key)){seen.add(q.key); out.push(q)} };
+  shuf(dueNow()).forEach(q=>add({...q,review:true}));
+  shuf(BANK.filter(q=>due[q.key])).forEach(q=>add({...q,review:true}));
+  // weakest topic first; a topic never tried counts as nearly perfect, so real misses come before guesses
+  Object.keys(TOPICS).map(t=>{const r=T[KIT.id+':'+t]; return [t,r&&r.n?r.c/r.n:.999]}).sort((a,b)=>a[1]-b[1])
+    .forEach(([t])=>shuf(BANK.filter(q=>q.topic===t)).slice(0,6).forEach(add));
+  return out;
+}
+// asks `queue` in order inside `box`; with `ms` it stops handing out questions when the time is up (the one in hand is finished)
+function session(box,queue,ms,finish){
+  let right=0, seen=0; const end=ms?Date.now()+ms:0, clock=el('p','small daily-clock');
+  const tick=end&&setInterval(()=>{ const left=Math.max(0,end-Date.now()); clock.textContent=`${Math.floor(left/6e4)}:${String(Math.floor(left/1e3)%60).padStart(2,'0')} left`+(left?'':' · finish this one') },500);
+  function ask(){
+    let q; while(queue.length&&!(q=harden(queue.shift())));
+    if(!q||(end&&Date.now()>=end)){ clearInterval(tick); return finish(right,seen) }
+    const w=widget(q), check=el('button','btn primary','Check'), next=el('button','btn primary','Next question');
+    box.innerHTML=''; box.append(clock, el('span','eyebrow',label(q)), w.node, check);
+    check.onclick=()=>{ w.reveal(); const s=w.score(); record(q,s); seen++; right+=s; check.replaceWith(next); next.focus() };
+    next.onclick=ask;
+  }
+  ask();
+}
+(()=>{
+  const panel=el('details','room daily'), sum=el('summary'), box=el('div','daily-box'); panel.append(sum,box); $('#v-quiz .ctl').before(panel);
+  const r1=n=>Math.round(n*10)/10, doneToday=()=>{try{return localStorage.getItem(DAILY_KEY)===dayToday()}catch{return false}};
+  const paintSum=()=>{ const n=Object.keys(due).length;
+    sum.textContent=`Daily 5 · ${doneToday()?'done today ✓':'5 minutes'} · ${window.studyKit?.streak()||0} day streak`+(n?` · ${n} weak spot${n===1?'':'s'}`:'') };
+  function menu(note){
+    box.innerHTML=''; paintSum(); if(note) box.append(el('p','daily-note',note));
+    const go=el('button','btn primary',doneToday()?'Do another five minutes':'Start today’s five minutes');
+    go.onclick=()=>session(box,dailyQueue(),DAILY_MS,(right,seen)=>{ if(seen) try{localStorage.setItem(DAILY_KEY,dayToday())}catch{}
+      menu(seen?`${r1(right)} / ${seen} correct in five minutes. ${window.studyKit?.streak()||1} day streak. Anything you missed comes back in ten minutes, then after 1, 3 and 7 days.`:'No questions answered, so today is not ticked off yet.') });
+    box.append(go);
+    const weak=BANK.filter(q=>due[q.key]); if(!weak.length){ box.append(el('p','small','No weak spots yet: a question you get wrong anywhere on this kit lands here until you have got it right four times, spaced out.')); return }
+    const all=el('button','btn',`Review all ${weak.length} weak spot${weak.length===1?'':'s'} now`);
+    all.onclick=()=>session(box,shuf(weak).map(q=>({...q,review:true})),0,(right,seen)=>menu(`${r1(right)} / ${seen} of your weak spots correct.`));
+    box.append(all);
+    const list=el('div','weak'), by={}; weak.forEach(q=>(by[q.topic]??=[]).push(q));
+    Object.entries(by).sort((a,b)=>b[1].length-a[1].length).forEach(([t,qs])=>{
+      const d=el('details'); d.append(el('summary',null,`${esc(TOPICS[t])} · ${qs.length}`));
+      const ul=el('ul'); qs.forEach(q=>{ const li=el('li'); li.textContent=q.q; ul.append(li) }); d.append(ul); list.append(d) });
+    box.append(list);
+  }
+  panel.addEventListener('toggle',()=>{ if(panel.open) menu() }); addEventListener('sk-sync',paintSum); paintSum();
+  // a link from the home page: kit/?daily opens straight on it
+  if(new URLSearchParams(location.search).has('daily')) setTimeout(()=>{ show('quiz'); panel.open=true },0);
+})();
+
 /* ---------- rooms: play the quiz or sit a mock with friends ---------- */
 // Both run over a Supabase Realtime channel named after a four-letter code; nothing is stored. The person who
 // creates a room is the host. Everything received from other players is treated as untrusted text.

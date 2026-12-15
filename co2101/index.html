@@ -80,6 +80,203 @@
 <p class="small"><mark>what a term means</mark> <mark class="s">how it behaves</mark> <mark class="x">limits and traps</mark></p>
 </section>
 
+<section class="wk" data-title="Cheat sheet">
+<h2 id="cheat">Cheat sheet: all the theory on one page</h2>
+<div class="trap"><b>Multi-answer with negative marking:</b> one wrong tick cancels a right one. Tick only what you are sure of. One sure tick = half marks; a guessed second tick can make it 0.</div>
+<div class="rule"><b>"NOT" questions:</b> three options are true, so find the one that's false. Read every option, then answer.</div>
+
+<h3>1 Networks and layers (Week 7)</h3>
+<dl class="ref">
+<dt>Computer network</dt><dd>interconnected autonomous devices that share resources. Parts: <b>nodes</b>, <b>links</b>, <b>protocols</b> (the rules)</dd>
+<dt>Node</dt><dd>can be a sender <b>and</b> a receiver</dd>
+<dt>Distributed system</dt><dd>software that makes many computers act as one; <b>depends on networks</b></dd>
+<dt>Protocols vs links</dt><dd>protocols = the rules; links = the connections. Links don't set the rules, and protocols don't set the physical topology</dd>
+<dt>Packet</dt><dd>header (source, destination, sequence no.) + payload + trailer (error check). The sequence number lets them be put back in order</dd>
+<dt>Circuit switching</dt><dd>path reserved for one conversation; others are blocked (old phones)</dd>
+<dt>Packet switching</dt><dd>links shared by everyone's packets (the Internet)</dd>
+</dl>
+<table>
+<tr><th>Type</th><th>Range</th><th>Examples / facts</th></tr>
+<tr><td>PAN</td><td>~1 m, one person</td><td>Bluetooth, NFC, RFID, infrared (line of sight), ID card on a reader</td></tr>
+<tr><td>LAN</td><td>room / building (10 m to 1 km)</td><td>Ethernet 802.3, Wi-Fi 802.11. <b>Privately owned</b>, uses <b>broadcasting</b></td></tr>
+<tr><td>MAN</td><td>city (~10 km)</td><td>joins LANs, cable TV, JANET; offices across a city</td></tr>
+<tr><td>WAN</td><td>country / continent</td><td>ISPs, <b>leased telecom lines</b>, needs <b>routing</b>; different owners for hosts and lines</td></tr>
+<tr><td>Internet</td><td>planet</td><td>network of networks (ASes)</td></tr>
+</table>
+<dl class="ref">
+<dt>Bluetooth</dt><dd>one-to-one or one-to-many; <b>master-slave</b> or <b>peer-to-peer</b></dd>
+<dt>Unicast / multicast / broadcast</dt><dd>one / a group / all</dd>
+<dt>Broadcast network</dt><dd>everyone receives it; the <b>address field</b> decides who processes it, and the rest ignore it</dd>
+<dt>Subnet / network / internetwork</dt><dd>routers + lines / subnet + hosts / networks joined by gateways</dd>
+<dt>Service</dt><dd>what a layer offers the layer <b>above</b></dd>
+<dt>Protocol</dt><dd>rules between the <b>same layer</b> on two machines (peers)</dd>
+<dt>Interface</dt><dd>between <b>adjacent layers</b> on one machine</dd>
+<dt>Connection-oriented</dt><dd><b>telephone</b>: set up first, in order, reliable. NOT for "speed over reliability"</dd>
+<dt>Connectionless</dt><dd><b>post</b>: no setup, each message alone. Acknowledged (Wi-Fi) or unacknowledged (original Ethernet, "no reply")</dd>
+<dt>6 primitives</dt><dd>LISTEN, CONNECT, ACCEPT, RECEIVE, SEND, DISCONNECT. Calling one hands control to the OS (kernel). Client-server exchange = <b>6 packets</b></dd>
+<dt>Encapsulation</dt><dd>going down, <b>each layer adds its own header</b> (data link adds a trailer too). Peer layers "talk" to each other. Headers come off going up (decapsulation). Happens at <b>every</b> layer</dd>
+<dt>Routers</dt><dd>layers 1 to 3 only. Layers 4 to 7 run end to end</dd>
+</dl>
+<table>
+<tr><th>OSI</th><th>Job</th><th>Unit</th><th>Address</th><th>Examples</th></tr>
+<tr><td>7 Application</td><td>services for apps</td><td>data</td><td>names</td><td>HTTP, DNS, SMTP, DHCP, FTP</td></tr>
+<tr><td>6 Presentation</td><td>format, encrypt, compress</td><td>data</td><td></td><td>TLS, JPEG, UTF-8</td></tr>
+<tr><td>5 Session</td><td>manages sessions</td><td>data</td><td></td><td>RPC, NetBIOS</td></tr>
+<tr><td>4 Transport</td><td>app to app</td><td>segment (TCP) / datagram (UDP)</td><td><b>port</b></td><td>TCP, UDP</td></tr>
+<tr><td>3 Network</td><td>addressing, routing, fragmentation</td><td>packet</td><td><b>IP</b></td><td>IPv4, IPv6, ICMP, OSPF</td></tr>
+<tr><td>2 Data link</td><td>frames, MAC, error detection</td><td>frame</td><td><b>MAC</b></td><td>Ethernet, Wi-Fi, PPP</td></tr>
+<tr><td>1 Physical</td><td>raw bits as signals</td><td>bits</td><td></td><td>copper, fibre, radio</td></tr>
+</table>
+<p><b>TCP/IP = 4 layers</b>: application, transport, internet, link (= OSI data link + physical). It has <b>no presentation or session</b> layer. OSI = 7. Layers 1 to 4 = data delivery, 5 to 7 = application support.</p>
+
+<h3>2 Physical and data link (Week 8)</h3>
+<dl class="ref">
+<dt>Physical</dt><dd>sends raw bits. Wired: copper, coax, fibre (laser → photodiode). Wireless: radio, microwave, infrared. Security = locks and cameras</dd>
+<dt>Amplitude / frequency shift</dt><dd>1 and 0 are different heights / different frequencies of the carrier wave</dd>
+<dt>NRZ</dt><dd>one level per bit; <b>loses sync</b> on long runs</dd>
+<dt>Manchester</dt><dd>transition mid-bit (1 = high→low, 0 = low→high); clock built in</dd>
+<dt>Simplex / half / full duplex</dt><dd>radio / walkie-talkie / phone call</dd>
+<dt>Frame</dt><dd>header (addresses) + payload + trailer (error bits). Ethernet: dest MAC 6, src MAC 6, type 2, data 46 to 1500, CRC 4 (bytes)</dd>
+<dt>Frame meant for me?</dt><dd><b>MAC address matching</b></dd>
+<dt>MAC</dt><dd>48 bits, hex, unique per NIC; first 3 bytes = manufacturer. MAC = <b>who</b> you are, IP = <b>where</b> you are</dd>
+<dt>FCS / CRC</dt><dd>the trailer that <b>detects</b> errors; bad frame → <b>dropped</b>. Does not resend or guarantee delivery</dd>
+<dt>Parity</dt><dd>even parity makes the count of 1s even; misses an even number of flipped bits</dd>
+<dt>Error control</dt><dd>ACKs + timers + sequence numbers. NACK = resend now</dd>
+<dt>Flow control</dt><dd>feedback-based (receiver tells sender) or rate-based</dd>
+<dt>ARP</dt><dd>IP → MAC on the local network; request is broadcast, owner replies</dd>
+<dt>Switch / router</dt><dd>switch: layer 2, frames, inside a LAN. Router: layer 3, IP, between networks</dd>
+</dl>
+
+<h3>3 Commands (Lab 4)</h3>
+<table>
+<tr><th>Command</th><th>Tells you</th></tr>
+<tr><td>ping</td><td>reachable + round-trip time (RTT); "4 sent, 3 received, 25% loss" = 1 request got no reply. No reply ≠ down (firewalls block it)</td></tr>
+<tr><td>traceroute / tracert</td><td>each numbered <b>hop = a router</b> on the path (TTL 1, 2, 3...). <code>* * *</code> = that hop didn't reply</td></tr>
+<tr><td>nslookup</td><td>name → IP. Answer = the Address <b>under Name:</b>. <code>Server</code> at the top = your resolver</td></tr>
+<tr><td>whois</td><td><b>domain registration</b>: registrant, name servers, dates</td></tr>
+<tr><td>ipconfig / ip addr</td><td>my IP, mask, default gateway</td></tr>
+<tr><td>arp -a</td><td>IP → MAC table</td></tr>
+</table>
+<dl class="ref">
+<dt>TTL</dt><dd>−1 per router, dropped at 0 (stops loops)</dd>
+<dt>127.0.0.1</dt><dd>loopback (this machine)</dd>
+<dt>DNS records</dt><dd>A = IPv4, AAAA = IPv6, NS = name server, MX = mail</dd>
+</dl>
+
+<h3>4 IP, NAT, DHCP, IPv6 (Week 9)</h3>
+<dl class="ref">
+<dt>IP</dt><dd>connectionless, best effort: packets may be lost or out of order</dd>
+<dt>Network layer jobs</dt><dd>addressing, routing, fragmentation</dd>
+<dt>At each router</dt><dd>new frame (new MACs), <b>same IP addresses</b></dd>
+<dt>Default gateway</dt><dd>the router that forwards traffic to destinations <b>outside</b> the local network</dd>
+<dt>IPv4 header</dt><dd>20 bytes; TTL, protocol, checksum, source, destination, ID/flags/offset for fragments</dd>
+<dt>Classes</dt><dd>A 1–127, B 128–191, C 192–223, D multicast, E reserved</dd>
+<dt>Private</dt><dd>10.x, 172.16–31.x, 192.168.x</dd>
+<dt>Network / broadcast</dt><dd>host bits all 0 / all 1; neither can be given to a host</dd>
+</dl>
+<table>
+<tr><th>Prefix</th><th>Mask</th><th>Block</th><th>Usable</th><th>Works in</th></tr>
+<tr><td>/16</td><td>255.255.0.0</td><td>256 (3rd no.)</td><td>65,534</td><td>3rd number</td></tr>
+<tr><td>/22</td><td>255.255.252.0</td><td>4 (3rd no.)</td><td>1,022</td><td>3rd number</td></tr>
+<tr><td>/23</td><td>255.255.254.0</td><td>2 (3rd no.)</td><td>510</td><td>3rd number</td></tr>
+<tr><td>/24</td><td>255.255.255.0</td><td>256</td><td>254</td><td>4th number</td></tr>
+<tr><td>/25</td><td>255.255.255.128</td><td>128</td><td>126</td><td>4th</td></tr>
+<tr><td>/26</td><td>255.255.255.192</td><td>64</td><td>62</td><td>4th</td></tr>
+<tr><td>/27</td><td>255.255.255.224</td><td>32</td><td>30</td><td>4th</td></tr>
+<tr><td>/28</td><td>255.255.255.240</td><td>16</td><td>14</td><td>4th</td></tr>
+<tr><td>/29</td><td>255.255.255.248</td><td>8</td><td>6</td><td>4th</td></tr>
+<tr><td>/30</td><td>255.255.255.252</td><td>4</td><td>2</td><td>4th</td></tr>
+</table>
+<ol>
+<li><b>Block</b> = 2<sup>(32 − prefix)</sup> (/24 and up, 4th number) or 2<sup>(24 − prefix)</sup> (below /24, 3rd number)</li>
+<li><b>Network</b> = biggest multiple of the block ≤ the host's number (count 0, 32, 64… stop before you pass it)</li>
+<li><b>Broadcast</b> = network + block − 1</li>
+<li><b>Usable</b> = network + 1 to broadcast − 1; hosts = 2<sup>(32 − prefix)</sup> − 2</li>
+<li><b>N subnets</b>: borrow bits until 2<sup>bits</sup> ≥ N (8 subnets of a /24 → 3 bits → /27)</li>
+</ol>
+<pre>192.168.10.75 /27   block 32  → net .64   bc .95    usable .65–.94   30 hosts
+192.168.5.37  /24   → net 192.168.5.0   bc 192.168.5.255   254 hosts
+143.210.71.202 /23  block 2 in 3rd no. → net 143.210.70.0   bc 143.210.71.255   510 hosts
+                    (usable 143.210.70.1 to 143.210.71.254)</pre>
+<dl class="ref">
+<dt>NAT</dt><dd>maps private addresses to <b>one public IP</b> (rewrites the port too), because there <b>aren't enough public IPv4 addresses</b>. Hides devices from outside. Not encryption</dd>
+<dt>Address exhaustion fix</dt><dd><b>NAT</b> + <b>dynamic (DHCP) allocation</b></dd>
+<dt>DHCP</dt><dd>gives IP, mask, gateway, DNS. <b>DORA</b>: Discover (broadcast) → Offer → Request → Ack. UDP 67/68. No DNS registration step, no "port range"</dd>
+<dt>IPv6</dt><dd>128 bits, hex; <b>huge address space</b>, <b>simpler header</b> (faster routing), <b>auto-configuration</b>. Needs <b>dual stack</b> to work with IPv4. Not encrypted, doesn't shrink routing tables</dd>
+</dl>
+
+<h3>5 Fragmentation (Week 9)</h3>
+<dl class="ref">
+<dt>MTU</dt><dd>biggest packet a link carries</dd>
+<dt>Rules</dt><dd>data per fragment multiple of 8; offset in 8-byte units; MF = 1 except the last; DF = 1 → dropped instead; reassembled only at the <b>destination</b></dd>
+</dl>
+<ol>
+<li>Data per fragment = (MTU − 20) rounded down to a multiple of 8</li>
+<li>"Data (excluding header)" is already data: don't take 20 off it</li>
+<li>Last fragment data = what's left; total length = left + 20</li>
+<li>Offset = bytes before ÷ 8</li>
+<li>Two networks: split for net 1, then split <b>every</b> piece again for net 2, count all</li>
+</ol>
+<pre>2,600 data, MTU 800 → 776 each → 776, 776, 776, 272 → last total 292, offsets 0, 97, 194, 291</pre>
+
+<h3>6 Routing (Week 9)</h3>
+<dl class="ref">
+<dt>Flooding</dt><dd>send on every link; stopped by a hop counter</dd>
+<dt>Dijkstra</dt><dd>shortest path by link cost. Fewest hops = all costs 1; broken link = ∞</dd>
+<dt>Dynamic / hierarchical</dt><dd>routers share updates / only know their region (smaller tables)</dd>
+<dt>Autonomous system (AS)</dt><dd>prefixes run by one body (an ISP)</dd>
+<dt>Inside one AS (IGP)</dt><dd><b>OSPF</b> (uses Dijkstra), <b>RIP</b></dd>
+<dt>Between ASes / ISPs (EGP)</dt><dd><b>BGP</b>, policy-driven (business rules)</dd>
+</dl>
+
+<h3>7 Transport (Week 10)</h3>
+<table>
+<tr><th></th><th>TCP</th><th>UDP</th></tr>
+<tr><td>Ports (multiplexing), segmentation, checksum (<b>detect</b> errors)</td><td>yes</td><td>yes</td></tr>
+<tr><td>Connection (handshake), ACKs, resend, in order</td><td>yes</td><td>no</td></tr>
+<tr><td>Flow + congestion control</td><td>yes</td><td>no</td></tr>
+<tr><td>Advantage</td><td>reliable</td><td><b>reduced latency</b>, low overhead, simple error checking</td></tr>
+<tr><td>Used for</td><td>web, email, files</td><td>voice, games, streaming, DNS (late is worse than lost)</td></tr>
+</table>
+<dl class="ref">
+<dt>Which app gets the data?</dt><dd><b>port number</b> (16 bits, 0–65,535)</dd>
+<dt>Port ranges</dt><dd>0–1,023 well-known · 1,024–49,151 registered · 49,152+ dynamic</dd>
+<dt>Socket</dt><dd>IP + port + protocol. A connection = 4-tuple (src IP, src port, dst IP, dst port)</dd>
+<dt>Handshake</dt><dd>client sends <b>SYN</b> → SYN-ACK → ACK</dd>
+<dt>Ack</dt><dd>next byte expected = seq + data length</dd>
+<dt>Flow control</dt><dd>protects the <b>receiver</b> (rwnd, advertised by the receiver)</dd>
+<dt>Congestion control</dt><dd>protects the <b>network</b> (cwnd)</dd>
+</dl>
+
+<h3>8 Application (Week 10)</h3>
+<table>
+<tr><th>Protocol</th><th>Port</th><th>Job</th></tr>
+<tr><td>DNS</td><td>53 (UDP mostly)</td><td>name → IP. Resolver asks root → TLD (.uk) → authoritative. Cached = no lookup</td></tr>
+<tr><td>DHCP</td><td>67 / 68</td><td>hands out IP settings (DORA)</td></tr>
+<tr><td>HTTP / HTTPS</td><td>80 / 443</td><td>web. <b>Stateless</b> (cookies for sessions). <code>GET /index.html</code> = asks for that page</td></tr>
+<tr><td>SMTP</td><td>25</td><td><b>sends</b> mail (and server to server)</td></tr>
+<tr><td>IMAP</td><td></td><td><b>receives</b>, synced across devices</td></tr>
+<tr><td>POP3</td><td></td><td><b>receives</b>, downloads</td></tr>
+<tr><td>SSH</td><td>22</td><td>secure remote login</td></tr>
+</table>
+<dl class="ref">
+<dt>HTTP codes</dt><dd>1xx info · 2xx success (200 OK) · 3xx redirect (301) · 4xx client error (404) · 5xx server error (500)</dd>
+<dt>Server not answering on 80</dt><dd>check the app is <b>listening</b> on 80 + check the <b>firewall</b></dd>
+<dt>Joining Wi-Fi and opening a site</dt><dd>DHCP → DNS → HTTPS</dd>
+</dl>
+
+<h3>9 Sockets (Lab 5)</h3>
+<table>
+<tr><th>TCP server</th><th>TCP client</th><th>UDP</th></tr>
+<tr><td>socket(AF_INET, SOCK_STREAM)<br>bind((host, port))<br>listen()<br>conn, addr = accept()<br>conn.recv(1024)<br>conn.sendall(...)</td><td>socket(AF_INET, SOCK_STREAM)<br>connect((host, port))<br>sendall(...)<br>recv(1024)</td><td>socket(AF_INET, SOCK_DGRAM)<br>server: bind, recvfrom<br>client: sendto(msg, (host, port))<br>no listen / accept / connect</td></tr>
+</table>
+<dl class="ref">
+<dt>accept()</dt><dd>waits for a client; returns a new socket (conn) + the client's address</dd>
+<dt>.encode("utf-8")</dt><dd>string → <b>bytes</b> to send (not encryption); .decode() turns bytes back</dd>
+<dt>SOCK_STREAM / SOCK_DGRAM</dt><dd>TCP / UDP. AF_INET / AF_INET6 = IPv4 / IPv6</dd>
+</dl>
+</section>
+
 <section class="wk" data-title="1 Networks and layers">
 <h2 id="intro">1 Networks and layers (Week 7)</h2>
 <ul>
@@ -328,12 +525,51 @@
 142.152.1.77 /26    net 142.152.1.64    bc 142.152.1.127     62 hosts   (blocks of 64)
 143.210.71.202 /23  net 143.210.70.0    bc 143.210.71.255   510 hosts   (mask 255.255.254.0)</pre>
 <p>First host = network + 1; last host = broadcast − 1 (142.152.1.<b>65</b> to .<b>126</b>). <b>Wildcard mask</b> = the mask inverted: /26 → <mark>0.0.0.63</mark>.</p>
+<div class="rule"><b>The method. Use it every time: it answers network, broadcast, range and host count.</b>
+<ol>
+<li><b>Block size</b> = 2<sup>(32 − prefix)</sup>: /24 → 256 · /25 → 128 · /26 → 64 · /27 → 32 · /28 → 16 · /29 → 8 · /30 → 4.</li>
+<li><b>Network</b> = the biggest multiple of the block that is <b>not above</b> the host's last number. To find it, count up in blocks (0, 32, 64, 96, …) and stop before you pass the host's number.</li>
+<li><b>Broadcast</b> = network + block − 1 (one below where the next block starts).</li>
+<li><b>Usable range</b> = network + 1 to broadcast − 1. <b>Usable hosts</b> = block − 2.</li>
+</ol>
+<div>192.168.10.75 /27 → block 32 → multiples 0, 32, <b>64</b>, 96 → network .64 → broadcast .95 → usable .65 to .94 (30 hosts).</div>
+<div>Prefix shorter than /24: do the same in the third number, with block = 2<sup>(24 − prefix)</sup>. 143.210.71.202 /23 → block 2 → network 143.210.<b>70</b>.0, broadcast 143.210.<b>71</b>.255.</div>
+<div>Mask from a prefix: each 255 is 8 bits, then 128, 192, 224, 240, 248, 252 add 1 to 6 more. /19 = 8 + 8 + 3 → 255.255.224.0. /26 → 255.255.255.192.</div></div>
+<div class="tool" data-tool="sub">
+<b>Subnet explorer</b>
+<div class="tool-in">
+<label>Address <input class="t-a" type="text" value="192.168.10.75" size="15" inputmode="decimal" autocomplete="off"></label>
+<label>Prefix <b>/<span class="t-pv">27</span></b> <input class="t-p" type="range" min="8" max="30" value="27"></label>
+<button type="button" class="btn t-new">New question</button>
+<button type="button" class="btn primary t-show" hidden>Show the answer</button>
+</div>
+<div class="tool-bits" aria-hidden="true"></div>
+<table class="t-out" aria-live="polite"></table>
+<ol class="t-work small"></ol>
+<div class="small">Drag the prefix and watch the split between network bits and host bits move. "New question" hides the answers: work it out on paper, then show.</div>
+</div>
+<div class="trap"><b>Where the marks go:</b>
+<ul>
+<li>The network is the start of the block the host is <b>in</b>: look at or below the host, never the next one up. .4 /29 is in the block starting .0, not .8.</li>
+<li>The first and last addresses are never hosts. A range that ends on the broadcast address (.1 to .63 for a /26) is wrong: it is .1 to .62.</li>
+<li>A subnet is named by its network address. 192.168.1.42/24 is a host; its subnet is 192.168.1.0/24.</li>
+</ul></div>
+<p><b>Why two addresses are lost:</b> the first is the subnet's own name (routers use it to mean "this whole group"), and the last means "everyone on this subnet" (a packet sent to it goes to every device). Neither can belong to one machine.</p>
+<details class="try"><summary>Try it: 10.0.5.200 /26. Network, broadcast, usable range?</summary><p>Block 64 → multiples 0, 64, 128, <b>192</b> → network 10.0.5.192 → broadcast 10.0.5.255 → usable .193 to .254.</p></details>
+<details class="try"><summary>Try it: 172.16.4.130 /27. Network, broadcast, usable range, hosts?</summary><p>Block 32 → multiples …, 96, <b>128</b>, 160 → network .128 → broadcast .159 → usable .129 to .158 → 30 hosts.</p></details>
 <h3>Subnetting</h3>
 <ul>
 <li>/24 into /N → <mark>2<sup>(N − 24)</sup> subnets</mark>.</li>
 <li>Sizing: <mark class="x">hosts + 2</mark>, round up to a power of 2.</li>
 <li>Need 20 subnets → 2<sup>5</sup> = 32 → /29 (6 hosts each).</li>
 </ul>
+<div class="rule"><b>Three kinds of question, one line each.</b> Powers of 2: 2, 4, 8, 16, 32, 64, 128, 256, 512.
+<ol>
+<li><b>How many subnets?</b> 2<sup>(new prefix − old prefix)</sup>. /24 into /28 → 2<sup>4</sup> = 16. /24 into /25 → 2<sup>1</sup> = 2.</li>
+<li><b>"At least N subnets":</b> the first power of 2 that is N or more gives the bits to borrow; new prefix = old prefix + bits. At least 7 → 8 = 2<sup>3</sup> → /27. At least 24 → 32 = 2<sup>5</sup> → /29.</li>
+<li><b>"Room for N hosts":</b> N + 2, rounded up to a power of 2, is the block. 400 hosts → 402 → 512 → /23.</li>
+</ol></div>
+<details class="try"><summary>Try it: a /24 must become at least 12 subnets. Which prefix, and how many hosts in each?</summary><p>First power of 2 that is 12 or more: 16 = 2<sup>4</sup> → /28 → blocks of 16 → 14 hosts each.</p></details>
 <table>
 <tr><th>Needs</th><th>+2</th><th>Size</th><th>Subnet</th><th>Range</th></tr>
 <tr><td>50</td><td>52</td><td>64</td><td>/26</td><td>.0 to .63</td></tr>
@@ -360,14 +596,23 @@
 <li><b>Offset</b> = start byte <mark>÷ 8</mark>.</li>
 <li>Reassembled <mark class="s">only at the destination</mark>.</li>
 </ul>
+<div class="trap"><b>Read what you are given first.</b> "Data (excluding header)" or "payload" is already the data: use it as it is. Only when the question gives the <b>total length</b>, header included, do you take 20 off before you start.</div>
 <h3>Method</h3>
 <ol>
-<li>Data per fragment = <mark>8 × floor((MTU − 20) ÷ 8)</mark>.</li>
-<li>Fill fragments until the rest fits in one.</li>
-<li>Total length = data + 20.</li>
-<li>Offset = data before it ÷ 8.</li>
-<li>MF = 1 on all but the last.</li>
+<li><b>What is the data?</b> Given as data or payload: use it. Given as a total length: take 20 off.</li>
+<li><b>Does it fit?</b> Data + 20 no bigger than the MTU → one piece, no fragmentation, stop here.</li>
+<li><b>Data in a full fragment</b> = <mark>8 × floor((MTU − 20) ÷ 8)</mark>: take 20 off the MTU, divide by 8, drop anything after the decimal point, multiply by 8 again.</li>
+<li><b>How many fragments?</b> Data ÷ that number, rounded <b>up</b>. Leftover for the last one = data − (full fragments × that number).</li>
+<li><b>Total length</b> = data + 20: the full ones come to the MTU or just under, the last is leftover + 20.</li>
+<li><b>Offset</b> of a fragment = the data in all the fragments before it ÷ 8. The first is 0.</li>
+<li><b>MF</b> = 1 on all but the last.</li>
 </ol>
+<div class="trap"><b>Where the marks go:</b>
+<ul>
+<li>MTU − 20 is not always a multiple of 8. 1,000 − 20 = 980 → round <b>down</b> to 976. Forget this and the count of fragments comes out one short.</li>
+<li>The last fragment's total length is its <b>leftover data + 20</b>, not the MTU.</li>
+<li>The first fragment always has offset 0, and MF = 1 if anything follows it.</li>
+</ul></div>
 <!--dg:frag--><figure class="dg"><svg viewBox="0 0 700 116" role="img" aria-label="A 3000 byte payload cut into fragments of 976, 976, 976 and 72 bytes"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" class="ah"/></marker></defs><text class="" x="0" y="16" text-anchor="start">Original payload: 3,000 bytes     MTU 1,000     header 20</text><rect class="b" x="0" y="28" width="191.2" height="40" rx="6"/><text x="95.6" y="52.5" text-anchor="middle">976</text><text class="s" x="95.6" y="88" text-anchor="middle">offset 0</text><text class="s" x="95.6" y="106" text-anchor="middle">MF 1</text><rect class="b" x="195.2" y="28" width="191.2" height="40" rx="6"/><text x="290.79999999999995" y="52.5" text-anchor="middle">976</text><text class="s" x="290.79999999999995" y="88" text-anchor="middle">offset 122</text><text class="s" x="290.79999999999995" y="106" text-anchor="middle">MF 1</text><rect class="b" x="390.4" y="28" width="191.2" height="40" rx="6"/><text x="486.0" y="52.5" text-anchor="middle">976</text><text class="s" x="486.0" y="88" text-anchor="middle">offset 244</text><text class="s" x="486.0" y="106" text-anchor="middle">MF 1</text><rect class="a" x="585.5999999999999" y="28" width="92" height="40" rx="6"/><text x="631.5999999999999" y="52.5" text-anchor="middle">72</text><text class="s" x="631.5999999999999" y="88" text-anchor="middle">offset 366</text><text class="s" x="631.5999999999999" y="106" text-anchor="middle">MF 0</text></svg><figcaption>Each fragment gets its own 20-byte header. The offset is where its data starts in the original, divided by 8. Only the last has MF = 0.</figcaption></figure>
 <pre>3,000 bytes, MTU 1,000:   8 × floor(980 ÷ 8) = 976
 
@@ -376,6 +621,20 @@
  2    976     996     122     1
  3    976     996     244     1
  4     72      92     366     0</pre>
+<div class="tool" data-tool="frag">
+<b>Fragment cutter</b>
+<div class="tool-in">
+<label>Data (excluding header) <input class="t-d" type="number" value="3000" min="1" max="12000" step="1"> bytes</label>
+<label>MTU <input class="t-m" type="number" value="1000" min="200" max="9000" step="1"> bytes</label>
+<button type="button" class="btn t-new">New question</button>
+<button type="button" class="btn primary t-show" hidden>Show the answer</button>
+</div>
+<div class="t-work" aria-live="polite"></div>
+<div class="tool-bar" aria-hidden="true"></div>
+<table class="t-out"></table>
+</div>
+<details class="try"><summary>Try it: 2,380 bytes of data, MTU 820. How many fragments, the offset of fragment 3, the total length of the last one?</summary><p>820 − 20 = 800 (a multiple of 8) → 800 + 800 + 780 → <b>3 fragments</b> → offsets 0, 100, <b>200</b> → last total length 780 + 20 = <b>800</b>.</p></details>
+<details class="try"><summary>Try it: 4,000 bytes of data, MTU 1,500. Fragments, offsets, last total length?</summary><p>1,500 − 20 = 1,480 → 1,480 + 1,480 + 1,040 → 3 fragments → offsets 0, 185, 370 → last total length 1,040 + 20 = 1,060.</p></details>
 <h3>Two networks</h3>
 <p><mark class="s">Split only the fragments that are too long.</mark> Offsets still count from the original start. MF stays 1 except at the very end.</p>
 <pre>4,000 bytes, MTU 2,000 then 1,200
@@ -444,6 +703,10 @@ If B-D becomes 30:  A→C→E = 12 wins</pre>
 <li><b>Ack</b> = <mark>next number expected</mark>. A SYN uses one number, so +1.</li>
 <li>Data: <mark class="s">Ack = Seq + bytes received</mark>. Seq 1000, 300 bytes → Ack 1300.</li>
 </ul>
+<div class="rule"><b>Acknowledgement number</b> = the sequence number of the last segment that arrived + the bytes of data in it = the next byte expected.
+<div>Seq 2000 carrying 300 bytes → Ack 2300. Two segments in a row (Seq 2000 with 300 bytes, then Seq 2300 with 500 bytes): work from the <b>second</b> → Ack 2800.</div></div>
+<div class="trap">The Ack is never just the Seq that arrived: add the length. With no data, a SYN or a FIN still counts as 1.</div>
+<details class="try"><summary>Try it: a segment with Seq 5000 carrying 1,460 bytes arrives, and everything before it. What Ack goes back?</summary><p>5000 + 1,460 = <b>6460</b>.</p></details>
 <table>
 <tr><th>Control</th><th>Protects</th><th>Window</th></tr>
 <tr><td><b>Flow</b></td><td><mark>The receiver</mark></td><td>rwnd</td></tr>
@@ -537,6 +800,37 @@ Host: www.example.com           Content-Type: text/html
 <tr><td>Send</td><td><code>sendall(data)</code></td><td><code>sendto(data, addr)</code></td></tr>
 <tr><td>Receive</td><td><code>recv(n)</code></td><td><code>recvfrom(n)</code> → data, addr</td></tr>
 </table>
+<div class="rule"><b>The four call orders. Learn them as four lines.</b>
+<pre>TCP server   socket → bind → listen → accept → recv → sendall
+TCP client   socket → connect → sendall → recv
+UDP server   socket → bind → recvfrom (data, addr) → sendto(reply, addr)
+UDP client   socket → sendto(data, (HOST, PORT)) → recvfrom</pre></div>
+<div class="trap">UDP has no <code>connect</code>, <code>listen</code> or <code>accept</code>. A UDP server replies to the <code>addr</code> that <code>recvfrom</code> handed it. The server must be running before the client starts.</div>
+<details class="try"><summary>Try it: which calls does a UDP client make, in order? And a TCP client?</summary><p>UDP: <code>socket</code>, <code>sendto</code>, <code>recvfrom</code>. TCP: <code>socket</code>, <code>connect</code>, <code>sendall</code>, <code>recv</code>.</p></details>
+<div class="tool" data-tool="code">
+<b>Code builder</b>
+<div class="tool-in">
+<label>Program <select class="t-prog"></select></label>
+<button type="button" class="btn primary t-check">Check</button>
+<button type="button" class="btn t-new">Start again</button>
+<button type="button" class="btn t-reveal">Show me</button>
+<span class="t-score" aria-live="polite"></span>
+</div>
+<pre class="t-code"></pre>
+<ul class="t-why small"></ul>
+<div class="small">Pick the missing word for every blank, then check. Each right answer comes with the reason for that line. Do all four programs until you can fill them without thinking.</div>
+</div>
+<details class="try"><summary>Read it line by line: TCP server</summary><table><tr><th>Line</th><th>What it does</th></tr><tr><td><code>import socket</code></td><td>Brings in Python's socket library.</td></tr><tr><td><code>HOST = "127.0.0.1"</code></td><td>Loopback: this same machine. <code>PORT</code> is a number from 1024 to 65535.</td></tr><tr><td><code>socket.socket(socket.AF_INET, socket.SOCK_STREAM)</code></td><td>Creates the endpoint. <code>AF_INET</code> = IPv4 addresses. <code>SOCK_STREAM</code> = TCP.</td></tr><tr><td><code>with … as server:</code></td><td>Names it <code>server</code> and closes it automatically at the end.</td></tr><tr><td><code>server.bind((HOST, PORT))</code></td><td>Gives the socket its address and port. One argument: a pair in its own brackets.</td></tr><tr><td><code>server.listen()</code></td><td>Ready for connections.</td></tr><tr><td><code>conn, addr = server.accept()</code></td><td>Waits here until a client connects. Returns a new socket for this client, and the client's address.</td></tr><tr><td><code>data = conn.recv(1024)</code></td><td>Reads up to 1024 bytes the client sent. Bytes, not text.</td></tr><tr><td><code>message = data.decode("utf-8")</code></td><td>Bytes → text.</td></tr><tr><td><code>conn.sendall(reply.encode("utf-8"))</code></td><td>Text → bytes, and sends all of it back on <code>conn</code>.</td></tr></table></details>
+<details class="try"><summary>Read it line by line: TCP client</summary><table><tr><th>Line</th><th>What it does</th></tr><tr><td><code>socket.socket(socket.AF_INET, socket.SOCK_STREAM)</code></td><td>The same kind of socket as the server: IPv4, TCP.</td></tr><tr><td><code>client.connect((HOST, PORT))</code></td><td>Connects to the server. If the server is not running: ConnectionRefusedError.</td></tr><tr><td><code>client.sendall(message.encode("utf-8"))</code></td><td>Text → bytes, sent in full.</td></tr><tr><td><code>data = client.recv(1024)</code></td><td>Waits for the reply.</td></tr><tr><td><code>print(data.decode("utf-8"))</code></td><td>Bytes → text, and shows it.</td></tr></table></details>
+<details class="try"><summary>Read it line by line: UDP server</summary><table><tr><th>Line</th><th>What it does</th></tr><tr><td><code>socket.socket(socket.AF_INET, socket.SOCK_DGRAM)</code></td><td>IPv4, UDP.</td></tr><tr><td><code>server_socket.bind((HOST, PORT))</code></td><td>Takes its port. That is all the setting up there is: no <code>listen</code>, no <code>accept</code>.</td></tr><tr><td><code>data, addr = server_socket.recvfrom(1024)</code></td><td>Waits for a datagram. Returns two things: the data, and the sender's address.</td></tr><tr><td><code>server_socket.sendto(response.encode("utf-8"), addr)</code></td><td>Replies to that sender. The address goes on every send.</td></tr></table></details>
+<details class="try"><summary>Read it line by line: UDP client</summary><table><tr><th>Line</th><th>What it does</th></tr><tr><td><code>socket.socket(socket.AF_INET, socket.SOCK_DGRAM)</code></td><td>IPv4, UDP.</td></tr><tr><td><code>client_socket.sendto(message.encode("utf-8"), (HOST, PORT))</code></td><td>Sends straight away, naming the server. No <code>connect</code>.</td></tr><tr><td><code>data, server_address = client_socket.recvfrom(1024)</code></td><td>Waits for the reply (for ever, unless <code>settimeout</code> was set).</td></tr><tr><td><code>print(data.decode("utf-8"))</code></td><td>Bytes → text.</td></tr></table></details>
+<div class="trap"><b>Where the marks go:</b>
+<ul>
+<li><code>recv</code> and <code>sendall</code> go with TCP; <code>recvfrom</code> and <code>sendto</code> go with UDP. Mixing the pairs is the usual slip.</li>
+<li>The TCP server talks on <code>conn</code> (what <code>accept</code> returned), never on <code>server</code>.</li>
+<li><code>encode</code> on the way out, <code>decode</code> on the way in. Out = you are sending; in = it has arrived.</li>
+<li><code>bind</code> is the server's (it takes an address); <code>connect</code> is the TCP client's (it goes to one).</li>
+</ul></div>
 <table>
 <tr><th>Call</th><th>Does</th></tr>
 <tr><td><code>bind()</code></td><td><mark>Sets local IP and port</mark></td></tr>
@@ -579,5 +873,118 @@ conn.sendall(reply.encode("utf-8"))</pre>
 <script src="../engine.js"></script>
 <script src="kit.js"></script>
 <script>boot()</script>
+<script>
+// The two tools in the notes (subnet explorer, fragment cutter). Plain DOM, no state outside the tool's own element.
+// ponytail: listens on the document, so a tool still works if the page moves or copies its section.
+(()=>{
+const ip2n=s=>{const p=String(s).trim().split('.');if(p.length!==4||p.some(x=>!/^\d{1,3}$/.test(x)||+x>255))return null;return p.reduce((n,x)=>n*256+ +x,0)};
+const n2ip=n=>[Math.floor(n/16777216)%256,Math.floor(n/65536)%256,Math.floor(n/256)%256,n%256].join('.');
+const subnet=(n,p)=>{const size=2**(32-p),net=Math.floor(n/size)*size;return{size,net,bc:net+size-1,mask:2**32-size}};
+const cut=(data,mtu)=>{const md=8*Math.floor((mtu-20)/8),fr=[];if(data+20<=mtu)return{md,fr:[{d:data,off:0,mf:0}]};
+  let off=0;while(data>0){const d=Math.min(md,data);data-=d;fr.push({d,off,mf:data?1:0});off+=d}return{md,fr}};
+const fmt=n=>n.toLocaleString('en-GB'), pick=a=>a[Math.floor(Math.random()*a.length)], q=(t,c)=>t.querySelector(c);
+const rows=r=>r.map(([k,v])=>`<tr><th>${k}</th><td>${v}</td></tr>`).join('');
+
+function drawSub(t){
+  const p=+q(t,'.t-p').value, n=ip2n(q(t,'.t-a').value), hide=t.dataset.hide==='1';
+  q(t,'.t-pv').textContent=p; q(t,'.t-show').hidden=!hide;
+  if(n===null){q(t,'.tool-bits').textContent='';q(t,'.t-work').innerHTML='';q(t,'.t-out').innerHTML=rows([['Address','Type four numbers from 0 to 255, with dots: 192.168.10.75']]);return}
+  const bits=n.toString(2).padStart(32,'0'), dot=b=>b.replace(/(.{8})(?=.)/g,'$1 . ');
+  let out='',i=0; for(const ch of dot(bits)){ if(ch==='0'||ch==='1'){out+=`<span class="${i<p?'n':'h'}">${ch}</span>`;i++} else out+=ch }
+  q(t,'.tool-bits').innerHTML=out+`<div class="small"><span class="n">${p} network bits</span> · <span class="h">${32-p} host bits</span></div>`;
+  const s=subnet(n,p), where=p>=24?['last',s.size]:p>=16?['third',s.size/256]:['second',s.size/65536], a=v=>hide?'?':v;
+  q(t,'.t-out').innerHTML=rows([
+    ['Block size',a(`${fmt(s.size)} addresses: blocks of ${fmt(where[1])} in the ${where[0]} number`)],
+    ['Mask',a(n2ip(s.mask))],['Network',a(n2ip(s.net))],['Broadcast',a(n2ip(s.bc))],
+    ['Usable range',a(`${n2ip(s.net+1)} to ${n2ip(s.bc-1)}`)],['Usable hosts',a(fmt(s.size-2))]]);
+  // the working, one small step at a time, in the number where the split falls
+  const idx=p>=24?3:p>=16?2:1, b=where[1], o=n2ip(n).split('.').map(Number)[idx], m=Math.floor(o/b)*b;
+  const near=[m-b,m,m+b].filter(x=>x>=0&&x<=255), tail=idx<3?` Every number after it is 0 in the network address and 255 in the broadcast address.`:'';
+  q(t,'.t-work').innerHTML=hide?'':[
+    `Block: 2<sup>(32 − ${p})</sup> = ${fmt(s.size)} addresses${idx<3?`, which is ${fmt(s.size)} ÷ ${fmt(256**(3-idx))} = ${b} in the ${where[0]} number`:''}.`,
+    b===256?`A block is the whole ${where[0]} number (0 to 255), so it starts at 0.`
+      :`Count up in ${b}s: ${m-b>0?'…, ':''}${near.join(', ')}${m+b<=255?', …':'.'} The host's ${where[0]} number is ${o}; the biggest multiple not above it is <b>${m}</b>.`,
+    `Network: put ${m} there → <b>${n2ip(s.net)}</b>.${tail}`,
+    `Broadcast: ${m} + ${b} − 1 = ${m+b-1} → <b>${n2ip(s.bc)}</b>.`,
+    `Usable range: network + 1 to broadcast − 1 → ${n2ip(s.net+1)} to ${n2ip(s.bc-1)}.`,
+    `Usable hosts: ${fmt(s.size)} − 2 = ${fmt(s.size-2)}.`].map(x=>`<li>${x}</li>`).join('');
+}
+function drawFrag(t){
+  const data=Math.round(+q(t,'.t-d').value), mtu=Math.round(+q(t,'.t-m').value), hide=t.dataset.hide==='1';
+  q(t,'.t-show').hidden=!hide;
+  if(!(data>=1&&data<=12000&&mtu>=200&&mtu<=9000)){q(t,'.t-work').textContent='Data from 1 to 12,000 bytes and an MTU from 200 to 9,000 bytes.';q(t,'.tool-bar').innerHTML='';q(t,'.t-out').innerHTML='';return}
+  const {md,fr}=cut(data,mtu), last=fr[fr.length-1];
+  if(hide){q(t,'.t-work').textContent='How many fragments? The offset of each? The total length of the last one?';q(t,'.tool-bar').innerHTML='';q(t,'.t-out').innerHTML='';return}
+  q(t,'.t-work').innerHTML=fr.length===1?`${fmt(data)} + 20 = ${fmt(data+20)} fits in the MTU: <b>no fragmentation</b>.`
+    :`MTU − 20 = ${fmt(mtu-20)}${(mtu-20)%8?` → round down to a multiple of 8 → <b>${fmt(md)}</b>`:` (a multiple of 8) → <b>${fmt(md)}</b>`} bytes of data in each full fragment. `
+     +`${fr.length-1} × ${fmt(md)} = ${fmt((fr.length-1)*md)}, leaving ${fmt(last.d)} → <b>${fr.length} fragments</b>. Last total length ${fmt(last.d)} + 20 = <b>${fmt(last.d+20)}</b>.`;
+  const few=fr.length<=10;
+  q(t,'.tool-bar').innerHTML=few?fr.map(f=>`<div style="flex:${Math.max(f.d,md/5)}" class="${f.mf?'':'end'}">${fmt(f.d)}</div>`).join(''):'';
+  const shown=few?fr.map((f,i)=>[i,f]):[...fr.slice(0,4).map((f,i)=>[i,f]),null,[fr.length-1,last]];
+  q(t,'.t-out').innerHTML='<tr><th>#</th><th>Data</th><th>Total length</th><th>Offset</th><th>MF</th></tr>'
+    +shown.map(r=>r?`<tr><td>${r[0]+1}</td><td>${fmt(r[1].d)}</td><td>${fmt(r[1].d+20)}</td><td>${fmt(r[1].off)} ÷ 8 = ${fmt(r[1].off/8)}</td><td>${r[1].mf}</td></tr>`:'<tr><td colspan="5">…</td></tr>').join('');
+}
+const BANK=['SOCK_DGRAM','SOCK_STREAM','accept','bind','close','connect','decode','encode','listen','recv','recvfrom','sendall','sendto','socket'];
+// {{word|why}} marks a blank. The code is the lab's, with the names the quiz uses.
+const PROGS={
+'TCP server':`with socket.socket(socket.AF_INET, socket.{{SOCK_STREAM|SOCK_STREAM = a TCP socket: a reliable, ordered stream of bytes.}}) as server:
+    server.{{bind|bind gives the socket its own IP address and port, so clients know where to find it.}}((HOST, PORT))
+    server.{{listen|listen makes it ready for connections. Nothing is accepted yet.}}()
+    conn, addr = server.{{accept|accept waits for a client, then returns a NEW socket (conn) for talking to it, and the client's address.}}()
+    data = conn.{{recv|recv reads up to 1024 bytes from the client. On conn, not on server.}}(1024)
+    conn.{{sendall|sendall sends every byte of the reply, or raises an error.}}(reply.{{encode|Sockets carry bytes, not text: encode turns the string into bytes.}}("utf-8"))`,
+'TCP client':`with socket.socket(socket.AF_INET, socket.{{SOCK_STREAM|SOCK_STREAM = TCP. Both ends of a connection use the same type.}}) as client:
+    client.{{connect|connect sets up the TCP connection to the server (the three-way handshake). The server must already be running.}}((HOST, PORT))
+    client.{{sendall|sendall sends the whole message.}}(message.{{encode|Text becomes bytes before it is sent.}}("utf-8"))
+    data = client.{{recv|recv waits for the reply: up to 1024 bytes.}}(1024)
+    print(data.{{decode|decode turns the bytes that arrived back into text.}}("utf-8"))`,
+'UDP server':`with socket.socket(socket.AF_INET, socket.{{SOCK_DGRAM|SOCK_DGRAM = a UDP socket: separate datagrams, no connection.}}) as server_socket:
+    server_socket.{{bind|A UDP server still binds, so clients know its port. There is no listen and no accept.}}((HOST, PORT))
+    data, addr = server_socket.{{recvfrom|recvfrom returns the data AND who sent it. With no connection, that is the only way to know.}}(1024)
+    server_socket.{{sendto|sendto names the destination on every send: here the addr that recvfrom handed over.}}(response.{{encode|Bytes, not text.}}("utf-8"), addr)`,
+'UDP client':`with socket.socket(socket.AF_INET, socket.{{SOCK_DGRAM|SOCK_DGRAM = UDP.}}) as client_socket:
+    client_socket.{{sendto|No connect in UDP: the client just sends, naming the server's address each time.}}(message.{{encode|Text becomes bytes.}}("utf-8"), (HOST, PORT))
+    data, server_address = client_socket.{{recvfrom|recvfrom waits for the reply and says who it came from.}}(1024)
+    print(data.{{decode|Bytes back into text.}}("utf-8"))`};
+const esc=x=>x.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const blanks=prog=>[...PROGS[prog].matchAll(/\{\{(\w+)\|([^}]*)\}\}/g)].map(m=>({a:m[1],why:m[2]}));
+function drawCode(t){
+  const sel=q(t,'.t-prog'); if(!sel.options.length) sel.innerHTML=Object.keys(PROGS).map(k=>`<option>${k}</option>`).join('');
+  const opts='<option value="">___</option>'+BANK.map(w=>`<option>${w}</option>`).join('');
+  q(t,'.t-code').innerHTML=esc(PROGS[sel.value]).replace(/\{\{(\w+)\|[^}]*\}\}/g,()=>`<select class="t-blank" aria-label="missing word">${opts}</select>`);
+  q(t,'.t-why').innerHTML=''; q(t,'.t-score').textContent='';
+}
+function checkCode(t,reveal){
+  const bl=blanks(q(t,'.t-prog').value), sels=[...t.querySelectorAll('.t-blank')]; let right=0;
+  sels.forEach((s,i)=>{ if(reveal) s.value=bl[i].a; const ok=s.value===bl[i].a; right+=ok; s.className='t-blank '+(ok?'ok':'no') });
+  q(t,'.t-score').textContent=reveal?'':`${right} of ${bl.length} right${right===bl.length?'. That is the whole program.':': the red ones are wrong, try them again.'}`;
+  q(t,'.t-why').innerHTML=bl.map((b,i)=>reveal||sels[i].value===b.a?`<li><code>${b.a}</code>: ${esc(b.why)}</li>`:`<li class="no">Blank ${i+1}: not yet.</li>`).join('');
+}
+const draw=t=>t.dataset.tool==='sub'?drawSub(t):t.dataset.tool==='code'?drawCode(t):drawFrag(t);
+function fresh(t){
+  if(t.dataset.tool==='sub'){const p=pick([24,25,26,26,27,27,28,28,29,30,23,22,20,19]);
+    q(t,'.t-a').value=[pick([10,172,192,143,130]),pick([16,168,210,0,5]),Math.floor(Math.random()*256),1+Math.floor(Math.random()*254)].join('.');q(t,'.t-p').value=p}
+  else{const mtu=pick([500,576,620,820,1000,1200,1500]);q(t,'.t-m').value=mtu;q(t,'.t-d').value=20*Math.floor((mtu+Math.random()*3*mtu)/20)}
+  t.dataset.hide='1';draw(t)}
+document.addEventListener('input',e=>{const t=e.target.closest('.tool');if(!t)return;
+  if(t.dataset.tool==='code'){if(e.target.closest('.t-prog'))draw(t);return}
+  t.dataset.hide='';draw(t)});
+document.addEventListener('click',e=>{const t=e.target.closest('.tool');if(!t)return;
+  if(t.dataset.tool==='code'){if(e.target.closest('.t-check'))checkCode(t);else if(e.target.closest('.t-reveal'))checkCode(t,true);else if(e.target.closest('.t-new'))draw(t);return}
+  if(e.target.closest('.t-new'))fresh(t);else if(e.target.closest('.t-show')){t.dataset.hide='';draw(t)}});
+document.querySelectorAll('.tool').forEach(draw);
+// self-check: the worked examples in these notes
+const S=(a,p)=>subnet(ip2n(a),p), F=(d,m)=>cut(d,m).fr, ok=[
+  n2ip(S('192.168.10.75',27).net)==='192.168.10.64', n2ip(S('192.168.10.75',27).bc)==='192.168.10.95',
+  n2ip(S('143.210.71.202',23).net)==='143.210.70.0', n2ip(S('143.210.71.202',23).bc)==='143.210.71.255',
+  n2ip(S('10.0.0.1',19).mask)==='255.255.224.0', n2ip(S('10.0.0.1',19).bc)==='10.0.31.255', n2ip(S('192.168.66.4',29).net)==='192.168.66.0',
+  F(3000,1000).length===4, F(3000,1000)[3].d===72, F(3000,1000)[3].off/8===366, F(2380,820).map(f=>f.off/8).join()==='0,100,200',
+  F(2380,820)[2].d===780, F(4000,1500)[2].d===1040, F(1400,1500).length===1, F(976,996).length===1, F(977,996).length===2,
+  Object.keys(PROGS).every(k=>blanks(k).length>=5&&blanks(k).every(b=>BANK.includes(b.a))),
+  blanks('TCP server').map(b=>b.a).join()==='SOCK_STREAM,bind,listen,accept,recv,sendall,encode', blanks('UDP client').map(b=>b.a).join()==='SOCK_DGRAM,sendto,encode,recvfrom,decode'];
+document.documentElement.dataset.tools=ok.every(Boolean)?'ok':'FAIL '+ok.map((v,i)=>v?'':i).join(' ');
+if(!ok.every(Boolean))console.error('notes tools self-check failed',ok);
+})();
+</script>
 </body>
 </html>
