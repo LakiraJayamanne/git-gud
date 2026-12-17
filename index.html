@@ -206,6 +206,10 @@ html.calm{scroll-behavior:auto}
     <a class="kit" href="co2102/"><strong>CO2102 Databases<small>Class test</small></strong><div class="tags"><span>Notes</span><span>Flashcards</span><span>Quiz</span><span>Query drill</span><span>Timed mocks</span></div><em>Play &#9656;</em></a>
     <a class="kit" href="co2123/"><strong>CO2123 Software Architecture and System Development<small>Class test 2</small></strong><div class="tags"><span>Notes</span><span>Flashcards</span><span>Quiz</span><span>Mind map</span><span>Arcade</span></div><em>Play &#9656;</em></a>
   </div>
+  <h2 style="margin-top:28px">GCSE</h2>
+  <div class="list">
+    <a class="kit" href="gcse-maths/"><strong>GCSE Maths<small>AQA, Foundation and Higher crossover</small></strong><div class="tags"><span>Notes</span><span>Flashcards</span><span>Quiz</span><span>Practice drill</span><span>Timed mocks</span></div><em>Play &#9656;</em></a>
+  </div>
   <p class="soon">A new kit goes up before each exam.</p>
 </section>
 
@@ -244,7 +248,7 @@ if(location.hash) history.replaceState(null,'',location.pathname+location.search
 
 // The hero panel. A new visitor gets the sign-in box. Once there is work in the log it becomes a question from the kit
 // and topic worked on last, read from that kit's own question bank.
-const KITS=['co2101','co2102','co2301'];   // kits whose kit.js holds a bank this panel can read
+const KITS=['co2101','co2102','co2301','gcse-maths'];   // kits whose kit.js holds a bank this panel can read
 const panel=$('#try'), shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const banks={}; let heroMode='';
 async function bank(id){ if(banks[id]) return banks[id];
@@ -306,10 +310,10 @@ const K=window.studyKit;
 if(K){
   const t=K.totals(), TOPIC={model:'Relational model',er:'ER modelling',norm:'Normalisation',sql:'SQL querying',sub:'Subqueries',join:'Joins',keys:'Keys in SQL',alter:'ALTER TABLE',grant:'GRANT and roles',trig:'Triggers',sec:'Security'};
   // every kit's review queue, and whether today's five minutes are done on each
-  const KIT_IDS=['co2101','co2301','co2102'], day=new Date().toLocaleDateString('en-CA'); let dueN=0;
+  const KIT_IDS=['co2101','co2301','co2102','gcse-maths'], day=new Date().toLocaleDateString('en-CA'); let dueN=0;
   for(const id of KIT_IDS) try{dueN+=Object.values(JSON.parse(localStorage.getItem('sk.due.'+id))||{}).filter(d=>d.at<=Date.now()).length}catch{}
   $('#daily').innerHTML='<span>Daily 5</span>'+KIT_IDS.map(id=>{ let done=false; try{done=localStorage.getItem('sk.daily.'+id)===day}catch{}
-    return `<a class="d5${done?' done':''}" href="${id}/?daily">${id.toUpperCase()} ${done?'✓':'▶'}</a>` }).join('');
+    return `<a class="d5${done?' done':''}" href="${id}/?daily">${id.toUpperCase().replace("-"," ")} ${done?'✓':'▶'}</a>` }).join('');
   $('#stats').innerHTML=[[K.streak(),'day streak'],[t.today,'answered today'],[t.n,'answered in total'],[t.n?Math.round(100*t.c/t.n)+'%':'–','correct'],[dueN,'due for review']]
     .map(([v,l])=>`<div><b>${v}</b><span>${l}</span></div>`).join('');
   // level: one for every 50 questions answered, in any kit

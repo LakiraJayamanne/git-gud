@@ -16,7 +16,7 @@ try{
   await send('Runtime.enable'); await send('Page.enable');
   const go=async u=>{ await send('Page.navigate',{url:`http://127.0.0.1:${web}/${u}`}); await sleep(1800) };
   const ok=(c,m)=>{ console.log((c?'ok   ':'FAIL ')+m); if(!c) out=1 };
-  for(const kit of ['co2101','co2301','co2102']){
+  for(const kit of ['co2101','co2301','co2102','gcse-maths']){
     await go(kit+'/'); await ev(`localStorage.clear()`);
     await go(kit+'/?daily');
     ok(await ev(`!document.querySelector('#v-quiz').hidden && document.querySelector('.daily').open`),kit+': ?daily opens the quiz tab with the panel open');

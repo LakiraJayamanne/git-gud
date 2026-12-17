@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<title>GCSE Maths (AQA): git gud</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="git gud">
+<meta property="og:title" content="GCSE Maths (AQA): git gud">
+<meta property="og:description" content="GCSE maths revision: cram notes, flashcards, a practice drill with fresh numbers every time, and timed mocks that show your weak areas.">
+<meta property="og:url" content="https://lakirajayamanne.github.io/git-gud/gcse-maths/">
+<meta property="og:image" content="https://lakirajayamanne.github.io/git-gud/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=JetBrains+Mono:wght@400..800&display=swap">
+<link rel="stylesheet" href="../engine.css">
+<link rel="stylesheet" href="../kit.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../theme.js"></script>
+<style>
+/* a worked method: numbered steps in a box, and the trap that costs the mark */
+.steps{border:1px solid var(--good);border-radius:14px;padding:12px 16px;margin:0;background:color-mix(in srgb,var(--good) 7%,var(--surface))}
+.steps>b:first-child{display:block;margin-bottom:6px}
+.steps ol{margin:0;padding-left:22px}
+.steps li{margin:3px 0}
+.trap{border:1px solid var(--bad);border-radius:14px;padding:10px 16px;margin:0;background:color-mix(in srgb,var(--bad) 7%,var(--surface))}
+.trap b:first-child{color:var(--bad)}
+</style>
+</head>
+<body>
+
+<main id="v-notes">
+  <header style="display:grid;gap:10px">
+    <h1>GCSE Maths (AQA): revision</h1>
+    <p class="muted">Three papers in the summer, 1 hour 30 minutes each, 80 marks each. Paper 1 has no calculator; Papers 2 and 3 do. Any topic can come up on any paper. Read a section, do the three check questions at the end of it, then use the <b>Practice drill</b>: it makes new numbers every time, so you learn the method and not the answer. Sit a <b>Mock test</b> to see which areas need the most work.</p>
+    <div class="toc" id="toc"></div>
+  </header>
+
+<section class="wk" data-ref>
+<h2 id="sheet">Formulas and facts to know by heart</h2>
+<p class="muted">Ask your teacher which formulas are printed on the sheet for your exam year. Knowing these anyway is faster than looking them up.</p>
+<h3>Area and volume</h3>
+<dl class="ref">
+<dt>Rectangle</dt><dd><code>length × width</code></dd>
+<dt>Triangle</dt><dd><code>½ × base × height</code> (the height at a right angle to the base)</dd>
+<dt>Parallelogram</dt><dd><code>base × height</code></dd>
+<dt>Trapezium</dt><dd><code>½(a + b) × h</code></dd>
+<dt>Circle area</dt><dd><code>πr²</code></dd>
+<dt>Circumference</dt><dd><code>πd</code> or <code>2πr</code></dd>
+<dt>Prism volume</dt><dd><code>area of the end × length</code> (cuboid <code>l × w × h</code>, cylinder <code>πr²h</code>)</dd>
+</dl>
+<h3>Triangles</h3>
+<dl class="ref">
+<dt>Pythagoras</dt><dd><code>a² + b² = c²</code>, c is the longest side</dd>
+<dt>SOH CAH TOA</dt><dd><code>sin = opp ÷ hyp</code>, <code>cos = adj ÷ hyp</code>, <code>tan = opp ÷ adj</code></dd>
+</dl>
+<h3>Rates</h3>
+<dl class="ref">
+<dt>Speed</dt><dd><code>distance ÷ time</code></dd>
+<dt>Density</dt><dd><code>mass ÷ volume</code></dd>
+<dt>Pressure</dt><dd><code>force ÷ area</code></dd>
+</dl>
+<h3>Angles</h3>
+<dl class="ref">
+<dt>Straight line</dt><dd>180°</dd>
+<dt>Round a point</dt><dd>360°</dd>
+<dt>Triangle</dt><dd>180°</dd>
+<dt>Quadrilateral</dt><dd>360°</dd>
+<dt>Polygon, n sides</dt><dd>interior angles add to <code>(n − 2) × 180°</code>; exterior angles add to 360°</dd>
+</dl>
+</section>
+
+<section class="wk" data-title="1 Number">
+<h2 id="num">1 Number</h2>
+<h3>Types of number</h3>
+<table>
+<tr><th>Word</th><th>Means</th><th>Examples</th></tr>
+<tr><td><b>Factor</b></td><td>Divides in exactly</td><td>Factors of 12: 1, 2, 3, 4, 6, 12</td></tr>
+<tr><td><b>Multiple</b></td><td>In the times table</td><td>Multiples of 6: 6, 12, 18, 24…</td></tr>
+<tr><td><b>Prime</b></td><td><mark>Exactly two factors</mark></td><td>2, 3, 5, 7, 11, 13, 17, 19… (<mark class="x">not 1</mark>)</td></tr>
+<tr><td><b>Square</b></td><td>A number times itself</td><td>1, 4, 9, 16, 25, 36, 49, 64, 81, 100, 121, 144</td></tr>
+<tr><td><b>Cube</b></td><td>A number times itself twice</td><td>1, 8, 27, 64, 125</td></tr>
+</table>
+<ul>
+<li><b>HCF</b>: the <mark>biggest</mark> number that goes into both. <b>LCM</b>: the <mark>smallest</mark> number both go into.</li>
+<li><b>BIDMAS</b>: Brackets, Indices, Division and Multiplication, Addition and Subtraction. <code>2 + 3 × 4 = 14</code>, <mark class="x">not 20</mark>.</li>
+</ul>
+<h3>Negative numbers</h3>
+<ul>
+<li>Minus a minus is a plus: <code>5 − (−3) = 8</code>.</li>
+<li>× and ÷: <mark>same signs give a positive</mark>, different signs give a negative. <code>−4 × −3 = 12</code>, <code>−4 × 3 = −12</code>.</li>
+</ul>
+<h3>Fractions</h3>
+<div class="steps"><b>Adding and subtracting</b><ol>
+<li>Find a number both bottoms go into.</li>
+<li>Change each fraction so it has that bottom (multiply top and bottom by the same thing).</li>
+<li>Add or subtract <mark>the tops only</mark>.</li>
+<li>Simplify.</li>
+</ol></div>
+<p class="trap"><b>Trap:</b> 1/2 + 1/3 is not 2/5. Never add the bottoms. It is 3/6 + 2/6 = 5/6.</p>
+<ul>
+<li><b>Multiply</b>: tops × tops, bottoms × bottoms. <b>Divide</b>: <mark>flip the second fraction, then multiply</mark>.</li>
+<li><b>Fraction of an amount</b>: divide by the bottom, multiply by the top. 3/5 of 40: 40 ÷ 5 = 8, 8 × 3 = 24.</li>
+</ul>
+<details class="try"><summary>Try it: 2/3 + 1/4</summary><p>Both go into 12. 2/3 = 8/12 and 1/4 = 3/12. 8 + 3 = 11, so <b>11/12</b>.</p></details>
+<h3>Fractions, decimals, percentages</h3>
+<table>
+<tr><th>Fraction</th><td>1/2</td><td>1/4</td><td>3/4</td><td>1/5</td><td>1/10</td><td>1/8</td><td>1/3</td></tr>
+<tr><th>Decimal</th><td>0.5</td><td>0.25</td><td>0.75</td><td>0.2</td><td>0.1</td><td>0.125</td><td>0.333…</td></tr>
+<tr><th>Percentage</th><td>50%</td><td>25%</td><td>75%</td><td>20%</td><td>10%</td><td>12.5%</td><td>33.3…%</td></tr>
+</table>
+<h3>Percentages without a calculator</h3>
+<div class="steps"><b>Build it from 10%</b><ol>
+<li>10% = divide by 10.</li>
+<li>5% = half of 10%. 1% = divide by 100.</li>
+<li>Add the pieces you need: 35% = 10% + 10% + 10% + 5%.</li>
+</ol></div>
+<h3>Powers and standard form</h3>
+<ul>
+<li>Index laws (same base): multiply → <mark>add</mark> the powers. Divide → <mark>subtract</mark>. Power of a power → <mark>multiply</mark>.</li>
+<li><code>a⁰ = 1</code>. A negative power means "one over": <code>2⁻³ = 1/8</code>, <mark class="x">not −8</mark>.</li>
+<li><b>Standard form</b>: <code>A × 10ⁿ</code> where <mark>A is at least 1 and less than 10</mark>. 4,700,000 = 4.7 × 10⁶. 0.0047 = 4.7 × 10⁻³.</li>
+</ul>
+<h3>Rounding</h3>
+<ul>
+<li><b>Decimal places</b>: count digits after the point.</li>
+<li><b>Significant figures</b>: <mark>start counting at the first digit that is not zero</mark>. Keep the number the same size: 38,472 to 2 s.f. is 38,000.</li>
+<li>Look at the next digit: 5 or more rounds up.</li>
+</ul>
+</section>
+
+<section class="wk" data-title="2 Algebra">
+<h2 id="alg">2 Algebra</h2>
+<h3>The basics</h3>
+<ul>
+<li><code>x + x = 2x</code> but <code>x × x = x²</code>. <mark class="x">These are the two most mixed-up lines in the exam.</mark></li>
+<li><b>Collect like terms</b>: 3a + 2b − a + 4b = 2a + 6b. You cannot join a and b into "ab".</li>
+<li><b>Substitution</b>: swap the letter for the number, in brackets if it is negative. If a = −3 then a² = (−3)² = <mark>9</mark>.</li>
+</ul>
+<h3>Expanding brackets</h3>
+<ul>
+<li>Single: multiply <mark>everything</mark> inside by the thing outside. 3(x + 4) = 3x + 12.</li>
+<li>Double: every term in the first times every term in the second. (x + 3)(x + 5) = x² + 5x + 3x + 15 = x² + 8x + 15.</li>
+</ul>
+<p class="trap"><b>Trap:</b> (x + 3)² is not x² + 9. Write it as (x + 3)(x + 3) = x² + 6x + 9.</p>
+<h3>Factorising</h3>
+<ul>
+<li>Common factor: 6x + 9 = 3(2x + 3). Take out the <mark>biggest</mark> thing that goes into every term.</li>
+</ul>
+<div class="steps"><b>Quadratics: x² + bx + c</b><ol>
+<li>Find two numbers that <mark>multiply to c</mark> and <mark>add to b</mark>.</li>
+<li>Put them in the brackets: (x + first)(x + second).</li>
+<li>Check by expanding.</li>
+</ol></div>
+<details class="try"><summary>Try it: factorise x² − 2x − 15</summary><p>Multiply to −15 and add to −2: that is −5 and 3. <b>(x − 5)(x + 3)</b>.</p></details>
+<h3>Solving equations</h3>
+<div class="steps"><b>Do the same to both sides</b><ol>
+<li>If x is on both sides, get all the x terms onto one side first.</li>
+<li>Undo the + or −.</li>
+<li>Undo the × or ÷.</li>
+<li>Put your answer back into the equation to check.</li>
+</ol></div>
+<ul>
+<li><b>Inequalities</b> work the same way, and the answer keeps its sign: x &lt; 4. <mark class="x">Multiply or divide by a negative and the sign flips.</mark></li>
+<li><b>Simultaneous equations</b>: make one letter match, add or subtract to remove it, solve, substitute back.</li>
+</ul>
+<h3>Sequences</h3>
+<div class="steps"><b>nth term of a sequence that goes up by the same amount</b><ol>
+<li>Find the difference. It goes in front of n. (5, 8, 11, 14: difference 3, so 3n.)</li>
+<li>Compare 3n with the first term: 3 × 1 = 3, you need 5, so add 2.</li>
+<li>nth term = 3n + 2. Check with n = 2: 8.</li>
+</ol></div>
+<p class="trap"><b>Trap:</b> "n + 3" is not the answer. That only says how to get the next term.</p>
+<h3>Straight lines</h3>
+<ul>
+<li><code>y = mx + c</code>: <mark>m is the gradient</mark>, <mark>c is where it crosses the y-axis</mark>.</li>
+<li>Gradient = change in y ÷ change in x. Downhill from left to right is negative.</li>
+<li>Parallel lines have the <mark>same gradient</mark>.</li>
+</ul>
+</section>
+
+<section class="wk" data-title="3 Ratio and proportion">
+<h2 id="ratio">3 Ratio, proportion and rates of change</h2>
+<h3>Ratio</h3>
+<div class="steps"><b>Share £60 in the ratio 2 : 3</b><ol>
+<li>Add the parts: 2 + 3 = 5.</li>
+<li>One part: 60 ÷ 5 = 12.</li>
+<li>Multiply: 2 × 12 = £24 and 3 × 12 = £36.</li>
+<li>Check they add back to £60.</li>
+</ol></div>
+<p class="trap"><b>Trap:</b> read whether you are given the <b>total</b> or <b>one person's share</b>. "A : B = 2 : 3 and A gets £24" means 2 parts = £24, so one part = £12. Do not divide £24 by 5.</p>
+<ul>
+<li>Ratio 2 : 3 means the fractions are <mark>2/5 and 3/5</mark>, <mark class="x">not 2/3</mark>.</li>
+</ul>
+<h3>Proportion</h3>
+<ul>
+<li><b>Find one first.</b> 6 people need 300 g, so 1 person needs 50 g, so 10 people need 500 g.</li>
+<li>Direct proportion: double one, the other doubles. Inverse proportion: double one, the other halves.</li>
+</ul>
+<h3>Percentage change</h3>
+<table>
+<tr><th>Question</th><th>Method</th></tr>
+<tr><td>Increase £80 by 15%</td><td>× 1.15 (or find 15% and add)</td></tr>
+<tr><td>Decrease £80 by 15%</td><td>× 0.85 (or find 15% and subtract)</td></tr>
+<tr><td>£80 rises to £92. Percentage increase?</td><td>change ÷ <mark>original</mark> × 100 = 12 ÷ 80 × 100 = 15%</td></tr>
+<tr><td>After a 15% rise it costs £92. Before?</td><td><mark>÷ 1.15</mark> = £80 (reverse percentage)</td></tr>
+<tr><td>£500 at 3% compound interest for 2 years</td><td>500 × 1.03² = £530.45</td></tr>
+</table>
+<p class="trap"><b>Trap:</b> for a reverse percentage, do not take the percentage off the new price. 15% of £92 is not the same as 15% of the original.</p>
+<h3>Speed, density</h3>
+<ul>
+<li><code>speed = distance ÷ time</code>. <code>density = mass ÷ volume</code>. The units tell you: km/h is km ÷ hours.</li>
+<li>Time must be in hours for km/h: <mark>30 minutes = 0.5 hours</mark>, 15 minutes = 0.25, 45 minutes = 0.75. <mark class="x">1 hour 30 minutes is not 1.3 hours.</mark></li>
+</ul>
+</section>
+
+<section class="wk" data-title="4 Geometry and measures">
+<h2 id="geo">4 Geometry and measures</h2>
+<h3>Angle facts</h3>
+<table>
+<tr><th>Where</th><th>Rule</th></tr>
+<tr><td>On a straight line</td><td>add to 180°</td></tr>
+<tr><td>Round a point</td><td>add to 360°</td></tr>
+<tr><td>Vertically opposite</td><td>equal</td></tr>
+<tr><td>In a triangle</td><td>add to 180°</td></tr>
+<tr><td>In a quadrilateral</td><td>add to 360°</td></tr>
+<tr><td>Parallel lines: alternate (Z)</td><td>equal</td></tr>
+<tr><td>Parallel lines: corresponding (F)</td><td>equal</td></tr>
+<tr><td>Parallel lines: co-interior (C)</td><td>add to 180°</td></tr>
+</table>
+<ul>
+<li>Isosceles triangle: <mark>two equal sides and two equal angles</mark>.</li>
+<li>"Give a reason" questions need the words in this table, not just the number.</li>
+</ul>
+<h3>Polygons</h3>
+<ul>
+<li>Interior angles add to <code>(n − 2) × 180°</code>. Hexagon: 4 × 180 = 720°.</li>
+<li>Exterior angles <mark>always add to 360°</mark>. Regular polygon: each exterior = 360 ÷ n, each interior = 180 − exterior.</li>
+</ul>
+<h3>Area, perimeter, volume</h3>
+<ul>
+<li>Perimeter: <mark>add the sides</mark>. Area: the space inside, in cm². Volume: in cm³.</li>
+<li>Triangle: ½ × base × <mark>perpendicular</mark> height. A sloping side is not the height.</li>
+<li>Circle: area πr², circumference πd. <mark class="x">Halve the diameter before you square.</mark> "In terms of π" means leave π in: 25π.</li>
+<li>Prism: area of the end face × length.</li>
+</ul>
+<h3>Pythagoras (right-angled triangles, sides only)</h3>
+<div class="steps"><b>a² + b² = c²</b><ol>
+<li>Find the longest side: it is opposite the right angle.</li>
+<li>Finding the <b>longest</b> side: square the other two, <mark>add</mark>, square root.</li>
+<li>Finding a <b>shorter</b> side: square both, <mark>subtract</mark>, square root.</li>
+<li>Sense check: the longest side must still be the longest.</li>
+</ol></div>
+<h3>Trigonometry (right-angled triangles, with an angle)</h3>
+<div class="steps"><b>SOH CAH TOA</b><ol>
+<li>Label the sides from the angle: <b>O</b>pposite it, <b>A</b>djacent (next to it), <b>H</b>ypotenuse (longest).</li>
+<li>Tick the side you have and the side you want. That picks sin, cos or tan.</li>
+<li>Write the formula, put the numbers in, rearrange.</li>
+<li>Calculator in degrees.</li>
+</ol></div>
+<h3>Transformations</h3>
+<table>
+<tr><th>Type</th><th>You must give</th></tr>
+<tr><td>Translation</td><td>a vector</td></tr>
+<tr><td>Reflection</td><td>the mirror line (e.g. x = 2)</td></tr>
+<tr><td>Rotation</td><td>centre, angle, direction</td></tr>
+<tr><td>Enlargement</td><td>centre and scale factor</td></tr>
+</table>
+</section>
+
+<section class="wk" data-title="5 Probability">
+<h2 id="prob">5 Probability</h2>
+<ul>
+<li>A probability is from <mark>0 (impossible) to 1 (certain)</mark>. Write it as a fraction, decimal or percentage, <mark class="x">never as "1 in 4" or a ratio</mark>.</li>
+<li><code>P(event) = ways it can happen ÷ total number of outcomes</code>.</li>
+<li>All the outcomes add to 1, so <code>P(not A) = 1 − P(A)</code>.</li>
+<li><b>Expected number</b> = probability × number of trials.</li>
+<li><b>Relative frequency</b> = times it happened ÷ number of trials. More trials = a better estimate.</li>
+</ul>
+<h3>Two events</h3>
+<ul>
+<li><b>AND</b>: <mark>multiply</mark> (along the branches of a tree diagram).</li>
+<li><b>OR</b>: <mark>add</mark> (the ends of the branches you want).</li>
+<li><b>Without replacement</b>: the second fraction changes. One fewer on the bottom, and one fewer on top if it is the same colour.</li>
+</ul>
+<details class="try"><summary>Try it: 3 red and 2 blue counters, take two without replacement. P(both red)?</summary><p>First red 3/5. Then 2 reds left out of 4: 2/4. Multiply: 3/5 × 2/4 = 6/20 = <b>3/10</b>.</p></details>
+</section>
+
+<section class="wk" data-title="6 Statistics">
+<h2 id="stat">6 Statistics</h2>
+<h3>Averages and spread</h3>
+<table>
+<tr><th>Measure</th><th>How</th></tr>
+<tr><td><b>Mean</b></td><td>add them all, divide by how many</td></tr>
+<tr><td><b>Median</b></td><td><mark>put them in order</mark>, take the middle (two middles: halfway between them)</td></tr>
+<tr><td><b>Mode</b></td><td>the most common</td></tr>
+<tr><td><b>Range</b></td><td>biggest − smallest. Measures spread, <mark class="x">not an average</mark></td></tr>
+</table>
+<ul>
+<li>One very large or small value (an outlier) drags the <b>mean</b>. The median copes better.</li>
+<li>Missing number from a mean: total = mean × how many, then subtract what you know.</li>
+</ul>
+<h3>Mean from a frequency table</h3>
+<div class="steps"><b>Method</b><ol>
+<li>Add a column: value × frequency.</li>
+<li>Add up that column (the total of everything).</li>
+<li>Add up the frequency column (how many there are).</li>
+<li>Divide: total ÷ <mark>total frequency</mark>.</li>
+</ol></div>
+<p class="trap"><b>Trap:</b> do not divide by the number of rows. Grouped data: use the midpoint of each group, and the answer is an estimate.</p>
+<h3>Charts</h3>
+<ul>
+<li>Pie chart: angle = frequency ÷ total × 360.</li>
+<li>Scatter graph: positive correlation (both go up), negative (one up, one down), none. Draw the line of best fit through the middle of the points with a ruler.</li>
+</ul>
+</section>
+</main>
+
+<script src="../engine.js"></script>
+<script src="kit.js"></script>
+<script>boot()</script>
+</body>
+</html>
