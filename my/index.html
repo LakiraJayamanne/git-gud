@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<title>My kit: git gud</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=JetBrains+Mono:wght@400..800&display=swap">
+<link rel="stylesheet" href="../engine.css">
+<link rel="stylesheet" href="../kit.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../theme.js"></script>
+</head>
+<body>
+
+<!-- theme.js lays out a notes page the moment it loads, before this kit has been fetched, so the notes are only
+     put in the page (as #v-notes) once the kit is here: they are then a plain list of sections. -->
+<div id="wait" style="max-width:860px;margin:12vh auto;padding:0 24px"><h1 id="title">Loading your kit…</h1><p class="muted" id="sub"></p></div>
+
+<script src="../engine.js"></script>
+<script>
+// A kit drafted from a person's own notes (make.html), kept as one file in their own private space. This page
+// reads it, lays out its notes, and hands the rest to the same engine every kit uses. ?demo shows an example.
+(async()=>{
+  const K=window.studyKit, P=new URLSearchParams(location.search), name=(P.get('k')||'').replace(/[^\w.-]/g,'');
+  const stop=(head,why)=>{ document.querySelector('#title').textContent=head; document.querySelector('#sub').innerHTML=why };
+  let kit;
+  try{
+    if(P.has('demo')) kit=await (await fetch('demo.json')).json();
+    else{
+      for(let i=0;i<40&&!K?.user;i++) await new Promise(r=>setTimeout(r,100));   // the sign-in is restored a moment after the page loads
+      if(!K?.user) return stop('Sign in to open your kit','Your kits are private to your account. Sign in from <a href="../make.html">Make a kit</a>, then open it again.');
+      const r=await K.sb.storage.from('sources').download(`${K.user.id}/_kits/kit/${name}`);
+      if(r.error) return stop('That kit is not here','It may have been deleted. Your kits are listed on <a href="../make.html">Make a kit</a>.');
+      kit=JSON.parse(await r.data.text());
+    }
+    if(kit?.v!==1||!Array.isArray(kit.bank)||kit.bank.length<1||!kit.topics) throw new Error('shape');
+  }catch{ return stop('This kit could not be read','The file is damaged. Make it again from <a href="../make.html">Make a kit</a>.') }
+
+  document.title=kit.title+': git gud';
+  const notes=document.createElement('main'), head=document.createElement('header'), h1=document.createElement('h1'), sub=document.createElement('p');
+  notes.id='v-notes'; head.style.cssText='display:grid;gap:10px'; sub.className='muted'; h1.textContent=kit.title;
+  sub.textContent=`Drafted by a language model from your own notes${kit.sources?.length?' ('+kit.sources.join(', ')+')':''}. It can be wrong: if an answer surprises you, check your notes, and use "Report" on the question.`;
+  head.append(h1,sub); notes.append(head); document.querySelector('#wait').replaceWith(notes);
+  const keys=Object.keys(kit.topics), SECTION={};
+  keys.forEach((t,i)=>{ const s=document.createElement('section'), h=document.createElement('h2'), ul=document.createElement('ul');
+    s.className='wk'; s.dataset.title=`${i+1} ${kit.topics[t]}`; h.textContent=`${i+1} ${kit.topics[t]}`; SECTION[i+1]=t;
+    for(const p of kit.notes.find(n=>n.topic===t)?.points||[]){ const li=document.createElement('li'); li.textContent=p; ul.append(li) }
+    s.append(h,ul); notes.append(s) });
+
+  // what the engine expects a kit file to define
+  const n=kit.bank.length, full=Math.min(30,n), short=Math.min(10,n);
+  window.KIT={id:'my-'+(name||'demo').replace(/\.txt$/,''),title:kit.title,weeks:keys.map(t=>[kit.topics[t],[t]]),
+    mockNote:'A mixed paper from this kit. It is marked on this device and is not on any leaderboard.',
+    mockSize:[full,Math.max(5,Math.round(full*1.2)),short,Math.max(3,Math.round(short*1.2))],
+    mock:whole=>shuf(BANK).slice(0,whole?full:short)};
+  window.TOPICS=kit.topics; window.BANK=kit.bank; window.CARDS=kit.cards||[]; window.SECTION_TOPIC=SECTION;
+  boot();
+})();
+</script>
+</body>
+</html>

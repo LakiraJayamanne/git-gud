@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<title>Make a kit: git gud</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=JetBrains+Mono:wght@400..800&display=swap">
+<style>
+:root{--bg:#f7f3f9;--surface:#fff;--sunk:#efe9f5;--fg:#262033;--muted:#6b6480;--line:#e2dbec;--ink:#1d1a2b;--amber:#f0a030;--good:#0f8f76;--bad:#c9304f;--link:#9a5a00;
+--sans:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#1d1a2b;--surface:#28243a;--sunk:#221f33;--fg:#f2edf7;--muted:#aaa2c0;--line:#3a3552;--amber:#ffbd69;--good:#57cdb0;--bad:#ff8fa0;--link:#ffbd69;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs,17px)/1.55 var(--sans)}
+.wrap{max-width:860px;margin:0 auto;padding:0 24px 60px}
+a{color:var(--link)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:6px}
+.top{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:22px 0}
+.top b{font:800 1.15rem var(--mono);letter-spacing:-.02em;margin-right:auto}
+.top b a{color:inherit;text-decoration:none}
+.top b span{color:var(--link)}
+.top>a{font:500 .95rem var(--mono);text-decoration:none;color:var(--muted)}
+.top>a:hover{color:var(--fg)}
+h1{font:800 clamp(1.6rem,3.4vw,2.3rem)/1.15 var(--mono);letter-spacing:-.03em;margin:4vh 0 8px}
+h2{font:600 .9rem var(--mono);margin:0}
+.lede{color:var(--muted);margin:0 0 26px;max-width:40em}
+.card{border:1px solid var(--line);border-radius:20px;background:var(--surface);margin:0 0 20px;overflow:hidden}
+.card>h2{padding:14px 20px;background:var(--sunk);border-bottom:1px solid var(--line)}
+.card>.in{padding:16px 20px;display:grid;gap:12px}
+.item{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:12px 20px;border-top:1px solid var(--line);min-width:0}
+.item:first-of-type{border-top:0}
+.item>span:first-child{flex:1 1 14em;min-width:0;overflow-wrap:anywhere}
+.item strong{font:700 1rem var(--mono)}
+.item small,.note{color:var(--muted);font-size:.9rem}
+.item small{display:block}
+.note{margin:0}
+button,select{font:600 .88rem var(--mono);padding:8px 18px;border-radius:999px;border:1px solid var(--amber);background:var(--amber);color:var(--ink);cursor:pointer}
+button.quiet,select{background:var(--surface);color:var(--fg);border-color:var(--line)}
+button.danger{background:none;color:var(--bad);border-color:var(--line)}
+select{padding:8px 12px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.tabs{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 20px}
+.tabs button{background:var(--surface);color:var(--fg);border-color:var(--line)}
+.tabs button[aria-pressed=true]{background:var(--amber);color:var(--ink);border-color:var(--amber)}
+.check{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.check li{display:flex;gap:10px;align-items:baseline}
+.check li::before{content:"\25CB";color:var(--muted);font-family:var(--mono)}
+.check li.have::before{content:"\2713";color:var(--good);font-weight:800}
+.check li.have{color:var(--muted)}
+.drop{border:2px dashed var(--line);border-radius:14px;padding:18px;text-align:center}
+.drop.over{border-color:var(--amber);background:color-mix(in srgb,var(--amber) 12%,var(--surface))}
+#say{min-height:1.5em;margin:0 0 14px;color:var(--bad)}
+</style>
+<script src="theme.js"></script>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><b><a href="./"><span aria-hidden="true">$ </span>git gud</a></b><a href="./#kits">Kits</a><a href="files.html">My files</a><a href="make.html">Make a kit</a></header>
+<main id="main"><p class="note">Loading…</p></main>
+<p id="say" role="status"></p>
+</div>
+<script type="module">
+// Make a kit: a person's own notes in, a private kit out. The files are read here in the browser and only their
+// words are sent on (to the `draft` function, which asks a language model and checks the answer). The kit comes
+// back as one file kept in that person's own space: <user id>/_kits/kit/<name>.txt, covered by the same
+// "own files" rules as My files, and removed with the account.
+const $=s=>document.querySelector(s), K=window.studyKit, main=$('#main');
+const esc=s=>String(s??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+const say=t=>$('#say').textContent=t||'';
+const CDN='https://cdn.jsdelivr.net/npm/', PDF=CDN+'pdfjs-dist@4.10.38/build/', MOST=60000;   // characters read from one file
+const unxml=s=>s.replace(/<\/(a:p|w:p)>/g,'\n').replace(/<[^>]+>/g,'').replace(/&lt;/g,'<').replace(/&gt;/g,'>').replace(/&quot;/g,'"').replace(/&apos;/g,"'").replace(/&amp;/g,'&');
+
+// the words in one file. ponytail: text only. A scanned page or a photo has no words to read; that needs OCR.
+async function textOf(file){
+  const ext=file.name.split('.').pop().toLowerCase();
+  if(ext==='txt'||ext==='md') return (await file.text()).slice(0,MOST);
+  if(ext==='pdf'){ const pdfjs=await import(PDF+'pdf.min.mjs'); pdfjs.GlobalWorkerOptions.workerSrc=PDF+'pdf.worker.min.mjs';
+    const doc=await pdfjs.getDocument({data:await file.arrayBuffer()}).promise; let out='';
+    for(let i=1;i<=doc.numPages&&out.length<MOST;i++) out+=(await (await doc.getPage(i)).getTextContent()).items.map(x=>x.str).join(' ')+'\n';
+    return out }
+  if(ext==='pptx'||ext==='docx'){ const {default:JSZip}=await import(CDN+'jszip@3.10.1/+esm'), zip=await JSZip.loadAsync(await file.arrayBuffer()), num=n=>+(n.match(/(\d+)\.xml$/)?.[1]||0);
+    const parts=Object.keys(zip.files).filter(n=>ext==='pptx'?/^ppt\/slides\/slide\d+\.xml$/.test(n):n==='word/document.xml').sort((a,b)=>num(a)-num(b));
+    let out=''; for(const n of parts){ if(out.length>=MOST) break; out+=unxml(await zip.file(n).async('string'))+'\n' }
+    return out }
+  throw new Error(`${file.name}: only PDF, PowerPoint (.pptx), Word (.docx) and text files can be read.`);
+}
+const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'').slice(0,40)||'kit';
+const pretty=n=>n.replace(/-[a-z0-9]+\.txt$/,'').replace(/-/g,' ');
+
+let seen; addEventListener('sk-auth',()=>{ const now=(K.user?.id||'')+'/'+(K.profile?.name||''); if(now!==seen){seen=now; render()} });
+
+async function render(){
+  say('');
+  if(!K.user||!K.profile){
+    main.innerHTML=`<h1>Make a kit</h1><p class="lede">Give it your own notes or slides and get back flashcards, a quiz and a mock on them, private to you. It needs an account, so your kits can be kept apart from everyone else's.</p>
+      <p class="row"><button id="in">${K.user?'Choose a display name':'Sign in or create an account'}</button><a href="my/?demo">See an example kit</a></p>`;
+    $('#in').onclick=()=>K.account(); return }
+  const store=K.sb.storage.from('sources'), folder=`${K.user.id}/_kits/kit`;
+  const {data,error}=await store.list(folder,{limit:200,sortBy:{column:'created_at',order:'desc'}});
+  if(error){ main.innerHTML='<h1>Make a kit</h1><p class="lede">Kits from your own notes are not switched on yet. Check back soon.</p>'; return }
+  const kits=(data||[]).filter(f=>f.name.endsWith('.txt'));
+  main.innerHTML=`<h1>Make a kit</h1><p class="lede">Give it your own notes or slides and get back key points, flashcards, a quiz, a daily five and a mock on them. Only you can see it.</p>
+    <div class="card"><h2>New kit</h2><div class="in">
+      <label class="row">Name <input id="title" maxlength="60" placeholder="e.g. Biology paper 1" style="flex:1 1 14em;font:inherit;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--fg)"></label>
+      <div class="drop" id="drop"><p class="note">Drop your notes here, or choose them: PDF, PowerPoint, Word or text. Several files make one kit.</p>
+        <div class="row" style="justify-content:center;margin-top:10px"><input type="file" id="up" multiple accept=".pdf,.pptx,.docx,.txt,.md" aria-label="Notes to make the kit from"></div></div>
+      <p class="row"><button id="go">Make the kit</button><span class="note" id="busy" role="status"></span></p>
+      <p class="note">How it works: the words in your files are read on this device and sent to a language model, which writes the questions. The files themselves are not uploaded or kept. Scanned pages and photos cannot be read yet. <b>A model can get things wrong</b>: if an answer surprises you, trust your notes. Only use material you are allowed to use for your own study. Up to 5 kits a day.</p></div></div>
+    <div class="card"><h2>My kits · ${kits.length}</h2>${kits.length?kits.map(f=>`<div class="item"><span><strong>${esc(pretty(f.name))}</strong><small>made ${new Date(f.created_at).toLocaleDateString(undefined,{day:'numeric',month:'short',year:'numeric'})}</small></span>
+      <a href="my/?k=${encodeURIComponent(f.name)}"><button type="button" class="quiet">Open</button></a><button type="button" class="danger" data-rm="${esc(f.name)}">Delete</button></div>`).join('')
+      :'<div class="in"><p class="note">None yet. <a href="my/?demo">See an example kit</a>.</p></div>'}</div>`;
+  const drop=$('#drop'), up=$('#up'), busy=$('#busy');
+  drop.ondragover=e=>{e.preventDefault(); drop.classList.add('over')}; drop.ondragleave=()=>drop.classList.remove('over');
+  drop.ondrop=e=>{ e.preventDefault(); drop.classList.remove('over'); up.files=e.dataTransfer.files };
+  main.onclick=async e=>{ const rm=e.target.closest('[data-rm]')?.dataset.rm;
+    if(rm&&confirm('Delete this kit? Your progress on it stays on this device, but the kit itself cannot be brought back.')){ const r=await store.remove([`${folder}/${rm}`]); await render(); if(r.error) say('Could not delete the kit: '+r.error.message) } };
+  $('#go').onclick=async()=>{
+    const title=$('#title').value.trim(), files=[...up.files]; say('');
+    if(title.length<2) return say('Give the kit a name first.');
+    if(!files.length) return say('Choose at least one file of notes.');
+    $('#go').disabled=true;
+    try{
+      let text=''; for(const f of files){ busy.textContent=`Reading ${f.name}…`; text+=`\n\n# ${f.name}\n`+await textOf(f) }
+      text=text.replace(/[ \t]+/g,' ').replace(/\n{3,}/g,'\n\n').trim();
+      if(text.length<400) throw new Error('Not enough words could be read from those files. If they are scans or photos, they cannot be read yet.');
+      busy.textContent='Writing your kit. This can take a minute…';
+      const r=await K.sb.functions.invoke('draft',{body:{title,text,sources:files.map(f=>f.name)}});
+      if(r.error){ let why=''; try{ why=(await r.error.context.json()).error }catch{} throw new Error(why||'Kits from your own notes are not switched on yet. Check back soon.') }
+      const name=`${slug(title)}-${Date.now().toString(36)}.txt`;
+      const put=await store.upload(`${folder}/${name}`,new Blob([JSON.stringify(r.data.kit)],{type:'text/plain'}));
+      if(put.error) throw new Error('The kit was written but could not be saved: '+put.error.message);
+      location.href='my/?k='+encodeURIComponent(name);
+    }catch(err){ busy.textContent=''; $('#go').disabled=false; say(err.message||'Something went wrong. Try again.') }
+  };
+}
+render();
+
+// ?selftest: the readers, on files built here (a text file and a tiny .docx-shaped zip need no fixtures)
+if(new URLSearchParams(location.search).has('selftest')){
+  const {default:JSZip}=await import(CDN+'jszip@3.10.1/+esm'), zip=new JSZip();
+  zip.file('word/document.xml','<w:document><w:p><w:r><w:t>First &amp; line</w:t></w:r></w:p><w:p><w:r><w:t>Second</w:t></w:r></w:p></w:document>');
+  const docx=new File([await zip.generateAsync({type:'blob'})],'a.docx'), slides=new JSZip();
+  slides.file('ppt/slides/slide10.xml','<p:sld><a:p><a:r><a:t>ten</a:t></a:r></a:p></p:sld>'); slides.file('ppt/slides/slide2.xml','<p:sld><a:p><a:r><a:t>two</a:t></a:r></a:p></p:sld>');
+  const pptx=new File([await slides.generateAsync({type:'blob'})],'b.pptx');
+  const got=[await textOf(new File(['plain words'],'n.txt')),await textOf(docx),await textOf(pptx),await textOf(new File(['x'],'p.png')).catch(e=>e.message)];
+  const ok=got[0]==='plain words'&&got[1].trim()==='First & line\nSecond'&&got[2].trim().split(/\s+/).join(' ')==='two ten'&&/only PDF/.test(got[3])&&slug(' Biology: Paper 1! ')==='biology-paper-1'&&pretty('biology-paper-1-mabc12.txt')==='biology paper 1';
+  console.assert(ok,JSON.stringify(got)); document.title=ok?'selftest ok':'SELFTEST FAILED '+JSON.stringify(got);
+}
+</script>
+</body>
+</html>
