@@ -137,11 +137,12 @@
 <dt>PCB</dt><dd>the OS's record of a process: PID, state, program counter, registers, memory info, open files</dd>
 <dt>Zombie</dt><dd><mark>finished, but its parent has not read the exit status</mark> with wait(). <mark class="x">It is not running</mark></dd>
 <dt>Context switch</dt><dd>save one process's registers to its PCB, restore another's. Caused by I/O, a timer interrupt, or a higher-priority process</dd>
+<dt>Time-sharing</dt><dd>one core, switched so fast that every program seems to run at once</dd>
 <dt>User mode</dt><dd>restricted. Applications run here</dd>
 <dt>Kernel mode</dt><dd>full control of the hardware. The OS runs here</dd>
 <dt>System call</dt><dd>how a program asks the OS for something: user → kernel → user</dd>
 </dl>
-<div class="trap"><b>System call ≠ context switch.</b> A system call changes the <em>mode</em>, and the same process can carry on. A context switch changes the <em>process</em>.</div>
+<div class="trap"><b>System call ≠ context switch.</b> A system call changes the <em>mode</em>, and the same process can carry on. A context switch changes the <em>process</em>.<br><b>Timer interrupt ≠ context switch.</b> The interrupt gives the OS the CPU back. The switch saves one process and restores another.</div>
 <h3>Creating processes in Python (Lab 2)</h3>
 <table>
 <tr><th>Call</th><th>Does</th></tr>
@@ -325,6 +326,7 @@ threads = [threading.Thread(target=worker) for _ in range(4)]
 for t in threads: t.start()        # start them all
 for t in threads: t.join()         # then wait for them all</pre>
 <div class="trap"><b>join() does not prevent a race.</b> It waits for a thread to <em>finish</em>. Only the lock controls who is in the critical section. Checking outside the lock is still a race: the answer can be out of date before you act on it.</div>
+<p>Lock the <b>whole</b> read, change, write. Leave out any one step and an update can still be lost.</p>
 <h3>Where the joins go (Lab 3)</h3>
 <table>
 <tr><th>Order</th><th>What happens</th><th>Shared total</th></tr>

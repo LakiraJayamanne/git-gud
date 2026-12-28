@@ -3,6 +3,7 @@
 //   node scripts/test-co2101-final.mjs
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {posix as path} from 'node:path';
 const read=f=>readFileSync(f,'utf8');
 const K=new Function([read('engine.js'),read('co2101/kit.js'),read('co2101-final/kit.js'),
   'return {KIT,TOPICS,SECTION_TOPIC,BANK,CARDS,GENS,FILLGENS,genFill,buildPaper,paperAt,mark,strip,mockSize,fcfs,stcf,rr,stats,mean}'].join('\n'))();
@@ -54,6 +55,10 @@ const CHECK={
   blocks:c=>assert.ok(c.ans*c.size>=c.bytes&&(c.ans-1)*c.size<c.bytes), offset:c=>assert.equal(c.ans-c.a,c.b),
   chmod:c=>assert.equal([...c.d].map(d=>bin(+d,3)).join(''),c.ans.replace(/[rwx]/g,'1').replace(/-/g,'0')),
   fork:c=>{ let n=1; for(let i=0;i<c.n;i++) n+=n; assert.equal(n,c.ans) }, forkprint:c=>{ let procs=1, lines=0; for(let i=0;i<c.a;i++) lines+=procs; for(let i=0;i<c.f;i++) procs*=2; for(let i=0;i<c.b;i++) lines+=procs; assert.equal(lines,c.ans) },
+  forkvar:c=>{ const mem={parent:{x:c.v}}; mem.child={...mem.parent}; if(c.set) mem.child.x=c.kid; else mem.child.x+=c.d; assert.equal(mem[c.parent?'parent':'child'].x,c.ans) },
+  redir:c=>{ let file=''; c.w.forEach((x,i)=>{ if(c.op[i]==='>') file=''; file+=x+'\n' }); assert.equal(file.trim().split('\n').join(', '),c.ans) },
+  cd:c=>assert.equal(path.resolve('/'+c.p.join('/'),'../'.repeat(c.up)+c.into),c.ans),
+  argcount:c=>{ let n=0; const v={}; for(const x of c.w) v[++n]=x; assert.equal(`${v[c.i]}${c.sep}${n}`,c.ans) },
   wait:c=>assert.equal(c.cpu*1e9*(c.ms/1000)/1e6,c.ans),
   states:c=>assert.equal(['Running','Waiting','Ready','Running','Ready'][c.n-1],c.ans),
   race:c=>{ let x=c.x0; const r={}; for(const [t,op] of c.ops) if(op==='read') r[t]=x; else if(op==='add') r[t]+=c.add[t]; else x=r[t]; assert.equal(x,c.ans) },
