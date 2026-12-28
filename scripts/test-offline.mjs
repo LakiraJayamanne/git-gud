@@ -23,6 +23,7 @@ try{
   await go('co2101-final/'); ok(!(await ev(`caches.open('git-gud').then(c=>c.keys()).then(k=>k.map(r=>r.url).filter(u=>u.includes('supabase.co')).length)`)),'nothing from the accounts server is saved');
   down=true; await send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:-1,uploadThroughput:-1}); errors.length=0;
   await go(''); ok(await ev(`document.querySelectorAll('#kits .kit').length`)>=5,'offline: home page opens');
+  await go('calendar.html'); ok(await ev(`!!document.querySelector('#cal .empty button')`),'offline: calendar opens');
   for(const k of ['co2101-final','co2101','co2102','co2301','gcse-maths','co2123']){ await go(k+'/?x=1'); ok(await ev(`!!document.querySelector('main')&&document.body.innerText.length>800`),`offline: ${k} opens`) }
   await go('co2101-final/'); await ev(`[...document.querySelectorAll('.bar button')].find(b=>b.textContent.includes('Mock')).click()`); await sleep(500);
   await ev(`[...document.querySelectorAll('#mbox .btn')].find(b=>b.textContent.startsWith('Full length')).click()`); await sleep(4000);

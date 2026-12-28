@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<title>Calendar: git gud</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=JetBrains+Mono:wght@400..800&display=swap">
+<style>
+:root{--bg:#f7f3f9;--surface:#fff;--sunk:#efe9f5;--fg:#262033;--muted:#6b6480;--line:#e2dbec;--ink:#1d1a2b;--amber:#f0a030;--good:#0f8f76;--bad:#c9304f;--link:#9a5a00;
+--sans:"Atkinson Hyperlegible Next","Atkinson Hyperlegible",system-ui,sans-serif;--mono:"JetBrains Mono",ui-monospace,Consolas,monospace}
+@media (prefers-color-scheme:dark){:root{--bg:#1d1a2b;--surface:#28243a;--sunk:#221f33;--fg:#f2edf7;--muted:#aaa2c0;--line:#3a3552;--amber:#ffbd69;--good:#57cdb0;--bad:#ff8fa0;--link:#ffbd69;color-scheme:dark}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:var(--fs,17px)/1.55 var(--sans)}
+.wrap{max-width:1180px;margin:0 auto;padding:0 24px 60px}
+a{color:var(--link)}
+:focus-visible{outline:2px solid var(--amber);outline-offset:3px;border-radius:6px}
+.top{display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center;padding:22px 0}
+.top b{font:800 1.15rem var(--mono);letter-spacing:-.02em;margin-right:auto}
+.top b a{color:inherit;text-decoration:none}
+.top b span{color:var(--link)}
+.top>a{font:500 .95rem var(--mono);text-decoration:none;color:var(--muted)}
+.top>a:hover{color:var(--fg)}
+h1{font:800 clamp(1.6rem,3.4vw,2.3rem)/1.15 var(--mono);letter-spacing:-.03em;margin:4vh 0 8px}
+h2{font:600 .9rem var(--mono);margin:0}
+.lede{color:var(--muted);margin:0 0 26px;max-width:40em}
+.card{border:1px solid var(--line);border-radius:20px;background:var(--surface);margin:0 0 20px;overflow:hidden}
+.card>h2{padding:14px 20px;background:var(--sunk);border-bottom:1px solid var(--line)}
+.card>.in{padding:16px 20px;display:grid;gap:12px}
+button{font:600 .88rem var(--mono);padding:8px 18px;border-radius:999px;border:1px solid var(--amber);background:var(--amber);color:var(--ink);cursor:pointer}
+button.quiet{background:var(--surface);color:var(--fg);border-color:var(--line)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.note{margin:0;color:var(--muted);font-size:.9rem}
+#bar{margin:0 0 16px}#bar h2{font:700 1.1rem var(--mono);margin:0 auto 0 6px}
+.week{display:grid;grid-template-columns:3.4em repeat(var(--n),minmax(0,1fr));border:1px solid var(--line);border-radius:20px;background:var(--surface);overflow:hidden}
+.hd{padding:10px 12px;background:var(--sunk);border-bottom:1px solid var(--line);font:600 .85rem var(--mono);color:var(--muted)}
+.hd.now{color:var(--link)}
+.hours,.day{position:relative;height:calc(var(--h)*64px)}
+.hours span{position:absolute;right:8px;transform:translateY(-50%);font:500 .75rem var(--mono);color:var(--muted)}
+.day{border-left:1px solid var(--line);background:repeating-linear-gradient(var(--line) 0 1px,transparent 1px 64px)}
+.ev{position:absolute;display:block;overflow:hidden;padding:5px 9px;border-radius:8px;border-left:4px solid var(--c);background:color-mix(in srgb,var(--c) 17%,var(--surface));color:var(--fg);text-decoration:none;font-size:.8rem;line-height:1.3}
+.ev b{display:block;font:700 .82rem/1.3 var(--mono)}.ev span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.ev i{font-style:normal;color:var(--muted)}
+.ev.exam{background:var(--amber);border-color:var(--ink);color:var(--ink)}.ev.exam i{color:inherit}
+a.ev:hover{outline:2px solid var(--c)}
+.line{position:absolute;left:0;right:0;height:2px;background:var(--bad);z-index:2}
+.empty{padding:34px 24px;border:1px dashed var(--line);border-radius:20px;display:grid;gap:14px;justify-items:start}
+.empty p{margin:0}
+.list{display:none}
+#foot{margin-top:18px}
+details{margin-top:18px}summary{cursor:pointer;font-weight:600}ol{line-height:1.8}
+@media (max-width:760px){.week{display:none}.list{display:grid;gap:18px}.list h3{font:600 .9rem var(--mono);margin:0 0 8px;color:var(--muted)}.list h3.now{color:var(--link)}
+.list .ev{position:static;margin:0 0 8px;padding:10px 14px;font-size:.92rem}.list .ev b{font-size:.95rem}.list .ev span{white-space:normal}#bar h2{order:-1;width:100%;margin:0}}
+</style>
+<script src="theme.js"></script>
+</head>
+<body>
+<div class="wrap">
+<header class="top"><b><a href="./"><span aria-hidden="true">$ </span>git gud</a></b><a href="./#kits">Kits</a><a href="calendar.html">Calendar</a><a href="files.html">My files</a></header>
+<main>
+<h1>Calendar</h1>
+<div class="row" id="bar"></div>
+<div id="cal"></div>
+<div class="row" id="foot"></div>
+<div id="how"></div>
+</main>
+</div>
+<script src="exams.js"></script>
+<script>
+const $=s=>document.querySelector(s), el=(t,c,s)=>{ const n=document.createElement(t); if(c) n.className=c; if(s!=null) n.textContent=s; return n };
+const btn=(label,fn,quiet=true)=>{ const b=el('button',quiet?'quiet':'',label); b.type='button'; b.onclick=fn; return b };
+const DAY=864e5, addDays=(d,n)=>{ const x=new Date(d); x.setDate(x.getDate()+n); return x }, monday=t=>{ const d=new Date(t); d.setHours(0,0,0,0); return addDays(d,-((d.getDay()+6)%7)) };
+const fmt=(t,o)=>new Date(t).toLocaleDateString('en-GB',o), hm=t=>new Date(t).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}), mins=t=>{ const d=new Date(t); return d.getHours()*60+d.getMinutes() };
+const COLS=['#2bb596','#8f7dff','#4f8ff7','#f0708a','#c98a2b','#6aa84f','#b06fd0'];
+const file=el('input'); file.type='file'; file.accept='.ics,text/calendar'; file.hidden=true; document.body.append(file);
+file.onchange=async()=>{ if(!file.files[0]) return; const m=await addCalendar(file.files[0]); file.value=''; draw(m) };
+let from=monday(Date.now());
+function block(x,colour){ const kit=KIT_FOR[x.code.toLowerCase()], n=el(kit?'a':'div','ev'+(x.exam?' exam':'')); if(kit) n.href=kit+'/'; n.style.setProperty('--c',colour);
+  const when=x.timed?hm(x.at)+(x.to?'\u2013'+hm(x.to):''):'All day'; n.append(el('b','',[x.code,x.kind].filter(Boolean).join(' ')||x.title)); if(x.code||x.kind) n.append(el('span','',x.title)); const w=el('span'); w.append(el('i','',when+(x.where?' \u00B7 '+x.where:''))); n.append(w);
+  n.title=[x.title,x.kind,when,x.where,kit?'Opens the kit':''].filter(Boolean).join('\n'); return n }
+// events that overlap share the width of the day: each goes in the first free lane of its clump
+function lanes(list){ let clump=[], end=0; const done=()=>{ const n=Math.max(...clump.map(x=>x.lane))+1; clump.forEach(x=>x.of=n); clump=[] };
+  const out=list.map(x=>({x,s:mins(x.at),e:Math.max(mins(x.at)+30,x.to&&x.to-x.at<DAY?mins(x.at)+(x.to-x.at)/6e4:mins(x.at)+60)}));
+  for(const o of out){ if(clump.length&&o.s>=end){ done(); end=0 } o.lane=0; while(clump.some(c=>c.lane===o.lane&&c.e>o.s)) o.lane++; clump.push(o); end=Math.max(end,o.e) } if(clump.length) done(); return out }
+function draw(msg){ const all=loadCalendar(), cal=$('#cal'), bar=$('#bar'), foot=$('#foot'), now=Date.now(); cal.replaceChildren(); bar.replaceChildren(); foot.replaceChildren(); $('#how').replaceChildren();
+  const say=el('p','note',msg||(all.length?'Kept in this browser. If something changes, add a new file.':KEPT)); say.setAttribute('role','status');
+  if(!all.length){ const e=el('div','empty'); e.append(el('p','','See your lectures, labs and exams in one place, each linked to its kit.'),btn('Add my calendar',()=>file.click(),false),say); cal.append(e);
+    const d=el('details'), ol=el('ol'); d.open=true; d.append(el('summary','','How to get the file from Outlook')); HOW.forEach(s=>ol.append(el('li','',s))); d.append(ol); $('#how').append(d); return }
+  const codes=[...new Set(all.map(x=>x.code||x.title))], colour=x=>COLS[codes.indexOf(x.code||x.title)%COLS.length], to=addDays(from,7), week=all.filter(x=>x.at>=+from&&x.at<+to), go=t=>{ from=monday(t); draw() };
+  const last=addDays(from,6), same=from.getMonth()===last.getMonth(), prev=btn('\u2039',()=>go(addDays(from,-7))), next=btn('\u203A',()=>go(addDays(from,7))); prev.setAttribute('aria-label','Week before'); next.setAttribute('aria-label','Week after');
+  const h=el('h2','',fmt(from,same?{day:'numeric'}:{day:'numeric',month:'long'})+'\u2013'+fmt(last,{day:'numeric',month:'long',year:'numeric'})); h.setAttribute('aria-live','polite'); bar.append(prev,btn('Today',()=>go(now)),next,h);
+  const exam=all.find(x=>x.exam&&x.at>now); if(exam){ const n=daysTo(exam.at); bar.append(btn(`${exam.kind} ${n<1?'today':n===1?'tomorrow':`in ${n} days`}: ${exam.code||exam.title}`,()=>go(exam.at),false)) }
+  if(!week.length){ const e=el('div','empty'), nx=all.find(x=>x.at>=+to); e.append(el('p','','Nothing on this week.')); if(nx) e.append(btn('Next: '+fmt(nx.at,{weekday:'long',day:'numeric',month:'long'}),()=>go(nx.at))); cal.append(e) }
+  else { const days=[0,1,2,3,4,5,6].map(i=>addDays(from,i)).filter((d,i)=>i<5||week.some(x=>x.at>=+d&&x.at<+addDays(d,1))), on=d=>week.filter(x=>x.at>=+d&&x.at<+addDays(d,1)), today=d=>new Date(now).toDateString()===d.toDateString();
+    const timed=week.filter(x=>x.timed), h0=Math.min(9,...timed.map(x=>Math.floor(mins(x.at)/60))), h1=Math.min(24,Math.max(17,...lanes(timed).map(o=>Math.ceil(o.e/60))));
+    const g=el('div','week'), hours=el('div','hours'); g.style.setProperty('--n',days.length); g.style.setProperty('--h',h1-h0); g.append(el('div','hd'));
+    days.forEach(d=>g.append(el('div','hd'+(today(d)?' now':''),fmt(d,{weekday:'short',day:'numeric'})+(on(d).some(x=>!x.timed)?' \u00B7 '+on(d).filter(x=>!x.timed).map(x=>x.title).join(', '):''))));
+    for(let k=h0+1;k<h1;k++){ const s=el('span','',String(k).padStart(2,'0')+':00'); s.style.top=(k-h0)*64+'px'; hours.append(s) } g.append(hours);
+    const list=el('div','list');
+    days.forEach(d=>{ const col=el('div','day'); lanes(on(d).filter(x=>x.timed)).forEach(o=>{ const b=block(o.x,colour(o.x)); Object.assign(b.style,{top:(o.s/60-h0)*64+1+'px',height:Math.min(o.e/60,h1)*64-o.s/60*64-3+'px',left:`calc(${100*o.lane/o.of}% + 3px)`,width:`calc(${100/o.of}% - 6px)`}); col.append(b) });
+      if(today(d)&&mins(now)/60>h0&&mins(now)/60<h1){ const l=el('div','line'); l.style.top=(mins(now)/60-h0)*64+'px'; col.append(l) } g.append(col);
+      if(on(d).length){ const s=el('section'); s.append(el('h3',today(d)?'now':'',fmt(d,{weekday:'long',day:'numeric',month:'long'}))); on(d).forEach(x=>s.append(block(x,colour(x)))); list.append(s) } });
+    cal.append(g,list) }
+  foot.append(btn('Update from a new file',()=>file.click()),btn('Remove',()=>{ localStorage.removeItem(CAL_KEY); draw('Removed.') }),say) }
+draw();
+</script>
+</body>
+</html>
