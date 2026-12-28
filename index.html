@@ -201,6 +201,7 @@ html.calm{scroll-behavior:auto}
 <section id="kits">
   <h2>Select a kit</h2>
   <div class="list">
+    <a class="kit" href="co2101-final/"><strong>CO2101 Final Exam<small>Whole module, January</small></strong><div class="tags"><span>Notes</span><span>Flashcards</span><span>Quiz</span><span>Practice drill</span><span>Written answers</span><span>Timed mocks</span></div><em>Play &#9656;</em></a>
     <a class="kit" href="co2101/"><strong>CO2101 Networking<small>Class test 2</small></strong><div class="tags"><span>Notes</span><span>Flashcards</span><span>Quiz</span><span>Practice drill</span><span>Timed mocks</span></div><em>Play &#9656;</em></a>
     <a class="kit" href="co2301/"><strong>CO2301 Project Management<small>Online test</small></strong><div class="tags"><span>Notes</span><span>Flashcards</span><span>Quiz</span><span>Calculation drill</span><span>Timed mocks</span></div><em>Play &#9656;</em></a>
     <a class="kit" href="co2102/"><strong>CO2102 Databases<small>Class test</small></strong><div class="tags"><span>Notes</span><span>Flashcards</span><span>Quiz</span><span>Query drill</span><span>Timed mocks</span></div><em>Play &#9656;</em></a>
@@ -248,11 +249,12 @@ if(location.hash) history.replaceState(null,'',location.pathname+location.search
 
 // The hero panel. A new visitor gets the sign-in box. Once there is work in the log it becomes a question from the kit
 // and topic worked on last, read from that kit's own question bank.
-const KITS=['co2101','co2102','co2301','gcse-maths'];   // kits whose kit.js holds a bank this panel can read
+const KITS=['co2101-final','co2101','co2102','co2301','gcse-maths'];   // kits whose kit.js holds a bank this panel can read
 const panel=$('#try'), shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const banks={}; let heroMode='';
 async function bank(id){ if(banks[id]) return banks[id];
-  const src=await (await fetch(id+'/kit.js')).text();   // the kit file only needs these three helpers from the engine to load
+  const get=async k=>{ const s=await (await fetch(k+'/kit.js')).text(), base=s.match(/^\/\/ extends (\S+)/); return (base?await get(base[1])+'\n':'')+s };   // a kit can be built on top of another
+  const src=await get(id);   // the kit file only needs these three helpers from the engine to load
   return banks[id]=new Function('shuf','pick','rnd',src+'\nreturn {TOPICS,BANK}')(shuffle,a=>a[Math.random()*a.length|0],(lo,hi)=>lo+(Math.random()*(hi-lo+1)|0)) }
 function lastWork(){ const A=window.studyKit?.act; if(!A) return null;
   if(A.last&&KITS.includes(A.last.kit)) return A.last;
@@ -310,7 +312,7 @@ const K=window.studyKit;
 if(K){
   const t=K.totals(), TOPIC={model:'Relational model',er:'ER modelling',norm:'Normalisation',sql:'SQL querying',sub:'Subqueries',join:'Joins',keys:'Keys in SQL',alter:'ALTER TABLE',grant:'GRANT and roles',trig:'Triggers',sec:'Security'};
   // every kit's review queue, and whether today's five minutes are done on each
-  const KIT_IDS=['co2101','co2301','co2102','gcse-maths'], day=new Date().toLocaleDateString('en-CA'); let dueN=0;
+  const KIT_IDS=['co2101-final','co2101','co2301','co2102','gcse-maths'], day=new Date().toLocaleDateString('en-CA'); let dueN=0;
   for(const id of KIT_IDS) try{dueN+=Object.values(JSON.parse(localStorage.getItem('sk.due.'+id))||{}).filter(d=>d.at<=Date.now()).length}catch{}
   $('#daily').innerHTML='<span>Daily 5</span>'+KIT_IDS.map(id=>{ let done=false; try{done=localStorage.getItem('sk.daily.'+id)===day}catch{}
     return `<a class="d5${done?' done':''}" href="${id}/?daily">${id.toUpperCase().replace("-"," ")} ${done?'✓':'▶'}</a>` }).join('');

@@ -95,7 +95,7 @@ function harden(q){
 function paperAt(full,lvl){
   const was=level; level=LEVELS[lvl]?lvl:'normal';
   try{ const fills=level==='nightmare'&&typeof genFill==='function';
-    return (fills?shuf([...BANK.filter(q=>q.t==='fill'),...shuf(FILLGENS).map(f=>genFill(f))]).slice(0,full?50:20):buildPaper(full)).map(harden) }
+    return (fills?shuf([...BANK.filter(q=>q.t==='fill'),...shuf(FILLGENS).map(f=>genFill(f))]).slice(0,mockSize()[full?0:2]):buildPaper(full)).map(harden) }
   finally{ level=was }
 }
 // the four-way switch shown on the quiz, the drill and the mock; `again` re-asks that tab's question
@@ -1338,6 +1338,1660 @@ function genFill(f){const[topic,q,code,a,why,show]=(f||pick(FILLGENS))(); return
 
 return {KIT,TOPICS,BANK,bankKey,mark,buildPaper,paperAt,strip};
 },
+"co2101-final":()=>{
+// The engine behind every kit. A kit page is: a <main id="v-notes"> written to the standard in kit.css,
+// then engine.js, then the kit's own kit.js, then boot(). The kit file defines, as plain globals:
+//   KIT     {id, title} plus optional drillName, drillIntro, mockNote, mock(full,{take,gens})
+//   TOPICS  {key: 'Topic name'}
+//   BANK    questions: {t:'mc'|'multi'|'fill'|'match', topic, q, why, ...} (mc/multi: opts, a; fill: code with ___, a; match: pairs)
+//   CARDS   flashcards: [topicKey, front, back]
+// and optionally gen(topic), GENS, genFill(), tablesNode(tables) for generated questions, and SECTION_TOPIC
+// ({sectionNumber: topicKey}) to put a "quiz yourself" button under each notes section.
+const $=(s,r=document)=>r.querySelector(s);
+const el=(t,c,h)=>{const e=document.createElement(t);if(c)e.className=c;if(h!=null)e.innerHTML=h;return e};
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const shuf=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const pick=a=>a[Math.random()*a.length|0];
+const rnd=(lo,hi)=>lo+(Math.random()*(hi-lo+1)|0);
+const norm=s=>s.trim().replace(/\s+/g,' ').replace(/;$/,'').toLowerCase();
+const sum=a=>a.reduce((x,y)=>x+y,0);
+const FORMATS={mc:'Multiple choice',multi:'Multiple answer',fill:'Fill in the blank',match:'Matching'};
+
+/* ---------- shared with the marking server (supabase/functions/mock): nothing in this block may touch the page ---------- */
+const bankKey=q=>q.q+'|'+(q.sql||q.code||'');
+// one answer marked from 0 to 1. `st` is what a question widget's state() returns.
+function mark(q,st){
+  if(!st) return 0;
+  // Partial marks, as the real tests give them: a share for each blank, pair or right option.
+  if(q.t==='mc') return st.sel?.length===1&&st.sel[0]===q.a?1:0;
+  // Multiple answer: each right tick earns a share and each wrong tick loses one, never below zero, so ticking everything scores nothing.
+  if(q.t==='multi'){ const right=new Set(q.a), sel=[...new Set(st.sel||[])], hit=sel.filter(x=>right.has(x)).length; return Math.max(0,hit-(sel.length-hit))/right.size }
+  if(q.t==='fill') return q.a.filter((ok,i)=>ok.includes(norm(String(st.vals?.[i]??'')))).length/q.a.length;
+  return q.pairs.filter((p,i)=>st.vals?.[i]===p[1]).length/q.pairs.length;
+}
+// A mock paper. A kit can lay out its own with KIT.mock; otherwise it is generated questions (if the kit has any) plus a random draw from the bank.
+const mockSize=()=>KIT.mockSize||[50,60,20,25];   // [full questions, full minutes, short questions, short minutes]
+function buildPaper(full){
+  const take=(t,n)=>shuf(BANK.filter(q=>q.t===t)).slice(0,n), gens=n=>Array.from({length:n},()=>gen()), N=mockSize()[full?0:2], G=full?14:8;
+  const paper=KIT.mock?KIT.mock(full,{take,gens}):typeof gen==='function'?[...gens(G),...shuf(BANK).slice(0,N-G)]:shuf(BANK).slice(0,N);
+  return KIT.mockOrdered?paper:shuf(paper);   // mockOrdered: the kit lays its paper out in sections, like the real one
+}
+// the same question with its answer removed, for sending to someone who is about to sit it
+function strip(q){ const {a,why,key,show,...rest}=q; if(q.t==='match'){rest.rights=q.rights||shuf(q.pairs.map(p=>p[1])); rest.pairs=q.pairs.map(p=>[p[0]])} return rest }
+
+/* ---------- difficulty ---------- */
+// One setting, kept in this browser, used by the quiz, the drill and practice mocks. harden() returns an adjusted
+// copy of a question and never changes the original:
+//   easy       fill-ins get a word bank; multiple choice loses one wrong option; multiple answer says how many are right
+//   normal     the question as written
+//   hard       fill-ins lose two more keywords; "what does this return" has no options, you type the result;
+//              matching gains two decoys; the quiz leans towards the harder formats
+//   nightmare  fill-ins only, with every structural keyword of the query blanked
+const LEVELS={easy:'Easy',normal:'Normal',hard:'Hard',nightmare:'Nightmare'};
+let level=(()=>{try{const v=localStorage.getItem('sk.level'); return LEVELS[v]?v:'normal'}catch{return 'normal'}})();
+const tough=()=>level==='hard'||level==='nightmare';
+// Keywords whose place in a query is fixed by SQL's grammar, so a blank there has exactly one right answer.
+// (Not AND/OR, ASC/DESC, LEFT/INNER or the aggregates: the question would have to say which, and it was not written to.)
+const STRUCTURAL=['GROUP BY','ORDER BY','INSERT INTO','DELETE FROM','ALTER TABLE','CREATE TRIGGER','FOR EACH ROW','FOREIGN KEY','REFERENCES','SELECT','FROM','WHERE','HAVING','JOIN','ON','VALUES','SET'];
+const STRUCT_RE=new RegExp('\\b('+STRUCTURAL.map(k=>k.replace(/ /g,'\\s+')).join('|')+')\\b','g');
+const WORD_BANK=['WHERE','HAVING','GROUP BY','ORDER BY','DISTINCT','LIKE','IN','BETWEEN','JOIN','ON','ASC','DESC','SET','VALUES','INTO','FROM','AND','OR'];
+function hardenFill(q){
+  if(level==='easy'){ const right=q.show||q.a.map(x=>x[0].toUpperCase()), decoys=shuf((KIT.wordBank||WORD_BANK).filter(w=>!right.includes(w))).slice(0,3);   // a kit that is not SQL brings its own words
+    return {...q,bank:shuf([...new Set(right),...decoys])} }
+  // the query as pieces of text and blanks, then cut more blanks out of the text
+  const parts=q.code.split('___'), pieces=[]; parts.forEach((t,i)=>{pieces.push({t}); if(i<parts.length-1) pieces.push({a:q.a[i]})});
+  const found=[]; pieces.forEach((p,pi)=>{ if(p.t==null) return; let m; STRUCT_RE.lastIndex=0; while((m=STRUCT_RE.exec(p.t))) found.push({pi,at:m.index,len:m[0].length,kw:m[0].replace(/\s+/g,' ')}) });
+  const cut=level==='nightmare'?found:shuf(found).slice(0,2); if(!cut.length) return q;
+  let code='', a=[];
+  pieces.forEach((p,pi)=>{ if(p.t==null){code+='___'; a.push(p.a); return}
+    let pos=0; cut.filter(c=>c.pi===pi).sort((x,y)=>x.at-y.at).forEach(c=>{code+=p.t.slice(pos,c.at)+'___'; a.push([c.kw.toLowerCase()]); pos=c.at+c.len}); code+=p.t.slice(pos) });
+  return {...q,code,a,hint:`${a.length} keywords are missing. Write them in capitals; the spelling has to be exact.`};
+}
+function harden(q){
+  if(level==='normal'||!q) return q;
+  if(q.t==='fill') return hardenFill(q);
+  if(q.t==='mc'){
+    if(level==='easy'){ const drop=pick(q.opts.map((_,i)=>i).filter(i=>i!==q.a)); return {...q,opts:q.opts.filter((_,i)=>i!==drop),a:q.a-(drop<q.a?1:0)} }
+    // a calculation that carries its accepted typed answers: take the options away
+    if(q.typed) return {...q,t:'fill',code:'Answer: ___',a:[q.typed.map(norm)],show:[q.typed[0]],hint:KIT.typeHint||'No options this time: work it out and type the answer.'};
+    // a query with a short, plain result: take the options away and have it typed
+    const ans=String(q.opts[q.a]);
+    if(q.sql&&!q.pickOnly&&/^[\w .,'-]{1,40}$/.test(ans)&&!/^(no rows|null|none|an error)/i.test(ans))   // pickOnly: an answer that only makes sense as a choice
+      return {...q,t:'fill',code:'Result: ___',a:[[norm(ans)]],show:[ans],hint:KIT.typeHint||'No options this time: type the result exactly as the query would return it.'};
+    return q;
+  }
+  if(q.t==='multi') return level==='easy'?{...q,hint:`${q.a.length} of these are correct.`}:q;
+  if(q.t==='match'&&tough()&&!q.rights){ const own=q.pairs.map(p=>p[1]);
+    // two extra wrong answers, from the same topic when it has them: a decoy from another topic gives itself away
+    const from=same=>shuf(BANK.filter(b=>b.t==='match'&&b!==q&&(b.topic===q.topic)===same).flatMap(b=>b.pairs.map(p=>p[1])).filter(r=>!own.includes(r)));
+    const decoys=[...new Set([...from(true),...from(false)])].slice(0,2);
+    return {...q,rights:shuf([...own,...decoys])} }
+  return q;
+}
+// A whole mock paper at a given difficulty; Nightmare is fill-ins only. Shared with the marking server, which
+// rebuilds the same paper from a seed, so it must not touch the page.
+function paperAt(full,lvl){
+  const was=level; level=LEVELS[lvl]?lvl:'normal';
+  try{ const fills=level==='nightmare'&&typeof genFill==='function';
+    return (fills?shuf([...BANK.filter(q=>q.t==='fill'),...shuf(FILLGENS).map(f=>genFill(f))]).slice(0,mockSize()[full?0:2]):buildPaper(full)).map(harden) }
+  finally{ level=was }
+}
+// the four-way switch shown on the quiz, the drill and the mock; `again` re-asks that tab's question
+function levelPicker(again){
+  const row=el('div','levels'); row.setAttribute('role','group'); row.setAttribute('aria-label','Difficulty');
+  const paint=()=>{ row.innerHTML='<span>Difficulty</span>'; Object.entries(LEVELS).forEach(([k,name])=>{ const b=el('button','chip',name); b.type='button'; b.setAttribute('aria-pressed',k===level);
+    b.onclick=()=>{ if(k===level) return; level=k; try{localStorage.setItem('sk.level',k)}catch{} dispatchEvent(new Event('sk-level')); again?.() }; row.append(b) }) };
+  addEventListener('sk-level',paint); paint(); return row;
+}
+
+const TABS_HTML=`<main id="v-cards" hidden>
+  <div class="ctl">
+    <select id="ctopic" aria-label="Topic"></select>
+    <button class="btn" id="creset">Restart deck</button>
+    <span class="statline" id="cstat"></span>
+  </div>
+  <button class="card" id="card"></button>
+  <div class="ctl" style="justify-content:center">
+    <button class="btn bad" id="cagain">Again</button>
+    <button class="btn good" id="cgot">Got it</button>
+  </div>
+</main>
+
+<main id="v-quiz" hidden>
+  <div class="ctl">
+    <select id="qtopic" aria-label="Topic"></select>
+    <select id="qfmt" aria-label="Question type">
+      <option value="all">All question types</option>
+      <option value="mc">Multiple choice</option>
+      <option value="multi">Multiple answer</option>
+      <option value="fill">Fill in the blank</option>
+      <option value="match">Matching</option>
+    </select>
+    <span class="statline" id="qstat"></span>
+  </div>
+  <div class="qbox" id="qbox"></div>
+</main>
+
+<main id="v-drill" hidden>
+  <p class="muted"></p>
+  <div class="ctl"><span class="statline" id="dstat"></span></div>
+  <div class="qbox" id="dbox"></div>
+</main>
+
+<main id="v-mock" hidden>
+  <div class="qbox" id="mbox"></div>
+</main>`;
+
+function boot(){
+const HAS_GEN=typeof gen==='function', HAS_FILL=typeof genFill==='function';
+const views=['notes','cards','quiz',...(HAS_GEN?['drill']:[]),'mock'];
+const TAB_NAME={notes:'Notes',cards:'Flashcards',quiz:'Quiz',drill:KIT.drillName||'Drill',mock:'Mock test'};
+document.body.prepend(el('div','bar',`<div class="bar-in"><span class="brand"><a class="home" href="../" aria-label="git gud home" title="git gud home"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-8 9 8"/><path d="M5 10v10h5v-6h4v6h5V10"/></svg></a>${esc(KIT.title)}</span>${views.map((v,i)=>`<button class="tab" data-view="${v}" aria-selected="${i===0}">${TAB_NAME[v]}</button>`).join('')}</div>`));
+$('#v-notes').insertAdjacentHTML('afterend',TABS_HTML);
+$('#v-drill p').textContent=KIT.drillIntro||'Every question here is freshly generated, so no two are the same.';
+
+/* ---------- one question on screen ---------- */
+// Wraps the selected text in <mark class="hl">, one text node at a time so a selection can cross table cells.
+function highlightSelection(box){
+  const sel=getSelection(); if(!sel.rangeCount||sel.isCollapsed) return;
+  const range=sel.getRangeAt(0); if(!box.contains(range.commonAncestorContainer)) return;
+  const walker=document.createTreeWalker(box,NodeFilter.SHOW_TEXT,{acceptNode:n=>range.intersectsNode(n)&&n.parentElement.closest('.qt,pre,.tbls')&&!n.parentElement.closest('mark.hl')?NodeFilter.FILTER_ACCEPT:NodeFilter.FILTER_REJECT});
+  const nodes=[]; while(walker.nextNode()) nodes.push(walker.currentNode);
+  nodes.forEach(n=>{ const from=n===range.startContainer?range.startOffset:0, to=n===range.endContainer?range.endOffset:n.length;
+    if(to<=from||!n.data.slice(from,to).trim()) return;
+    const part=n.splitText(from); part.splitText(to-from); const m=el('mark','hl'); part.replaceWith(m); m.append(part) });
+  sel.removeAllRanges();
+}
+function widget(q,st){
+  const box=el('div','qw'); let done=false, api;
+  if(q.tables&&typeof tablesNode==='function') box.append(tablesNode(q.tables));
+  box.append(el('p','qt',q.q));
+  if(q.sql) box.append(el('pre',null,esc(q.sql)));
+  // highlighter: select words in the question, the query or the tables and they stay marked; click a mark to clear it
+  const hlParts=()=>[...box.querySelectorAll(':scope>.qt,:scope>pre,:scope>.tbls')];
+  if(st?.hl) hlParts().forEach((n,i)=>{ if(st.hl[i]!=null) n.innerHTML=st.hl[i] });
+  const hlState=()=>box.querySelector('mark.hl')?{hl:hlParts().map(n=>n.innerHTML)}:{};
+  box.addEventListener('mouseup',()=>highlightSelection(box));
+  box.addEventListener('click',e=>{const m=e.target.closest('mark.hl'); if(m&&getSelection().isCollapsed) m.replaceWith(...m.childNodes)});
+  if(q.t==='mc'||q.t==='multi'){
+    const order=st?.order||(q.fixed?q.opts.map((_,i)=>i):shuf(q.opts.map((_,i)=>i)));
+    const sel=new Set(st?.sel||[]), correct=new Set(q.t==='mc'?[q.a]:q.a);
+    if(q.t==='multi') box.append(el('p','muted small','Select all that apply.'+(q.hint?' '+q.hint:'')));
+    const wrap=el('div','opts');
+    const btns=order.map((oi,k)=>{
+      const b=el('button','opt',`<span class="l">${'ABCDEF'[k]}</span><span>${q.opts[oi]}</span>`);
+      b.setAttribute('aria-pressed',sel.has(oi));
+      b.onclick=()=>{ if(done) return;
+        if(q.t==='mc'){sel.clear();sel.add(oi)} else sel.has(oi)?sel.delete(oi):sel.add(oi);
+        btns.forEach((x,i)=>x.setAttribute('aria-pressed',sel.has(order[i]))) };
+      wrap.append(b); return b });
+    box.append(wrap);
+    api={state:()=>({order,sel:[...sel],...hlState()}),
+      score:()=>mark(q,api.state()),
+      reveal(){btns.forEach((b,i)=>{const oi=order[i]; if(correct.has(oi)) b.classList.add('right'); else if(sel.has(oi)) b.classList.add('wrong')});
+        if(q.t==='multi'){ // say which options were judged right, so a part mark can be traced
+          const L=i=>'ABCDEF'[i], missed=order.map((oi,i)=>correct.has(oi)&&!sel.has(oi)?L(i):'').filter(Boolean), extra=order.map((oi,i)=>!correct.has(oi)&&sel.has(oi)?L(i):'').filter(Boolean);
+          box.append(el('p','small',`You judged ${order.length-missed.length-extra.length} of ${order.length} options correctly.`+(missed.length?` Missed: ${missed.join(', ')}.`:'')+(extra.length?` Ticked wrongly: ${extra.join(', ')}.`:''))) }}};
+  } else if(q.t==='fill'){
+    const line=el('div','fillc'), inputs=[];
+    q.code.split('___').forEach((part,i,arr)=>{ line.append(document.createTextNode(part));
+      if(i<arr.length-1){const inp=el('input'); inp.autocomplete='off'; inp.spellcheck=false; inp.setAttribute('aria-label','Blank '+(i+1)); inp.value=st?.vals?.[i]||''; inputs.push(inp); line.append(inp)} });
+    box.append(line, el('p','muted small',q.hint||'Type the missing keyword. Write SQL keywords in capitals, as you would in the test; the spelling has to be exact.'));
+    if(q.bank) box.append(el('p','small bank','Word bank: '+q.bank.map(w=>`<code>${esc(w)}</code>`).join(' ')));
+    const ok=i=>q.a[i].includes(norm(inputs[i].value));
+    api={state:()=>({vals:inputs.map(i=>i.value),...hlState()}),
+      score:()=>mark(q,api.state()),
+      reveal(){inputs.forEach((inp,i)=>{inp.classList.add(ok(i)?'right':'wrong'); inp.readOnly=true});
+        box.append(el('p','small','Answer: <code>'+(q.show||q.a.map(x=>x[0].toUpperCase())).map(esc).join('</code>, <code>')+'</code>'))}};
+  } else {
+    const rights=st?.rights||q.rights||shuf(q.pairs.map(p=>p[1])), sels=[];
+    const wrap=el('div');
+    q.pairs.forEach((p,i)=>{ const row=el('div','mrow'); row.append(el('b',null,esc(p[0])));
+      const s=el('select'); s.setAttribute('aria-label','Match for '+p[0]); s.append(new Option('Choose…',''));
+      rights.forEach(r=>s.append(new Option(r,r))); s.value=st?.vals?.[i]||''; sels.push(s); row.append(s); wrap.append(row) });
+    box.append(wrap);
+    api={state:()=>({rights,vals:sels.map(s=>s.value),...hlState()}),
+      score:()=>mark(q,api.state()),
+      reveal(){sels.forEach((s,i)=>{const good=s.value===q.pairs[i][1]; s.classList.add(good?'right':'wrong'); s.disabled=true;
+        if(!good) s.parentNode.append(el('span','fix','Correct: '+esc(q.pairs[i][1])))})}};
+  }
+  const reveal=api.reveal;
+  api.reveal=()=>{ if(done) return; done=true; reveal();
+    const s=api.score(); box.append(el('p','verdict '+(s===1?'ok':'no'),s===1?'Correct':s>0?'Partly correct':'Incorrect'));
+    if(q.why) box.append(el('p','why',q.why));
+    // ponytail: a native prompt for the note; swap for an inline field if people use this a lot
+    const rep=el('button','chip','Report a problem with this question'); rep.style.justifySelf='start';
+    rep.onclick=async()=>{ const note=prompt('What is wrong with this question?'); if(note===null) return;
+      const ok=await window.studyKit?.report(KIT.id,q.q+(q.sql?' | '+q.sql:q.code?' | '+q.code:''),note);
+      rep.textContent=ok?'Reported, thank you':'Could not send the report'; rep.disabled=true };
+    box.append(rep) };
+  api.node=box; return api;
+}
+const label=q=>`${q.review?'Review · ':''}${TOPICS[q.topic]} · ${FORMATS[q.t]}`;
+
+/* ---------- tabs ---------- */
+function show(v){ if(!views.includes(v)) v='notes';
+  views.forEach(x=>{$('#v-'+x).hidden=x!==v});
+  document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.view===v));
+  if(location.hash.slice(1)!==v) history.replaceState(null,'','#'+v);
+  window.scrollTo(0,0);
+}
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>show(t.dataset.view));
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+// notes: contents chips (the phone-width contents list; wider screens get the rail from theme.js)
+if(!$('#toc')) $('#v-notes header')?.append(Object.assign(el('div','toc'),{id:'toc'}));
+document.querySelectorAll('#v-notes .wk').forEach(s=>{const c=el('button','chip',s.querySelector('h2').textContent); c.onclick=()=>s._show?s._show():s.scrollIntoView({behavior:'smooth'}); $('#toc').append(c)});
+
+// notes: each numbered section ends with a button that opens the quiz on that section's topic
+if(typeof SECTION_TOPIC!=='undefined') document.querySelectorAll('#v-notes .wk').forEach(s=>{const t=SECTION_TOPIC[parseInt(s.querySelector('h2')?.textContent)]; if(!t) return;
+  const b=el('button','btn selftest','Quiz yourself on this section'); b.onclick=()=>{$('#qtopic').value=t; show('quiz'); askQuiz()}; s.append(b)});
+
+// notes: the first time through a section, three questions on it stand between you and the next one.
+// A question answered right is done; one answered wrong comes back until it is right. Passing is remembered on this device.
+const PASS_KEY='sk.pass.'+KIT.id, passed=(()=>{try{return JSON.parse(localStorage.getItem(PASS_KEY))||{}}catch{return {}}})();
+if(typeof SECTION_TOPIC!=='undefined'){
+  const secs=[...document.querySelectorAll('#v-notes .wk')].map(s=>[s,SECTION_TOPIC[parseInt(s.querySelector('h2')?.textContent)]]).filter(([,t])=>t&&BANK.some(q=>q.topic===t));
+  const bar=el('progress'), barText=el('span','muted small'), row=el('div','ctl'); row.append(bar,barText); bar.max=secs.length;
+  const paintBar=()=>{ const n=secs.filter(([,t])=>passed[t]).length; bar.value=n; barText.textContent=`${n} of ${secs.length} sections passed` };
+  $('#v-notes header')?.append(row); paintBar();
+  secs.forEach(([s,t])=>{ s._passed=()=>!!passed[t];
+    s._gate=then=>{ const queue=shuf(BANK.filter(q=>q.topic===t)).slice(0,3), N=queue.length; let got=0;
+      const d=el('dialog','gate'), prog=el('progress'), stat=el('span','muted small'), top=el('div','ctl'), body=el('div'), quit=el('button','chip','Back to the notes');
+      prog.max=N; top.append(prog,stat,quit); d.append(el('span','eyebrow','Checkpoint · '+TOPICS[t]),top,body); document.body.append(d);
+      quit.onclick=()=>d.close(); d.onclose=()=>d.remove();
+      const ask=()=>{ prog.value=got; stat.textContent=`${got} of ${N} correct`; body.innerHTML='';
+        if(!queue.length){ passed[t]=1; try{localStorage.setItem(PASS_KEY,JSON.stringify(passed))}catch{}; paintBar(); d.remove(); then(); return }
+        const q=queue[0], w=widget(q), check=el('button','btn primary','Check'), next=el('button','btn primary');
+        body.append(w.node,check);
+        check.onclick=()=>{ w.reveal(); const s=w.score(); record(q,s); queue.shift(); if(s===1) got++; else queue.push(q);   // only a missed question comes back
+          prog.value=got; stat.textContent=`${got} of ${N} correct`;
+          next.textContent=queue.length?(s===1?'Next question':'Next question (this one comes back)'):'Passed: continue'; check.replaceWith(next); next.focus() };
+        next.onclick=ask };
+      ask(); d.showModal() } });
+}
+
+const topicSelect=s=>{s.append(new Option('All topics','all')); Object.entries(TOPICS).forEach(([k,v])=>s.append(new Option(v,k)))};
+
+/* ---------- flashcards ---------- */
+let deck=[], flipped=false, total=0;
+topicSelect($('#ctopic'));
+function dealCards(){const t=$('#ctopic').value; deck=shuf(CARDS.filter(c=>t==='all'||c[0]===t)); total=deck.length; flipped=false; drawCard()}
+function drawCard(){
+  const c=$('#card'), has=deck.length>0;
+  $('#cagain').disabled=$('#cgot').disabled=!has;
+  $('#cstat').textContent=`${total-deck.length} of ${total} done`;
+  if(!has){c.innerHTML='<span class="meta"><span>Deck finished</span></span><span class="q">That is every card in this deck.</span><span class="hint">Restart the deck or pick another topic.</span>'; return}
+  const [t,f,b]=deck[0];
+  c.innerHTML=`<span class="meta"><span>${TOPICS[t]}</span><span>${deck.length} left</span></span><span class="q">${esc(f)}</span>`+(flipped?`<span class="ans">${esc(b)}</span>`:'<span class="hint">Say the answer, then click to check.</span>');
+}
+$('#card').onclick=()=>{ if(deck.length){flipped=!flipped; drawCard()} };
+$('#cagain').onclick=()=>{deck.push(deck.shift()); flipped=false; drawCard()};
+$('#cgot').onclick=()=>{deck.shift(); flipped=false; drawCard()};
+$('#creset').onclick=dealCards; $('#ctopic').onchange=dealCards; dealCards();
+
+/* ---------- spaced review of missed questions (successive relearning) ---------- */
+// A bank question answered wrong comes back after 10 minutes, then after 1, 3 and 7 days of being answered right.
+// ponytail: only the written bank is scheduled; generated questions are never the same twice, so they are logged by topic only.
+BANK.forEach(q=>q.key=bankKey(q));
+const DUE_KEY='sk.due.'+KIT.id, STEPS=[10*60e3,864e5,3*864e5,7*864e5];
+const due=(()=>{try{return JSON.parse(localStorage.getItem(DUE_KEY))||{}}catch{return {}}})();
+const dueNow=()=>BANK.filter(q=>due[q.key]&&due[q.key].at<=Date.now());
+function record(q,s){
+  window.studyKit?.log(KIT.id,q.topic,s);
+  if(!q.key) return;
+  const d=due[q.key];
+  if(s<1) due[q.key]={step:0,at:Date.now()+STEPS[0]};
+  else if(d){ d.step++; if(d.step>=STEPS.length) delete due[q.key]; else d.at=Date.now()+STEPS[d.step] }
+  try{localStorage.setItem(DUE_KEY,JSON.stringify(due))}catch{}
+}
+
+/* ---------- practice loop, shared by Quiz and Query drill ---------- */
+function runner(box,stat,nextQ){
+  let right=0, seen=0, streak=0;
+  const paint=()=>stat.textContent=seen?`${Math.round(right*10)/10} / ${seen} correct · streak ${streak}`:'';
+  function ask(){
+    const q=harden(nextQ()); box.innerHTML='';
+    if(!q){box.append(el('p','muted',level==='nightmare'?'Nightmare is fill-ins only, and this topic has none. Try another topic.':'No questions for that combination. Try another topic or question type.')); return}
+    const w=widget(q), check=el('button','btn primary','Check'), next=el('button','btn primary','Next question');
+    box.append(el('span','eyebrow',label(q)), w.node, check);
+    check.onclick=()=>{w.reveal(); const s=w.score(); record(q,s); seen++; right+=s; streak=s===1?streak+1:0; paint(); check.replaceWith(next); next.focus()};
+    next.onclick=ask;
+  }
+  paint(); return ask;
+}
+
+// quiz
+topicSelect($('#qtopic'));
+const queues={};
+function nextQuizQ(){
+  const topic=$('#qtopic').value, fmt=level==='nightmare'?'fill':$('#qfmt').value, key=topic+'|'+fmt;   // Nightmare is fill-ins only
+  const rv=dueNow().filter(q=>(topic==='all'||q.topic===topic)&&(fmt==='all'||q.t===fmt));
+  if(rv.length) return {...pick(rv),review:true};
+  if(level==='nightmare'&&HAS_FILL&&Math.random()<.65) for(let k=0;k<12;k++){ const g=genFill(); if(topic==='all'||g.topic===topic) return g }
+  const canGen=HAS_GEN&&(fmt==='all'||fmt==='mc')&&(topic==='all'||GENS.some(g=>g[0]===topic));
+  if(!queues[key]||!queues[key].length) queues[key]=shuf(BANK.filter(q=>(topic==='all'||q.topic===topic)&&(fmt==='all'||q.t===fmt)));
+  if(canGen&&(Math.random()<.25||!queues[key].length)) return gen(topic==='all'?null:topic);
+  // on the harder levels, an "all types" quiz reaches for multiple answer, matching and fill-ins before plain multiple choice
+  if(fmt==='all'&&tough()&&Math.random()<.6){ const k=queues[key].findLastIndex(q=>q.t!=='mc'); if(k>=0) return queues[key].splice(k,1)[0] }
+  return queues[key].pop();
+}
+const askQuiz=runner($('#qbox'),$('#qstat'),nextQuizQ);
+let inRoom=false;                                   // while in a room, the quiz box belongs to the room
+const soloAsk=()=>{ if(!inRoom) askQuiz() };
+$('#qtopic').onchange=$('#qfmt').onchange=soloAsk; askQuiz();
+$('#v-quiz').prepend(levelPicker(soloAsk));
+const lockType=()=>{ $('#qfmt').disabled=level==='nightmare'; $('#qfmt').title=level==='nightmare'?'Nightmare is fill-ins only':'' };
+addEventListener('sk-level',lockType); lockType();
+
+/* ---------- daily five and weak spots ---------- */
+// One panel at the top of the Quiz tab. Daily 5: five minutes on the clock, questions due for review first, then
+// everything else you have missed, then your weakest topics. Weak spots: every missed question still in the
+// review queue, by topic, and a button to go through them all now. Kept in this browser, like the rest.
+const DAILY_KEY='sk.daily.'+KIT.id, DAILY_MS=5*60e3, dayToday=()=>new Date().toLocaleDateString('en-CA');
+function dailyQueue(){
+  const T=window.studyKit?.act.topics||{}, seen=new Set(), out=[], add=q=>{ if(!seen.has(q.key)){seen.add(q.key); out.push(q)} };
+  shuf(dueNow()).forEach(q=>add({...q,review:true}));
+  shuf(BANK.filter(q=>due[q.key])).forEach(q=>add({...q,review:true}));
+  // weakest topic first; a topic never tried counts as nearly perfect, so real misses come before guesses
+  Object.keys(TOPICS).map(t=>{const r=T[KIT.id+':'+t]; return [t,r&&r.n?r.c/r.n:.999]}).sort((a,b)=>a[1]-b[1])
+    .forEach(([t])=>shuf(BANK.filter(q=>q.topic===t)).slice(0,6).forEach(add));
+  return out;
+}
+// asks `queue` in order inside `box`; with `ms` it stops handing out questions when the time is up (the one in hand is finished)
+function session(box,queue,ms,finish){
+  let right=0, seen=0; const end=ms?Date.now()+ms:0, clock=el('p','small daily-clock');
+  const tick=end&&setInterval(()=>{ const left=Math.max(0,end-Date.now()); clock.textContent=`${Math.floor(left/6e4)}:${String(Math.floor(left/1e3)%60).padStart(2,'0')} left`+(left?'':' · finish this one') },500);
+  function ask(){
+    let q; while(queue.length&&!(q=harden(queue.shift())));
+    if(!q||(end&&Date.now()>=end)){ clearInterval(tick); return finish(right,seen) }
+    const w=widget(q), check=el('button','btn primary','Check'), next=el('button','btn primary','Next question');
+    box.innerHTML=''; box.append(clock, el('span','eyebrow',label(q)), w.node, check);
+    check.onclick=()=>{ w.reveal(); const s=w.score(); record(q,s); seen++; right+=s; check.replaceWith(next); next.focus() };
+    next.onclick=ask;
+  }
+  ask();
+}
+(()=>{
+  const panel=el('details','room daily'), sum=el('summary'), box=el('div','daily-box'); panel.append(sum,box); $('#v-quiz .ctl').before(panel);
+  const r1=n=>Math.round(n*10)/10, doneToday=()=>{try{return localStorage.getItem(DAILY_KEY)===dayToday()}catch{return false}};
+  const paintSum=()=>{ const n=Object.keys(due).length;
+    sum.textContent=`Daily 5 · ${doneToday()?'done today ✓':'5 minutes'} · ${window.studyKit?.streak()||0} day streak`+(n?` · ${n} weak spot${n===1?'':'s'}`:'') };
+  function menu(note){
+    box.innerHTML=''; paintSum(); if(note) box.append(el('p','daily-note',note));
+    const go=el('button','btn primary',doneToday()?'Do another five minutes':'Start today’s five minutes');
+    go.onclick=()=>session(box,dailyQueue(),DAILY_MS,(right,seen)=>{ if(seen) try{localStorage.setItem(DAILY_KEY,dayToday())}catch{}
+      menu(seen?`${r1(right)} / ${seen} correct in five minutes. ${window.studyKit?.streak()||1} day streak. Anything you missed comes back in ten minutes, then after 1, 3 and 7 days.`:'No questions answered, so today is not ticked off yet.') });
+    box.append(go);
+    const weak=BANK.filter(q=>due[q.key]); if(!weak.length){ box.append(el('p','small','No weak spots yet: a question you get wrong anywhere on this kit lands here until you have got it right four times, spaced out.')); return }
+    const all=el('button','btn',`Review all ${weak.length} weak spot${weak.length===1?'':'s'} now`);
+    all.onclick=()=>session(box,shuf(weak).map(q=>({...q,review:true})),0,(right,seen)=>menu(`${r1(right)} / ${seen} of your weak spots correct.`));
+    box.append(all);
+    const list=el('div','weak'), by={}; weak.forEach(q=>(by[q.topic]??=[]).push(q));
+    Object.entries(by).sort((a,b)=>b[1].length-a[1].length).forEach(([t,qs])=>{
+      const d=el('details'); d.append(el('summary',null,`${esc(TOPICS[t])} · ${qs.length}`));
+      const ul=el('ul'); qs.forEach(q=>{ const li=el('li'); li.textContent=q.q; ul.append(li) }); d.append(ul); list.append(d) });
+    box.append(list);
+  }
+  panel.addEventListener('toggle',()=>{ if(panel.open) menu() }); addEventListener('sk-sync',paintSum); paintSum();
+  // a link from the home page: kit/?daily opens straight on it
+  if(new URLSearchParams(location.search).has('daily')) setTimeout(()=>{ show('quiz'); panel.open=true },0);
+})();
+
+/* ---------- rooms: play the quiz or sit a mock with friends ---------- */
+// Both run over a Supabase Realtime channel named after a four-letter code; nothing is stored. The person who
+// creates a room is the host. Everything received from other players is treated as untrusted text.
+const myId=Math.random().toString(36).slice(2,10);
+// the "name, create, code, join" form shared by both kinds of room; `extra` is an optional control beside Create
+function joinForm(panel,summary,blurb,enter,extra){
+  panel.innerHTML=`<summary>${summary}</summary>`;
+  const K=window.studyKit, name=el('input'), room=el('input'), join=el('button','btn','Join'), make=el('button','btn primary','Create a room'), form=el('div','ctl'), note=el('p','muted small',blurb);
+  name.placeholder='Your name'; name.maxLength=20; name.setAttribute('aria-label','Your name'); name.value=K.profile?.name||localStorage.getItem('sk.nick')||'';
+  room.placeholder='Room code'; room.maxLength=4; room.setAttribute('aria-label','Room code'); room.style.textTransform='uppercase';
+  const go=host=>{ const nm=name.value.trim(), c=host?Array.from({length:4},()=>pick('ABCDEFGHJKLMNPQRSTUVWXYZ')).join(''):room.value.trim().toUpperCase();
+    if(!nm){note.textContent='Type a name first.'; return} if(!host&&!/^[A-Z]{4}$/.test(c)){note.textContent='A room code is four letters.'; return}
+    try{localStorage.setItem('sk.nick',nm)}catch{} enter(c,nm,host) };
+  join.onclick=()=>go(false); make.onclick=()=>go(true); form.append(name,make,...(extra?[extra]:[]),room,join); panel.append(note,form);
+}
+
+// Quiz room: everyone gets the same question at the same moment and it is revealed together. The host's browser
+// picks each question (their topic, type and difficulty) and can set how many questions the game lasts.
+// ponytail: if the host leaves, the room ends; hand-over to another player if rooms get used a lot.
+(()=>{
+  const K=window.studyKit; if(!K?.sb) return;
+  const panel=el('details','room'); $('#qbox').before(panel);
+  let ch=null, isHost=false, code='', n=0, of=0, cur=null, w=null, locked=false, revealed=false, over=false, people={}, answers={}, totals={};
+  const send=(event,payload)=>ch?.send({type:'broadcast',event,payload});
+  const everyone=()=>Object.values(people), r1=v=>Math.round((Number(v)||0)*10)/10;
+  function lobby(msg){
+    const len=el('select'); len.setAttribute('aria-label','Number of questions'); [[10,'10 questions'],[20,'20 questions'],[30,'30 questions'],[0,'No limit']].forEach(([v,t])=>len.append(new Option(t,v)));
+    joinForm(panel,'Play with friends',msg||'Everyone in a room gets the same question at the same time, then the answer is revealed together. One person creates a room, picks how many questions, and shares the four-letter code.',
+      (c,name,host)=>enter(c,name,host,+len.value),len);
+  }
+  function enter(c,name,host,limit){
+    code=c; isHost=host; of=host?limit:0; n=0; cur=w=null; over=false; people={}; answers={}; totals={}; inRoom=true;
+    ch=K.sb.channel('room-'+KIT.id+'-'+c,{config:{broadcast:{self:true}}});
+    ch.on('broadcast',{event:'q'},({payload})=>{ n=payload.n; of=payload.of||0; cur=payload.q; w=widget(cur); locked=revealed=over=false; answers={}; if(n===1) totals={}; paint() })
+      .on('broadcast',{event:'a'},({payload})=>{ if(payload.n!==n||revealed) return; answers[payload.id]=payload.s; paint();
+        if(isHost&&everyone().every(p=>p.id in answers)) send('reveal',{n}) })
+      .on('broadcast',{event:'reveal'},({payload})=>{ if(payload.n!==n||revealed||!w) return; revealed=true; w.node.classList.remove('locked'); w.reveal(); record(cur,w.score());
+        everyone().forEach(p=>totals[p.id]=(totals[p.id]||0)+(Number(answers[p.id])||0)); paint() })
+      .on('broadcast',{event:'end'},()=>{ over=true; paint() })
+      .on('broadcast',{event:'state'},({payload})=>{ if(isHost||payload.to!==myId) return; totals=payload.totals||{}; n=payload.n; of=payload.of||0; answers=payload.answers||{}; revealed=payload.revealed; over=payload.over;
+        if(payload.q&&!w){ cur=payload.q; w=widget(cur); if(revealed){locked=true; w.reveal()} } paint() })
+      .on('presence',{event:'sync'},()=>{ const st=ch.presenceState(), was=people; people={}; Object.values(st).flat().forEach(p=>people[p.id]=p);
+        if(isHost) everyone().filter(p=>!was[p.id]&&p.id!==myId).forEach(p=>send('state',{to:p.id,n,of,q:cur,revealed,over,answers,totals}));   // catch a newcomer up
+        paint() })
+      .subscribe(async status=>{ if(status!=='SUBSCRIBED') return; await ch.track({id:myId,name,host});
+        if(!host) setTimeout(()=>{ if(inRoom&&!everyone().some(p=>p.host)) leave('There is no room with that code right now.') },2500) });
+    panel.open=true; paint();
+  }
+  function leave(msg){ ch?.unsubscribe(); ch=null; inRoom=false; lobby(msg); askQuiz() }
+  function paint(){
+    if(!inRoom) return;
+    panel.innerHTML=`<summary>Room ${esc(code)}</summary>`;
+    const ranked=everyone().sort((a,b)=>(totals[b.id]||0)-(totals[a.id]||0)), who=el('div','ctl players');
+    ranked.forEach(p=>who.append(el('span','chip'+(p.id in answers&&!revealed?' in':''),`${esc(p.name)}${p.host?' (host)':''} · ${r1(totals[p.id])}`)));
+    const out=el('button','btn','Leave'); out.onclick=()=>leave();
+    panel.append(el('p',null,`Room code <b class="code">${esc(code)}</b>. Friends open the Quiz tab, choose "Play with friends" and join with it.`),who,out);
+    const box=$('#qbox'); box.innerHTML='';
+    const next=()=>{ const q=harden(nextQuizQ()); if(q) send('q',{n:over?1:n+1,of,q}) };
+    if(!everyone().some(p=>p.host)&&everyone().length){ box.append(el('p',null,'The host has left, so this room is over.')); return }
+    if(over){ // the game reached its question limit: final table
+      box.append(el('h2',null,ranked.length>1&&(totals[ranked[0].id]||0)>(totals[ranked[1].id]||0)?`${esc(ranked[0].name)} wins`:'Final scores'),
+        el('table',null,'<tr><th>#</th><th>Name</th><th>Score</th></tr>'+ranked.map((p,k)=>`<tr><td>${k+1}</td><td>${esc(p.name)}</td><td>${r1(totals[p.id])} / ${n}</td></tr>`).join('')));
+      if(isHost){ const again=el('button','btn primary','Play again'); again.onclick=next; box.append(again) } else box.append(el('p','muted','The host can start another game.'));
+      return }
+    if(!cur){ box.append(el('p','muted',isHost?`Share the code. Start when everyone is in. ${of?of+' questions':'No question limit'}, following your topic, type and difficulty settings above.`:'You are in. Waiting for the host to start.'));
+      if(isHost){ const go=el('button','btn primary','Start'); go.onclick=next; box.append(go) } return }
+    box.append(el('span','eyebrow',`Question ${n}${of?' of '+of:''} · ${label(cur)}`),w.node);
+    if(!revealed){
+      if(!locked){ const lock=el('button','btn primary','Lock in'); lock.onclick=()=>{ locked=true; w.node.classList.add('locked'); send('a',{n,id:myId,s:w.score()}); paint() }; box.append(lock) }
+      else box.append(el('p','muted',`Locked in. ${Object.keys(answers).length} of ${everyone().length} have answered.`));
+      if(isHost){ const rv=el('button','btn','Reveal now'); rv.onclick=()=>send('reveal',{n}); box.append(rv) }
+    } else {
+      const got=everyone().filter(p=>answers[p.id]===1).length, all=everyone().length, last=of&&n>=of;
+      box.append(el('p','verdict '+(got===all?'ok':'no'),got===all?'Everyone got it.':`${got} of ${all} got it.`));
+      if(isHost){ const nx=el('button','btn primary',last?'Show final scores':'Next question'); nx.onclick=last?()=>send('end',{}):next; box.append(nx) }
+      else box.append(el('p','muted',last?'That was the last question. Waiting for the host to show the scores.':'Waiting for the host to move on.'));
+    }
+  }
+  lobby();
+})();
+
+// Mock room: the host sets one paper and everyone sits that same paper at their own pace, each with their own
+// timer. Nothing is shown to anyone until the whole room has finished; then scores and week-by-week graphs are
+// compared and each person sees their own answers. Room mocks are never ranked.
+const mockRoom=(()=>{
+  const K=window.studyKit; if(!K?.sb) return null;
+  const panel=el('details','room');
+  let ch=null, active=false, isHost=false, code='', myName='', people={}, results={}, paper=null, startedAt=0, sitting=false, settle=null, waitBox=null;
+  const send=(event,payload)=>ch?.send({type:'broadcast',event,payload});
+  const everyone=()=>Object.values(people), running=()=>!!paper&&!everyone().every(p=>results[p.id]);
+  const lobby=msg=>joinForm(panel,'Mock with friends',msg||'Everyone in the room sits the same paper at their own pace. Nobody sees scores or answers until everyone has finished; then you compare scores and graphs. One person creates a room and shares the code.',enter);
+  function enter(c,name,host){
+    code=c; isHost=host; myName=name; people={}; results={}; paper=null; sitting=false; active=true;
+    ch=K.sb.channel('mock-'+KIT.id+'-'+c,{config:{broadcast:{self:true}}});
+    ch.on('broadcast',{event:'paper'},({payload})=>{ if(sitting||(payload.to&&payload.to!==myId)||!Array.isArray(payload.qs)) return;
+        // a latecomer is also told who has already finished
+        results=payload.results||{}; paper={qs:payload.qs,full:!!payload.full}; sitting=true; const limit=mockSize()[paper.full?1:3]*60;
+        show('mock'); mockStart(paper.full,{qs:paper.qs,left:Math.max(30,limit-(Number(payload.elapsed)||0)),waiting,done}); paint() })
+      .on('broadcast',{event:'done'},({payload})=>{ if(payload?.id){ results[payload.id]=payload; check() } })
+      .on('presence',{event:'sync'},()=>{ const st=ch.presenceState(), was=people; people={}; Object.values(st).flat().forEach(p=>people[p.id]=p);
+        if(isHost&&running()) everyone().filter(p=>!was[p.id]&&p.id!==myId).forEach(p=>send('paper',{...paper,to:p.id,results,elapsed:Math.round((Date.now()-startedAt)/1000)}));   // a latecomer joins the paper in progress
+        check() })
+      .subscribe(async status=>{ if(status!=='SUBSCRIBED') return; await ch.track({id:myId,name,host});
+        if(!host) setTimeout(()=>{ if(active&&!everyone().some(p=>p.host)&&!paper) leave('There is no room with that code right now.') },2500) });
+    panel.open=true; paint(); if($('#mbox h2')?.textContent==='Timed mock test') mockIntro();
+  }
+  function leave(msg){ ch?.unsubscribe(); ch=null; active=false; paper=null; lobby(msg); if($('#mbox h2')?.textContent==='Timed mock test') mockIntro() }
+  // called by the mock when this person finishes: resolves, with the comparison, once everyone has
+  function done(summary){ sitting=false; results[myId]={id:myId,name:myName,...summary}; send('done',results[myId]); return new Promise(res=>{settle=res; check()}) }
+  function waiting(){ waitBox=el('div','ctl players'); check(); return waitBox }
+  function check(){
+    if(waitBox){ waitBox.innerHTML=''; everyone().forEach(p=>waitBox.append(el('span','chip'+(results[p.id]?' in':''),`${esc(p.name)} · ${results[p.id]?'finished':'still going'}`))) }
+    if(settle&&everyone().every(p=>results[p.id])){ const r=settle; settle=null; waitBox=null; r(compareChart(Object.values(results))) }
+    paint();
+  }
+  function paint(){
+    if(!active) return;
+    panel.innerHTML=`<summary>Room ${esc(code)}</summary>`;
+    const who=el('div','ctl players'); everyone().forEach(p=>who.append(el('span','chip'+(results[p.id]?' in':''),`${esc(p.name)}${p.host?' (host)':''}${running()?(results[p.id]?' · finished':' · sitting it'):''}`)));
+    panel.append(el('p',null,`Room code <b class="code">${esc(code)}</b>. Friends open the Mock test tab, choose "Mock with friends" and join with it.`),who);
+    if(isHost&&!running()){ const row=el('div','ctl'), go=full=>()=>{ paper={qs:localPaper(full),full}; startedAt=Date.now(); send('paper',{...paper,elapsed:0}) };
+      const f=el('button','btn primary','Start the full paper for everyone'), sh=el('button','btn','Start the short paper for everyone'); f.hidden=!HAS_GEN&&BANK.length<50; f.onclick=go(true); sh.onclick=go(false); row.append(f,sh);
+      panel.append(row,el('p','muted small','The paper is set at your difficulty level and is not ranked.')) }
+    else if(!running()) panel.append(el('p','muted',everyone().some(p=>p.host)?'Waiting for the host to start the paper.':'The host has left. Leave and make a new room to sit another.'));
+    const out=el('button','btn','Leave'); out.onclick=()=>leave(); panel.append(out);
+  }
+  lobby();
+  return {panel,active:()=>active};
+})();
+
+// query drill
+const askDrill=HAS_GEN?runner($('#dbox'),$('#dstat'),()=>HAS_FILL&&(level==='nightmare'||Math.random()<.4)?genFill():gen()):null;
+if(askDrill){ askDrill(); $('#v-drill p').after(levelPicker(askDrill)) }
+
+/* ---------- mock test ---------- */
+function mockIntro(){
+  const b=$('#mbox'); b.innerHTML=''; b.classList.remove('only-wrong');
+  const full=el('button','btn primary',`Full length: ${mockSize()[0]} questions, ${mockSize()[1]} minutes`), go=el('button','btn',`Short: ${mockSize()[2]} questions, ${mockSize()[3]} minutes`);
+  const row=el('div','ctl'); row.append(full,go); row.hidden=!!mockRoom?.active();   // in a room, the host starts the paper for everyone
+  b.append(el('h2',null,'Timed mock test'),
+    el('p',null,KIT.mockNote||'A timed run through the kinds of question on the real paper.'),
+    el('p','muted','Nothing is marked until the end. Then you get a score and every question explained.'),
+    el('p','muted','You can jump to any question by its number and flag ones to come back to. Select words in a question or its tables to highlight them; click a highlight to clear it.'), row);
+  full.hidden=!HAS_GEN&&BANK.length<mockSize()[0];   // a full paper needs 50 questions to draw from
+  full.onclick=()=>mockStart(true); go.onclick=()=>mockStart(false);
+  b.append(levelPicker(), el('p','muted small','The leaderboard shows the difficulty each score was set at.'));
+  const live=liveMock();
+  if(live&&!mockRoom?.active()){ const box=el('div','wk'), go=el('button','btn primary','Resume it'), drop=el('button','btn','Discard it'), acts=el('div','ctl');
+    const secs=Math.round((live.endsAt-Date.now())/1000), done=live.states.filter(hasAnswer).length;
+    box.append(el('h3',null,'You have a mock in progress'), el('p',null,secs>0
+      ?`${done} of ${live.qs.length} answered, ${secs/60|0} min ${secs%60} s left. The clock kept running while you were away.`
+      :`${done} of ${live.qs.length} answered. Its time ran out while you were away: resume it to have what you answered marked.`));
+    go.onclick=()=>mockStart(live.full,null,live); drop.onclick=()=>{dropLive(); mockIntro()}; acts.append(go,drop); box.append(acts);
+    b.querySelector('h2').after(box) }
+  const past=historyBox(); if(past) b.append(past);
+  if(mockRoom) b.append(mockRoom.panel);
+  if(window.studyKit) b.append(accountBox());
+}
+
+/* ---------- leaderboard and score saving. Signing in itself lives in the top bar (theme.js). ---------- */
+function accountBox(){
+  const box=el('div','wk'), K=window.studyKit;
+  (async()=>{
+    const r=el('div','ctl');
+    if(K.profile) r.append(el('span',null,`Signed in as <b>${esc(K.profile.name)}</b>. Finished mocks are saved to the leaderboard.`));
+    else { const b=el('button','btn','Sign in'); b.onclick=()=>K.account(); r.append(el('span','muted','Sign in to save your mock scores and appear on the leaderboard.'),b) }
+    box.append(r);
+    if(!K.sb) return;
+    // ponytail: best-per-name worked out in the browser from the top 500 rows; move to a SQL view if the table outgrows that
+    // ponytail: best-per-name worked out in the browser from the top 1000 rows; move to a SQL view if the table outgrows that
+    const {data}=await K.sb.from('scores').select('name,score,n,full_len,level,created_at').eq('kit',KIT.id).order('score',{ascending:false}).limit(1000);
+    const monday=new Date(); monday.setHours(0,0,0,0); monday.setDate(monday.getDate()-((monday.getDay()+6)%7));
+    const boards=el('div','boards'), range=el('div','ctl'); let week=true;
+    const draw=()=>{ boards.innerHTML=''; range.innerHTML='';
+      [['This week',true],['All time',false]].forEach(([t,w])=>{const c=el('button','chip',t); c.setAttribute('aria-pressed',w===week); c.onclick=()=>{week=w; draw()}; range.append(c)});
+      [[true,'Full length (50)'],[false,'Short (20)']].forEach(([full,title])=>{
+        const seen=new Set(), top=(data||[]).filter(r=>r.full_len===full&&(!week||new Date(r.created_at)>=monday)&&!seen.has(r.name)&&seen.add(r.name)).slice(0,10);
+        boards.append(el('h3',null,'Leaderboard · '+title), top.length
+          ?el('table',null,'<tr><th>#</th><th>Name</th><th>Best</th><th>Difficulty</th></tr>'+top.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.name)}</td><td>${r.score} / ${r.n}</td><td>${esc(LEVELS[r.level]||'Normal')}</td></tr>`).join(''))
+          :el('p','muted',week?'No scores yet this week. The board resets every Monday.':'No scores yet.'));
+      }) };
+    box.append(range,boards); draw();
+  })();
+  return box;
+}
+addEventListener('sk-auth',()=>{ if($('#mbox h2')?.textContent==='Timed mock test') mockIntro() });
+addEventListener('sk-sync',()=>{ for(const k in due) delete due[k]; try{Object.assign(due,JSON.parse(localStorage.getItem(DUE_KEY))||{})}catch{} });
+// After a mock: how much of each week's content was answered right. One bar per week (or per topic when the
+// kit has no KIT.weeks), this mock only, with the all-time figure from the activity log in the label.
+function weekGroups(qs,marks){
+  return (KIT.weeks||Object.entries(TOPICS).map(([k,name])=>[name,[k]])).map(([name,topics])=>{
+    let got=0,of=0; qs.forEach((q,k)=>{ if(topics.includes(q.topic)){of++; got+=marks[k]} });
+    const all=topics.map(t=>window.studyKit?.act.topics[KIT.id+':'+t]).filter(Boolean), an=sum(all.map(x=>x.n)), ac=sum(all.map(x=>x.c));
+    return {name,got,of,ever:an?Math.round(100*ac/an):null} }).filter(g=>g.of);
+}
+const splitBar=(got,of)=>(got>0?`<i class="g" style="flex:${got}"></i>`:'')+(of-got>0?`<i class="r" style="flex:${of-got}"></i>`:'');
+// After a room mock: everyone's score, then each week with one bar per person. Everything here came from other
+// people's browsers, so names are escaped and numbers are forced to be numbers.
+function compareChart(list){
+  const r1=n=>Math.round(n*10)/10, num=v=>Number(v)||0;
+  list=[...list].sort((a,b)=>num(b.total)-num(a.total)||num(b.left)-num(a.left));
+  const box=el('div','mastery compare'); box.append(el('h3',null,'The room'),
+    el('table',null,'<tr><th>#</th><th>Name</th><th>Score</th><th>Time left</th></tr>'+list.map((r,k)=>`<tr><td>${k+1}</td><td>${esc(r.name)}</td><td>${num(r.total)} / ${num(r.n)}</td><td>${num(r.left)/60|0} min ${num(r.left)%60} s</td></tr>`).join('')),
+    el('p','mkey','<i class="g"></i>right <i class="r"></i>wrong or left blank'));
+  [...new Set(list.flatMap(r=>(r.groups||[]).map(g=>String(g.name))))].forEach(week=>{ const rows=el('div','mrows');
+    list.forEach(r=>{ const g=(r.groups||[]).find(x=>String(x.name)===week); if(!g) return; const got=num(g.got), of=num(g.of), row=el('div','mbar');
+      row.title=`${r.name}, ${week}: ${r1(got)} right and ${r1(of-got)} wrong out of ${of}`;
+      row.append(el('span','mname',esc(r.name)), el('span','mtrack',splitBar(got,of)), el('span','mval',`${r1(got)} right, ${r1(of-got)} wrong`)); rows.append(row) });
+    box.append(el('h4',null,esc(week)),rows) });
+  return box;
+}
+function masteryChart(qs,marks){
+  const groups=weekGroups(qs,marks);
+  // One full-width bar per week, split in two: what was answered right (green, from the left) against what was not
+  // (red, the rest). The counts are written beside every bar, so the colours are never the only way to read it.
+  const box=el('div','mastery'), r1=n=>Math.round(n*10)/10;
+  box.append(el('h3',null,KIT.weeks?'How this mock went, week by week':'How this mock went, topic by topic'),
+    el('p','mkey','<i class="g"></i>right <i class="r"></i>wrong or left blank'));
+  const list=el('div','mrows'); list.setAttribute('role','list');
+  groups.forEach(g=>{ const pct=Math.round(100*g.got/g.of), lost=r1(g.of-g.got), row=el('div','mbar'); row.setAttribute('role','listitem');
+    row.title=`${g.name}: ${r1(g.got)} right and ${lost} wrong out of ${g.of} in this mock (${pct}%)`+(g.ever!=null?`. All time: ${g.ever}%.`:'');
+    row.append(el('span','mname',esc(g.name)),
+      el('span','mtrack',splitBar(g.got,g.of)),
+      el('span','mval',`${r1(g.got)} right, ${lost} wrong`+(g.ever!=null?` <small>all time ${g.ever}%</small>`:'')));
+    list.append(row) });
+  box.append(list); return box;
+}
+/* ---------- mock history: each finished mock is kept in this browser, so a result survives a refresh and can be set against the one before ---------- */
+// ponytail: this browser only, newest 15. The server already keeps each signed-in score with its missed questions; sync from there if people ask.
+const rnd1=n=>Math.round(n*10)/10, HIST_KEY='sk.mocks.'+KIT.id, when=t=>new Date(t).toLocaleString(undefined,{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'});
+const pastMocks=()=>{try{const h=JSON.parse(localStorage.getItem(HIST_KEY)); return Array.isArray(h)?h:[]}catch{return []}};
+function remember(rec){ const h=[rec,...pastMocks()].slice(0,15);
+  while(h.length){ try{localStorage.setItem(HIST_KEY,JSON.stringify(h)); return}catch{h.pop()} } }   // storage full: drop the oldest until it fits
+const marksOf=rec=>rec.qs.map((q,k)=>mark(q,rec.states[k]));   // marked afresh each time, so old mocks follow the current marking rules
+// what changed since the mock before it of the same length and difficulty
+function versusLast(rec){
+  const N=rec.qs.length, prev=pastMocks().find(h=>h.at<rec.at&&h.qs.length===N&&h.level===rec.level); if(!prev) return null;
+  const now=marksOf(rec), then=marksOf(prev), diff=rnd1(sum(now)-sum(then)), lostThen=new Set(prev.qs.filter((q,k)=>then[k]<1).map(q=>q.q));
+  const again=[...new Set(rec.qs.filter((q,k)=>now[k]<1&&lostThen.has(q.q)).map(q=>q.q))];
+  const box=el('div','wk'); box.append(el('h3',null,'Against your last one'),
+    el('p',null,`${when(prev.at)}: ${rnd1(sum(then))} / ${N}. `+(diff>0?`<b>Up ${diff}.</b>`:diff<0?`<b>Down ${-diff}.</b>`:'<b>The same score.</b>')));
+  if(again.length) box.append(el('p',null,`Missed both times (${again.length}):`), el('ul',null,again.map(t=>`<li>${esc(t)}</li>`).join('')));
+  else if(lostThen.size) box.append(el('p','muted','Nothing you missed last time was missed again.'));
+  return box;
+}
+// the result page, for a mock just finished or one opened from the history
+function showResult(rec,{note,compare,past}={}){
+  const b=$('#mbox'), N=rec.qs.length; b.innerHTML='';
+  const ws=rec.qs.map((q,k)=>widget(q,rec.states[k])), total=sum(ws.map(x=>x.score()));
+  const again=el('button','btn primary',past?'Back to the mock menu':'Take another mock'); again.onclick=()=>{b.classList.remove('only-wrong'); mockIntro()};
+  b.append(el('h2',null,(rec.level!=='normal'?`Result · ${LEVELS[rec.level]}`:'Result')+(past?' · '+when(rec.at):'')), el('p','score',`${rnd1(total)} / ${N}`),
+    el('p','muted',rec.left<=0?'Time ran out.':`Finished with ${rec.left/60|0} min ${rec.left%60} s to spare.`), again);
+  if(note) b.append(el('p','muted',note));
+  if(compare) b.append(compare);
+  const vs=versusLast(rec); if(vs) b.append(vs);
+  b.append(masteryChart(rec.qs,ws.map(x=>x.score())));
+  const missed=ws.filter(x=>x.score()<1).length, only=el('button','chip',`Only show the ${missed} I got wrong`); only.setAttribute('aria-pressed',missed>0);
+  only.onclick=()=>{const on=only.getAttribute('aria-pressed')!=='true'; only.setAttribute('aria-pressed',on); b.classList.toggle('only-wrong',on)};
+  b.classList.toggle('only-wrong',missed>0); if(missed) b.append(only);
+  ws.forEach((x,k)=>{x.reveal(); const s=el('div','wk res'+(x.score()===1?' ok':'')); s.append(el('span','eyebrow',`Question ${k+1} · ${label(rec.qs[k])}`),x.node); b.append(s)});
+  window.scrollTo(0,0);
+}
+function historyBox(){
+  const h=pastMocks(), box=el('div','wk'); if(!h.length) return null;
+  const t=el('table',null,'<tr><th>When</th><th>Paper</th><th>Score</th><th></th></tr>');
+  h.forEach(rec=>{ const tr=el('tr',null,`<td>${when(rec.at)}</td><td>${rec.qs.length} questions · ${esc(LEVELS[rec.level]||'Normal')}</td><td>${rnd1(sum(marksOf(rec)))} / ${rec.qs.length}</td>`),
+    td=el('td'), open=el('button','chip','Review'); open.onclick=()=>showResult(rec,{past:true}); td.append(open); tr.append(td); t.append(tr) });
+  box.append(el('h3',null,'Your past mocks'),t,el('p','muted small','Kept in this browser: the newest 15, with every question and your answers.'));
+  return box;
+}
+const localPaper=full=>paperAt(full,level);   // a paper set on this device at the current difficulty
+// `shared` is set for a room mock: {qs, left, waiting(), done(summary)}, see mockRoom
+// A mock in progress is kept in this browser as it is sat, so a refresh or a closed tab does not lose it.
+// The clock is a finishing time, not a countdown: it keeps running while the page is away.
+const LIVE_KEY='sk.mock.live.'+KIT.id;
+const liveMock=()=>{try{const m=JSON.parse(localStorage.getItem(LIVE_KEY)); return m&&Array.isArray(m.qs)&&Array.isArray(m.states)&&m.endsAt?m:null}catch{return null}};
+const dropLive=()=>{try{localStorage.removeItem(LIVE_KEY)}catch{}};
+const hasAnswer=s=>!!s&&((s.sel&&s.sel.length>0)||(s.vals&&s.vals.some(v=>v&&String(v).trim())));
+// `resume` is what liveMock() returned, when a paper is being picked up again
+async function mockStart(full,shared,resume){
+  const b=$('#mbox'), K=window.studyKit, lvl=resume?.lvl||level, ranked=resume?!!resume.ticket:!shared&&!!(K?.sb&&K.profile);
+  // Signed in: the server sets the paper and marks it, so a leaderboard score cannot be posted by hand.
+  // Guests, or anyone whose connection to the server fails, sit a paper set on their own device, unranked.
+  let qs=resume?.qs||shared?.qs||null, ticket=resume?.ticket||null;
+  if(ranked&&!resume){ b.innerHTML=''; b.append(el('p','muted','Setting your paper…'));
+    const r=await K.sb.functions.invoke('mock',{body:{action:'start',kit:KIT.id,full,level:lvl}}).catch(()=>({}));
+    if(r.data?.qs){ qs=r.data.qs; ticket=r.data.ticket } }
+  if(!qs) qs=localPaper(full);
+  const MOCK_N=qs.length, states=resume?.states||qs.map(()=>undefined), flags=new Set(resume?.flags||[]);
+  let i=Math.min(resume?.i||0,MOCK_N-1), w, ended=false;
+  const endsAt=resume?.endsAt||Date.now()+(shared?.left??mockSize()[full?1:3]*60)*1000, timeLeft=()=>Math.round((endsAt-Date.now())/1000); let left=timeLeft();
+  const answered=hasAnswer;
+  const keep=()=>{ if(shared||ended) return; try{localStorage.setItem(LIVE_KEY,JSON.stringify({full,lvl,ticket,qs,states,flags:[...flags],i,endsAt}))}catch{} };   // a room mock is not kept: the room would be gone
+  const timer=el('span','timer');
+  const tick=()=>{timer.textContent=`${String(left/60|0).padStart(2,'0')}:${String(left%60).padStart(2,'0')} left`; timer.classList.toggle('low',left<180)};
+  const save=()=>{ if(w) states[i]=w.state() };
+  const clock=setInterval(()=>{left=timeLeft(); tick(); if(left%5===0){save(); keep()} if(left<=0) finish()},1000);   // every 5 s, so typing is kept too
+  function paint(){
+    b.innerHTML=''; w=widget(qs[i],states[i]);
+    const head=el('div','ctl'); head.append(el('span','eyebrow',`Question ${i+1} of ${MOCK_N} · ${FORMATS[qs[i].t]}`),timer);
+    const nav=el('div','ctl'), back=el('button','btn','Back'), next=el('button','btn primary',i<MOCK_N-1?'Next':'Finish and mark');
+    back.disabled=i===0; back.onclick=()=>{save(); i--; paint()};
+    next.onclick=()=>{save(); if(i<MOCK_N-1){i++; paint()} else finish()};
+    const flag=el('button','btn',flags.has(i)?'Remove flag':'Flag for later'); flag.onclick=()=>{flags.has(i)?flags.delete(i):flags.add(i); save(); paint()};
+    // every question by number: filled = answered, ringed = flagged
+    const grid=el('div','qnav'); grid.setAttribute('aria-label','Jump to a question');
+    qs.forEach((_,k)=>{ const done=answered(states[k]), g=el('button','qn'+(k===i?' cur':'')+(done?' done':'')+(flags.has(k)?' flag':''),k+1);
+      g.setAttribute('aria-label',`Question ${k+1}${done?', answered':', not answered'}${flags.has(k)?', flagged':''}`); if(k===i) g.setAttribute('aria-current','true');
+      g.onclick=()=>{save(); i=k; paint()}; grid.append(g) });
+    nav.append(back,next,flag); b.append(head,w.node,nav,grid); window.scrollTo(0,0); keep();
+  }
+  async function finish(){
+    if(ended) return; save(); keep(); ended=true; clearInterval(clock); w=null; b.innerHTML='';   // kept once more, in case marking cannot be reached
+    let compare=null;
+    if(shared){ // a room mock: nothing is shown until everyone has finished, so nobody can pass answers on
+      const m=qs.map((q,k)=>mark(q,states[k]));
+      b.append(el('h2',null,'Finished'),el('p',null,'Your answers are in. Scores, graphs and the answers appear for everyone once the whole room has finished.'),shared.waiting());
+      compare=await shared.done({total:Math.round(sum(m)*10)/10,n:MOCK_N,left:Math.max(left,0),groups:weekGroups(qs,m).map(g=>({name:g.name,got:g.got,of:g.of}))});
+      b.innerHTML=''; }
+    let note=shared?'A room mock: these are not ranked.':ranked?'This paper was set on your device because the marking server could not be reached, so it is not on the leaderboard.':'Sign in from the top bar to put your mock scores on the leaderboard.';
+    if(ticket){ // the paper on this device has no answers in it: the server marks it and sends the answers back
+      b.append(el('p','muted','Marking…'));
+      const r=await K.sb.functions.invoke('mock',{body:{action:'submit',ticket,states:states.map(s=>{if(!s) return s; const {hl,...answer}=s; return answer})}}).catch(()=>({}));
+      b.innerHTML='';
+      if(!r.data?.qs){ const again=el('button','btn primary','Try marking again'); again.onclick=()=>{ended=false; finish()};
+        b.append(el('h2',null,'Not marked yet'),el('p',null,'The marking server could not be reached. Your answers are still here.'),again); return }
+      qs=r.data.qs; note=r.data.saved?`Score saved to the leaderboard${lvl!=='normal'?' as '+LEVELS[lvl]:''}.`:'Score not saved: '+r.data.reason+'.';
+    }
+    qs.forEach((q,k)=>record(q,mark(q,states[k])));
+    const rec={at:Date.now(),level:lvl,left:Math.max(left,0),qs,states:states.map(st=>{if(!st) return null; const {hl,...answer}=st; return answer})};
+    dropLive(); remember(rec); showResult(rec,{note,compare});
+  }
+  tick(); left<=0?finish():paint();   // a paper picked up after its time ran out is marked as it stood
+}
+mockIntro();
+show(location.hash.slice(1)||'notes');
+}
+
+// CO2101 Class Test 2 (networking, weeks 7 to 10): everything specific to this kit. ../engine.js supplies the machinery.
+// Written from the Week 7 to 10 lecture slides, the MTU practice questions, Lab 4 and Lab 5 with Tutorial 5.
+// Every calculated answer comes from the functions below; scripts/test-co2101.mjs checks them against the
+// worked examples in the slides and against Python's ipaddress module.
+const KIT={id:'co2101',title:'CO2101 Networking',drillName:'Practice drill',
+  weeks:[['Week 7: introduction to networks',['intro']],['Week 8: physical and data link, commands',['link','cmd']],
+    ['Week 9: network layer',['ip','frag','route']],['Week 10: transport and application',['trans','app']],['Lab 5: sockets',['sock']]],
+  drillIntro:'Freshly generated every time: subnets, fragments, acknowledgement numbers, shortest paths, and lines of socket code to complete. Work each one out on paper before you answer.',
+  mockNote:'Laid out in the order of the syllabus: Week 7, Week 8, Week 9, Week 10, then the socket lab. Nearly a third of the paper is calculation (subnetting and MTU fragmentation), so have paper and a calculator ready. The format of the real test has not been announced; this follows the syllabus for Class Test 2.',
+  fillHint:'Type the missing word exactly as it appears in the Python code.',
+  typeHint:'No options this time: work it out and type the answer.',
+  wordBank:['bind','listen','accept','connect','sendall','recv','sendto','recvfrom','encode','decode','SOCK_STREAM','SOCK_DGRAM','close','socket'],
+  // one fixed shape, in syllabus order, instead of a random draw: 50 questions, or 20 for the short one
+  mockOrdered:true,
+  mock:full=>{ const by=(topics,n)=>shuf(BANK.filter(q=>topics.includes(q.topic))).slice(0,n), g=genSet;
+    return full
+      ?[...by(['intro'],9), ...by(['link'],7),...by(['cmd'],2),...g('cmd',1), ...by(['ip','route'],6),...g('ip',6),...g('frag',4),...g('route',1),
+        ...by(['trans','app'],8),...g('trans',2), ...by(['sock'],2),...shuf(FILLGENS).slice(0,2).map(genFill)]
+      :[...by(['intro'],4), ...by(['link','cmd'],4), ...by(['ip','route'],2),...g('ip',3),...g('frag',2), ...by(['trans','app'],2),...g('trans',1),
+        ...by(['sock'],1),genFill()] }};
+const TOPICS={intro:'Networks and layers',link:'Physical and data link',cmd:'Network commands',ip:'IP addressing and subnets',frag:'MTU and fragmentation',route:'Routing',trans:'Transport layer',app:'Application layer',sock:'Socket programming'};
+const SECTION_TOPIC={1:'intro',2:'link',3:'cmd',4:'ip',5:'frag',6:'route',7:'trans',8:'app',9:'sock'};
+
+/* ---------- question bank ---------- */
+const BANK=[];
+const M=(topic,q,opts,a,why,x)=>BANK.push({t:'mc',topic,q,opts,a,why,...x});
+const X=(topic,q,opts,a,why,x)=>BANK.push({t:'multi',topic,q,opts,a,why,...x});
+const F=(topic,q,code,a,why,x)=>BANK.push({t:'fill',topic,q,code,a,why,hint:KIT.fillHint,...x});
+const P=(topic,q,pairs,why,x)=>BANK.push({t:'match',topic,q,pairs,why,...x});
+const S=sql=>({sql,pickOnly:true});   // a scenario, output or code listing shown above the options; never turned into a typed answer
+
+// Week 7: networks and layers
+M('intro','A computer network is best described as…',['a set of interconnected autonomous devices that can communicate and share resources','software that makes many computers appear to be one system','a single computer with several network cards','any group of devices made by the same manufacturer'],0,'The second option describes a distributed system, which is software running on top of a network.');
+M('intro','Netflix and cloud computing platforms make many computers work as one unified system. In the lecture\'s terms these are…',['distributed systems','computer networks','internetworks','personal area networks'],0,'A computer network connects autonomous devices. A distributed system is the software layer on top that makes them act as one.');
+X('intro','Which are the basic components of a computer network?',['Nodes','Communication links','Protocols','A distributed operating system'],[0,1,2],'Nodes send and receive, links carry the data (wired or wireless), protocols are the rules. A distributed OS is not required.');
+M('intro','B sends a large file to E. For the whole transfer the route is reserved for B, and A and C have to wait until it finishes. This is…',['circuit switching','packet switching','multicasting','flooding'],0,'Circuit switching dedicates the links to one conversation, like a car reserving a motorway lane. Packet switching breaks data into blocks so the links are shared.');
+M('intro','Why does each packet carry a sequence number?',['Packets may arrive out of order, so the receiver needs to put them back in order','So that routers know which link to send it down','To record how many hops it has made','To hold the error-checking code'],0,'A message too big for one packet is sent as several, and they can take different routes and arrive in any order.');
+X('intro','The lecture draws a packet as a header followed by the payload. Which of these are in the header?',['From and To addresses','Sequence number','Error checking','The payload'],[0,1,2],'The header says how to deliver the payload: addresses, sequence, error checking and length. The payload is the data itself.');
+M('intro','The text file containing only the word "Hi" is sent as ASCII. How many bits is that?',['16','2','8','14'],0,'Each ASCII character is 8 bits (1 byte): H = 01001000, i = 01101001.');
+P('intro','Match each network to its scale.',[['PAN','Devices around one person, short range'],['LAN','A home, office or building, privately owned'],['MAN','A city or large campus, joining several LANs'],['WAN','A country or continent']],'Personal, local, metropolitan, wide: each is bigger than the last.');
+M('intro','JANET, which serves UK universities, is given in the lecture as an example of a…',['MAN','PAN','LAN','point-to-point network'],0,'The lecture lists JANET (the Joint Academic Network) under metropolitan area networks.');
+M('intro','Bluetooth, RFID, NFC and infrared are all technologies for a…',['PAN','LAN','MAN','WAN'],0,'All four are short-range and centred on one person\'s devices.');
+P('intro','Match each way of sending to who receives it.',[['Unicast','One device'],['Broadcast','Every device on the network'],['Multicast','A chosen subset of devices']],'Point to point, point to many, point to multipoint.');
+P('intro','Match each LAN technology to its standard.',[['Ethernet','IEEE 802.3'],['Wi-Fi','IEEE 802.11']],'802.3 is wired Ethernet. 802.11 (n, ac, ax) is Wi-Fi, on the 2.4 GHz and 5 GHz bands.');
+P('intro','Match each term to what it is made of.',[['Subnet','Routers and communication lines'],['Network','A subnet plus its hosts'],['Internetwork','Different networks joined by gateways']],'A subnetwork is a division of a network. An internetwork is a collection of networks; the Internet is the biggest.');
+M('intro','In a broadcast network, every machine receives a message. How does a machine know whether to process it?',['It checks the address field and ignores messages not meant for it','It asks the router','It processes every message','It waits for an acknowledgement'],0,'One channel is shared by all machines, so each message carries the recipient\'s address.');
+M('intro','A service, in the layered model, is…',['the set of operations a layer offers to the layer above it','the rules two peer layers on different machines follow','the physical cable between two hosts','the header a layer adds'],0,'A service says what a layer provides upwards. A protocol says how the same layer on two machines talk to each other.');
+M('intro','A protocol is…',['a set of rules for communication between the same layer on two devices','the set of operations a layer offers to the layer above','the interface between two layers on one host','a kind of transmission medium'],0,'Protocols run between peers (layer n on one host and layer n on the other). Services run between a layer and the one above.');
+P('intro','Match each kind of service to its everyday analogy.',[['Connection-oriented','The telephone system'],['Connectionless','The postal system']],'A call is set up first and then carries a sequence of messages. A letter is self-contained and sent with no setup.');
+P('intro','Match each reference model to its number of layers.',[['OSI','7'],['TCP/IP','4']],'OSI: physical, data link, network, transport, session, presentation, application. TCP/IP: link, internet, transport, application.');
+P('intro','Match each OSI layer to its job.',[['Physical','Transmits raw bits over the medium'],['Data link','Sends frames between directly connected devices, detecting errors'],['Network','Routes packets between networks'],['Transport','Splits the data and makes sure all the parts arrive correctly']],'Bits, frames, packets, segments, going up the stack.');
+P('intro','Match each layer to its data unit.',[['Transport','Segment'],['Network','Packet'],['Data link','Frame'],['Physical','Bits']],'Encapsulation: data, then segment (or datagram for UDP), then packet, then frame, then bits.');
+M('intro','The host-to-network (link) layer of the TCP/IP model corresponds to which OSI layers?',['Data link and physical','Network and transport','Session and presentation','Application only'],0,'TCP/IP folds the bottom two OSI layers into one.');
+M('intro','A browser sends an HTTP request over TCP, IP and Ethernet. Which header does the sender add last, so that it is outermost on the wire?',['The MAC (Ethernet) header','The HTTP header','The TCP header','The IP header'],0,'Headers go on as the data moves down: HTTP, then TCP, then IP, then the Ethernet frame around it all.');
+M('intro','De-encapsulation is…',['each layer at the receiver removing its header as the data moves up','each layer at the sender adding its header as the data moves down','splitting a packet that is too large','translating a domain name to an address'],0,'Encapsulation adds headers going down at the sender. De-encapsulation strips them going up at the receiver.');
+X('intro','Which protocols belong to the transport layer of the TCP/IP model?',['TCP','UDP','IP','HTTP'],[0,1],'IP is the internet layer. HTTP is the application layer.');
+
+// Week 8: physical and data link
+M('link','The aim of the physical layer is to…',['transmit raw bits reliably between devices','route packets between networks','deliver data to the right application','translate names to addresses'],0,'If a 1 is sent, a 1 should arrive. It covers the mechanical, electrical and timing side of the link.');
+P('link','Match each transmission mode to its example.',[['Simplex','A radio broadcast'],['Half-duplex','A walkie-talkie'],['Full-duplex','A phone call']],'One way only; both ways but not at once; both ways at once.');
+M('link','In Manchester encoding as shown in the lecture, a 1 bit is sent as…',['high then low','low then high','a constant high level','a constant low level'],0,'Every bit has a transition in the middle: 1 is high to low, 0 is low to high.');
+M('link','What problem with NRZ does Manchester encoding fix?',['A long run of identical bits has no transitions, so the clocks drift out of sync','NRZ cannot represent a 0','NRZ needs two wires','NRZ only works over fibre'],0,'Manchester puts a transition in every bit, so the timing signal travels with the data.');
+P('link','Match each encoding to its description.',[['NRZ','One voltage for 0 and another for 1; simple'],['Manchester','A transition in the middle of every bit'],['4B/5B','Adds redundant bits to avoid error-prone patterns']],'All three turn bits into signal patterns on the link.');
+P('link','Match each part of an optical link to what it does.',[['Laser','Turns an electrical signal into pulses of light'],['Photodiode','Turns light back into an electrical signal'],['Glass fibre','Carries the pulses of light']],'Lasers are used because they are powerful and give coherent light.');
+X('link','Which are security measures at Layer 1?',['Locks and cages around equipment','Cameras and alarms','Access controls to the room','MACsec encryption of frames'],[0,1,2],'Layer 1 security is physical: protecting cables and devices. MACsec encrypts frame contents, which is Layer 2.');
+M('link','A sender divides its data into frames, and each frame must be acknowledged; if no acknowledgement arrives in time it is sent again. No connection is set up first. Which data link service is this?',['Acknowledged connectionless','Unacknowledged connectionless','Acknowledged connection-oriented','Simplex'],0,'The lecture\'s example is Wi-Fi. Original Ethernet was unacknowledged connectionless.');
+P('link','Match each part of a frame to what it holds.',[['Header','Source and destination addresses'],['Payload','The message being delivered'],['Trailer','Error detection and correction bits'],['Flag','Marks the beginning and end of the frame']],'The data link layer wraps each packet from the network layer in a frame.');
+M('link','In the lecture\'s Ethernet frame, the data field can hold up to…',['1500 bytes','18 bytes','1000 bytes','65535 bytes'],0,'Up to 1500 bytes of data, plus 18 bytes for the two MAC addresses, the type and the CRC.');
+M('link','A MAC address is…',['6 bytes (48 bits), written in hexadecimal','4 bytes (32 bits), written in dotted decimal','16 bytes (128 bits), written in hexadecimal','2 bytes (16 bits)'],0,'For example 00:1A:2B:3C:4D:5E. 32 bits is an IPv4 address; 128 bits is IPv6.');
+M('link','Which part of this MAC address identifies the manufacturer of the network card?',['3C:5A:B4','12:9F:0E','3C','B4:12:9F'],0,'The first 3 bytes identify the manufacturer. The last 3 are the unique number that manufacturer gave the card.',S('3C:5A:B4:12:9F:0E'));
+P('link','The same MAC address is written three ways. Match each to the system that shows it that way.',[['00-04-5A-63-A1-66','Windows'],['00:04:5A:63:A1:66','Apple and Linux'],['0004.5A63.A166','Cisco']],'Dashes, colons, and dotted groups of four.');
+M('link','A laptop has a wired network card and a Wi-Fi card. How many MAC addresses does it have?',['Two, one for each network card','One, shared by both cards','None until it joins a network','One for every network it has ever joined'],0,'Every NIC has its own globally unique MAC address, burned in by the manufacturer.');
+M('link','Even parity is in use. The sender transmits 1011001 followed by its parity bit. Two bits are flipped on the way. What happens?',['The number of 1s is still even, so the error is not detected','The receiver detects and corrects both bits','The receiver detects the error and asks for the frame again','The parity bit flips itself to compensate'],0,'Parity only notices an odd number of flipped bits. That is why it is not used for burst errors; CRC, checksums and Hamming codes are the alternatives.');
+M('link','What does Ethernet use for error checking today?',['CRC (cyclic redundancy check)','A single parity bit','Manchester encoding','ARP'],0,'A calculation over the data is stored in the frame\'s CRC field. The receiver repeats it; if the results differ the frame is dropped.');
+M('link','A frame arrives and the CRC calculated by the receiver does not match the CRC in the frame. What does the data link layer do?',['Drops the frame','Corrects the damaged bits','Forwards it anyway','Sends an ARP request'],0,'The frame is dropped. If the data matters, a higher layer (TCP, at Layer 4) asks for it again.');
+X('link','Which three things does error control need, according to the lecture?',['Acknowledgements (ACK and NACK)','Timers','Sequence numbers','Routing tables'],[0,1,2],'ACKs confirm receipt, timers trigger a resend when nothing comes back, and sequence numbers stop duplicates being accepted.');
+P('link','Match each flow control approach to how it works.',[['Feedback-based','The receiver signals the sender to control the flow'],['Rate-based','The protocol limits the sender\'s rate automatically']],'Both stop a fast sender swamping a slow receiver.');
+M('link','What is ARP for?',['Finding the MAC address that goes with an IP address on the local network','Finding the IP address that goes with a domain name','Assigning an IP address to a new device','Choosing the best route between networks'],0,'Names to IP addresses is DNS. Handing out addresses is DHCP. Routes are the routing protocols.');
+M('link','A device needs the MAC address for 192.168.1.20. Who receives its ARP request?',['Every device on the local network, because it is broadcast','Only 192.168.1.20','Only the router','The DNS server'],0,'"Who has 192.168.1.20? Tell me your MAC address" goes to everyone. Only the owner of that IP replies.');
+P('link','Match each command to the system where it shows the ARP table.',[['arp -a','Windows'],['arp -n','Linux']],'Both list which IP address maps to which MAC address on the local network.');
+
+// Week 8 tutorial and Lab 4: commands
+P('cmd','Match each Linux command to the question it answers.',[['ip -4 addr','What is my IP address?'],['ping','Can I reach that device, and how long does it take?'],['nslookup','What is the IP address for this domain name?'],['whois','Who is responsible for this domain or address?'],['traceroute','Which routers does my data pass through?']],'ip addr is the modern replacement for ifconfig.');
+P('cmd','Match each Linux command to its Windows equivalent.',[['ifconfig','ipconfig'],['traceroute','tracert'],['nslookup','Resolve-DnsName']],'nslookup also exists on Windows; Resolve-DnsName is the PowerShell version shown in the tutorial.');
+M('cmd','Which subnet is this machine on?',['192.168.1.0/24','192.168.1.42/24','192.168.0.0/24','127.0.0.0/8'],0,'/24 means the first 24 bits are the network part, so the subnet is 192.168.1.0/24. The line for 127.0.0.1 is the loopback address and is ignored.',S('$ ip -4 addr\n    inet 127.0.0.1/8 scope host lo\n    inet 192.168.1.42/24 scope global eth0'));
+M('cmd','What does -c 4 do in this command?',['Sends four echo requests and then stops','Waits four seconds between requests','Uses four hops at most','Forces IPv4'],0,'-c is the count. IPv4 is forced by -4.',S('ping -4 -c 4 le.ac.uk'));
+M('cmd','Round-trip time (RTT) is…',['the time for a message to reach the destination and for the reply to come back','the time for a message to reach the destination','the number of routers on the path','the time a DNS lookup takes'],0,'There and back. ping reports min, avg, max and mdev.');
+M('cmd','In this traceroute output, what is the most likely reason for the third line?',['That router does not reply to tracing probes','The destination is unreachable','The cable at hop 3 is broken','DNS has failed'],0,'Some routers do not answer, often to guard against attacks. The trace carries on past it, so the path is working.',S(' 1  192.168.1.1     1.2 ms\n 2  10.24.0.1       8.9 ms\n 3  * * *\n 4  62.253.175.34   11.4 ms'));
+M('cmd','How does traceroute find each router on the path?',['It sends packets with TTL 1, then 2, then 3, and so on','It asks the DNS server for the list of routers','It reads the routing table of the default gateway','It broadcasts an ARP request to every network'],0,'A packet with TTL 1 is thrown away at the first router, which reports back; TTL 2 reaches the second; and so on.');
+M('cmd','What happens to the TTL field of an IP packet at each hop?',['It is decreased by 1, and the packet is discarded when it reaches 0','It is increased by 1','It is reset to 64','Nothing: only the destination reads it'],0,'TTL stops packets circling for ever.');
+X('cmd','What can ping tell you?',['Whether the target device is reachable','Whether DNS is working, when you ping a name','How long a packet takes to get there and back','Which organisation owns the target'],[0,1,2],'Ownership is whois. A slow or lossy ping can also point to congestion.');
+M('cmd','whois le.ac.uk and whois on the IP address of the university\'s website name different organisations. Why can that happen?',['The organisation that runs the IP address need not be the one that owns the domain','One of the two commands is broken','A domain can only be registered by a hosting company','whois on an address always returns the internet provider of your own machine'],0,'A university can own its domain and host the site on another company\'s network, as Netflix does with AWS.');
+M('cmd','nslookup returns several IP addresses for one website. The most likely reason is…',['the site is served from several servers, to share the load and survive failures','the lookup failed','the site has several domain names','each address belongs to a different page'],0,'Large sites spread traffic over many servers.');
+M('cmd','What does mtr add to a basic traceroute?',['Latency and packet-loss measurements for each hop','The owner of each router','The MAC address of each router','Encryption of the probes'],0,'MTR combines route tracing with repeated latency and loss measurements.');
+P('cmd','Match each DNS record type to what it holds.',[['A','An IPv4 address'],['AAAA','An IPv6 address'],['NS','An authoritative name server'],['MX','A mail exchange server']],'For example nslookup -type=MX le.ac.uk asks for the mail servers.');
+M('cmd','ping to a website gets no reply at all (100% packet loss). What can you conclude?',['Not that the site is down: servers and firewalls often block ping','The website is offline','DNS has failed','Your own machine has no IP address'],0,'No ICMP response does not prove a website is unavailable. It may still answer web requests.');
+M('cmd','A ping to a university in Melbourne comes back in 5 ms, far less than the distance allows. The most likely explanation is…',['the reply came from a server much nearer than Melbourne, such as a hosting or edge location','the signal travelled faster than light','ping measures one-way time','the clock on the server is wrong'],0,'A domain can be served from somewhere close to you. RTT also depends on route length, router queues, congestion and where the endpoint really is.');
+M('cmd','In this output, which address is the website\'s?',['143.210.133.109','127.0.0.53','Both: the site has two addresses','Neither: the lookup failed'],0,'127.0.0.53 is the local DNS resolver that answered the question. The answer itself is the A record, 143.210.133.109.',S('$ nslookup le.ac.uk\nServer:   127.0.0.53\nAddress:  127.0.0.53#53\n\nName:     le.ac.uk\nAddress:  143.210.133.109'));
+M('cmd','Both traces start from the same lab machine. What do they show?',['The two routes share the first three hops and split at hop 4','The two destinations are on the same network','Hop 4 is broken','rutgers.edu is closer than le.ac.uk'],0,'Hops 1 to 3 have the same addresses in both traces; hop 4 differs.',S('Hop   To le.ac.uk        To rutgers.edu\n 1    143.210.71.1       143.210.71.1\n 2    143.210.253.13     143.210.253.13\n 3    143.210.252.57     143.210.252.57\n 4    143.210.5.2        10.101.253.249'));
+M('cmd','A domain name such as le.ac.uk and a name server such as ns0.le.ac.uk differ in that…',['the name server is a machine that answers DNS queries for the domain','they are two names for the same thing','the name server is the company that registered the domain','the domain name is an IP address'],0,'The registrant, the DNS operator and the web host can all be different organisations.');
+M('cmd','Signals in optical fibre travel at roughly…',['200,000 km/s, about two-thirds of the speed of light in a vacuum','300,000 km/s, the speed of light in a vacuum','340 m/s, the speed of sound','20,000 km/s'],0,'That speed sets a floor on round-trip time: (2 × distance) ÷ 200,000.');
+
+// Week 9: network layer
+P('ip','Match each device to its layer and what it handles.',[['Switch','Layer 2: forwards frames within a LAN'],['Router','Layer 3: forwards IP packets between networks']],'A router has several network interfaces and a routing table. A switch has many Ethernet ports for devices on one LAN.');
+M('ip','Host 132.56.3.2 sends a packet to 128.2.42.54, which is on another network. What is the destination MAC address of the first Ethernet frame?',['30, the default gateway\'s','11, the destination server\'s','1, the sender\'s own','The broadcast address'],0,'The server is on a different network, so the frame goes to the default gateway. The IP packet inside is still addressed to 128.2.42.54.',S('Sender:           132.56.3.2/24    MAC 1    default gateway 132.56.3.1\nDefault gateway:  132.56.3.1/24    MAC 30\nDestination:      128.2.42.54/24   MAC 11   (another network)'));
+M('ip','A packet crosses four routers on its way to a server. What changes at each router and what stays the same?',['The Ethernet frame is replaced at each hop; the source and destination IP addresses stay the same','The IP addresses are replaced at each hop; the frame stays the same','Both the frame and the IP addresses are replaced','Neither changes'],0,'Each router drops the incoming frame, reads the destination IP, and puts the packet in a new frame for the next hop.');
+X('ip','Which are key functions of the network layer?',['Logical addressing: adding source and destination IP addresses','Routing and forwarding packets','Fragmentation and reassembly','Adding port numbers'],[0,1,2],'Port numbers belong to the transport layer.');
+M('ip','IP delivers packets on a "best effort" basis. That means…',['packets may arrive out of order or not at all','every packet is acknowledged','packets always follow the same path','a connection is set up before any data is sent'],0,'IP is connectionless, like the post. Retransmission and reordering are left to the transport layer.');
+P('ip','Match each kind of IP address to its size.',[['IPv4','32 bits'],['IPv6','128 bits']],'IPv4 is written as four decimal numbers; IPv6 in hexadecimal.');
+M('ip','The IPv4 header is…',['20 bytes fixed, plus up to 40 bytes of options','18 bytes fixed','1500 bytes at most','8 bytes'],0,'With no options the header is 20 bytes, which is the figure used in every fragmentation question.');
+P('ip','Match each IPv4 header field to its purpose.',[['Time to live','Discards packets that have been in the network too long'],['Header checksum','Detects corruption of the header'],['Total length','Length of the whole datagram in bytes'],['Identification, flags, fragment offset','Used when the datagram is fragmented'],['IHL','Header length, in 32-bit words']],'The largest total length is 65,535 bytes.');
+M('ip','How many bytes of payload does this datagram carry?',['64','84','104','20'],0,'Total length 84 minus the 20-byte header leaves 64.',S('Internet Protocol Version 4, Src: 192.168.1.100, Dst: 142.250.200.14\n    Header Length: 20 bytes\n    Total Length: 84\n    Flags: 0x40 (Don\'t Fragment)\n    Time to Live: 64\n    Protocol: TCP (6)'));
+P('ip','Match each special IPv4 address to its meaning.',[['127.0.0.1','Loopback: this computer talking to itself'],['255.255.255.255','Broadcast to every device on the local network'],['0.0.0.0','This host, or this network']],'Anything starting 127 is loopback.');
+X('ip','Which of these are private (non-routable) addresses?',['10.4.5.6','172.16.9.1','192.168.70.130','172.32.0.1','143.210.72.91'],[0,1,2],'The private ranges are 10.0.0.0/8, 172.16.0.0/12 (172.16 to 172.31) and 192.168.0.0/16. 172.32.0.1 is just outside the second range.');
+P('ip','Match each original address class to its use.',[['Class A','Large networks, about 16 million hosts'],['Class B','Medium networks, about 64 thousand hosts'],['Class C','Small networks, 254 hosts'],['Class D','Multicast']],'Class E is reserved. Classes were replaced by classless addressing (CIDR).');
+M('ip','In CIDR notation a.b.c.d/N, what is N?',['The number of leading 1 bits in the subnet mask','The number of hosts on the network','The number of subnets','The number of bits in the host part'],0,'/24 means 24 network bits, a mask of 255.255.255.0, and 8 bits left for hosts.');
+M('ip','A department needs 16 hosts. Why is a /28 not big enough?',['A /28 has 16 addresses, but two are taken by the network and broadcast addresses, leaving 14','A /28 has only 8 addresses','A /28 can only be used for links between routers','A /28 is big enough'],0,'16 hosts need 18 addresses, so the next size up is needed: a /27, with 32 addresses and 30 usable.');
+M('ip','What does NAT do?',['Maps private IP addresses inside a network to a public IP address','Translates domain names to IP addresses','Hands out IP addresses to new devices','Finds the MAC address for an IP address'],0,'One public address stands for the whole local network. The lecture calls NAT the key reason IPv4 has lasted this long.');
+M('ip','This packet leaves a home network through a NAT router whose public address is 203.0.113.5. What does the packet look like after translation?',['Source 203.0.113.5, destination 8.8.8.8','Source 192.168.1.34, destination 203.0.113.5','Source 8.8.8.8, destination 203.0.113.5','Source 203.0.113.5, destination 192.168.1.34'],0,'NAT rewrites the private source address (and port) to the public one. The destination is untouched.',S('Before NAT:  source 192.168.1.34   port 1234   destination 8.8.8.8'));
+X('ip','Which statements about IPv6 are correct?',['It uses 128-bit addresses','Its headers are simpler, for faster routing','Most devices run it alongside IPv4 (dual stack)','It has fewer addresses than IPv4'],[0,1,2],'IPv6 offers 2 to the power 128 addresses, against about 4.3 billion for IPv4.');
+M('ip','Two ways IPv4 copes with running out of addresses are NAT and…',['dynamic allocation: a device gets a temporary address that can be reused later','longer addresses','removing the header checksum','broadcast routing'],0,'Addresses are leased while a device is connected, then handed to someone else.');
+M('ip','A device has this address and mask. What is its host ID (the host part of the address)?',['34','192.168.1.0','192.168.1','255'],0,'The mask 255.255.255.0 makes the first three octets the network part (192.168.1.0). What is left, 34, identifies the host on that network.',S('IP address:   192.168.1.34\nSubnet mask:  255.255.255.0'));
+M('ip','The same host address is given a /23 prefix instead of /24. What changes?',['The network address becomes 143.210.70.0 and there are 510 usable hosts','The network address stays 143.210.71.0 and there are 126 usable hosts','The broadcast address becomes 143.210.70.255','Nothing changes: /23 and /24 are the same size'],0,'A /23 has 9 host bits: 512 addresses, 510 usable. Its mask is 255.255.254.0, so 71 falls in the block 70 to 71: network 143.210.70.0, broadcast 143.210.71.255.',S('143.210.71.202/24\n  mask 255.255.255.0   network 143.210.71.0   broadcast 143.210.71.255   254 usable hosts'));
+M('ip','How many addresses can IPv4 represent in total?',['2^32, about 4.3 billion','2^8, which is 256','2^16, about 65 thousand','2^128'],0,'32 bits give 2^32 = 4,294,967,296 addresses. 2^128 is IPv6.');
+
+M('frag','The MTU of a link is…',['the largest IP datagram it can carry, including the IP header','the largest payload it can carry, not counting the IP header','the smallest packet it will accept','the number of hops a packet may take'],0,'Because the header counts, the data in one fragment can be at most MTU minus 20 bytes.');
+M('frag','Where are the fragments of an IPv4 datagram put back together?',['At the destination host','At the next router','At every router on the path','At the first router with a large enough MTU'],0,'Reassembly happens only at the destination. A router further on may split fragments again, but never joins them.');
+M('frag','A fragment has MF = 1. That means…',['more fragments follow it','it is the final fragment','it must not be fragmented again','it has been corrupted'],0,'MF is "more fragments". Only the final fragment has MF = 0.');
+M('frag','The fragment offset field is measured in…',['units of 8 bytes','bytes','bits','fragments'],0,'Offset = starting position in the original payload ÷ 8. That is why every fragment except the last carries a multiple of 8 bytes of data.');
+M('frag','A datagram is larger than the next link\'s MTU and has DF = 1. What does that mean?',['It may not be fragmented','It is split into two equal halves','It is fragmented as normal','Its header is removed to make it fit'],0,'DF is "don\'t fragment". Fragmentation is only allowed when DF = 0.');
+M('frag','A datagram was split into two fragments on the first network. On a second network with a smaller MTU, fragment 1 is split again but fragment 2 already fits. What happens to fragment 2?',['It is unchanged: it keeps its offset and its MF flag','Its offset is recalculated from 0','Its MF flag is set to 1','It is merged with the last piece of fragment 1'],0,'Only fragments that are too large are split, and every offset still refers to the original payload.');
+
+M('route','Routing by flooding means…',['forwarding each packet on every outgoing link','sending each packet along the cheapest path','sending each packet to a random neighbour','keeping one fixed path for each destination'],0,'It gets through even when parts of the network fail, but it is very wasteful for one-to-one traffic.');
+X('route','How is flooding stopped from going on for ever?',['A hop counter: the packet is discarded when it reaches zero','Routers remember packets they have already forwarded','Each packet is encrypted','The destination sends a NACK'],[0,1],'Count the hops down, or do not resend what you have seen.');
+M('route','Which algorithm does OSPF use to find the shortest paths?',['Dijkstra\'s algorithm','Flooding','Manchester encoding','The three-way handshake'],0,'The network is a graph: routers are nodes and links are edges with costs.');
+P('route','Match each kind of routing protocol to where it is used.',[['Interior gateway protocols (OSPF, RIP)','Inside one autonomous system'],['Exterior gateway protocols (BGP)','Between autonomous systems']],'BGP is the "postal service of the Internet".');
+M('route','You want the route with the fewest hops, whatever the link speeds. How do you set up the shortest-path calculation?',['Set every link cost to 1','Set every link cost to infinity','Remove the costs','Double every link cost'],0,'With all costs 1, the cheapest path is the one with the fewest links.');
+M('route','A link is faulty and should be avoided if at all possible. How is that shown in the graph?',['Give that link an infinite cost','Give that link a cost of 0','Give that link a cost of 1','Remove both routers it connects'],0,'A failed link is one whose cost has gone up to infinity.');
+M('route','An autonomous system (AS) is…',['a set of connected IP prefixes run by one administrative body, with its own routing policy','a single router','any local area network','a protocol for exchanging routes'],0,'Each AS has a unique number assigned by IANA. The Internet is a network of them.');
+M('route','Why is hierarchical routing used?',['Routers only need to know their own region and how to reach other regions, so tables stay small','It makes every path shorter','It removes the need for IP addresses','It encrypts routing updates'],0,'Knowing every router in the world would waste memory, CPU and bandwidth.');
+M('route','BGP is described as policy-driven. That means…',['routes are chosen according to business rules, not only by shortest path','it always chooses the path with the fewest hops','it only works inside one organisation','it floods every packet'],0,'For example, a provider can prefer its customers\' traffic.');
+M('route','Dynamic routing differs from fixed routing in that…',['routers measure conditions and share updates, so routes adapt as the network changes','routes are set once by hand','every packet is flooded','routes are chosen at random'],0,'Each router can measure the "distance" to its neighbours (queue length, delay) and pass that on.');
+
+// Week 10: transport and application
+P('trans','Match each layer to the kind of delivery it provides.',[['Network layer','Host to host'],['Transport layer','Application to application']],'IP addresses get the data to the right machine; port numbers get it to the right program.');
+X('trans','Which of these are true of TCP?',['It sets up a connection before sending data','It acknowledges data and retransmits what is lost','It delivers bytes in order','It sends each message with no handshake'],[0,1,2],'No handshake is UDP.');
+X('trans','Which jobs do both TCP and UDP do?',['Use port numbers to reach the right application','Detect errors','Retransmit lost data','Control the flow to suit the receiver'],[0,1],'Retransmission, reordering, flow control and congestion control are TCP only.');
+M('trans','A student is uploading coursework. Which transport protocol fits, and why?',['TCP: every byte must arrive, in order','UDP: speed matters more than completeness','UDP: uploads have no handshake','TCP: it has less overhead'],0,'A file with a missing or misplaced piece is useless.');
+M('trans','A live voice call normally uses…',['UDP, because a late packet is worse than a lost one','TCP, because every word must arrive','TCP, because calls need a handshake','Neither: voice does not use the transport layer'],0,'Real-time traffic prefers low delay and low overhead over guaranteed delivery.');
+M('trans','Segments 1, 2 and 3 are sent and segment 2 is lost. What does the application receive with TCP, and with UDP?',['TCP: 1, 2, 3 after segment 2 is sent again. UDP: 1 and 3','TCP: 1 and 3. UDP: 1, 2, 3','Both: 1 and 3','Both: 1, 2, 3'],0,'TCP retransmits and delivers in order. UDP hands over whatever arrived; recovery is the application\'s job.');
+P('trans','Match each TCP mechanism to what it protects.',[['Flow control','The receiver, whose buffer could overflow'],['Congestion control','The network, which could be overloaded']],'Flow control uses the receive window the receiver advertises (rwnd). Congestion control shrinks the sender\'s congestion window (cwnd).');
+M('trans','A browser and an email program on the same laptop are both waiting for data. Both use the laptop\'s one IP address. How does the operating system know which program each arriving segment is for?',['By the destination port number','By the destination MAC address','By the TTL','By the sequence number'],0,'The IP address reaches the host; the port reaches the application.');
+P('trans','Match each port to its service.',[['80','HTTP'],['443','HTTPS'],['53','DNS'],['25','SMTP'],['22','SSH'],['3306','MySQL']],'The first five are well-known (system) ports. 3306 is a registered (user) port.');
+M('trans','Port numbers are 16 bits. How many possible values is that?',['65,536 (0 to 65,535)','1,024','256','4,294,967,296'],0,'2 to the power 16. Port 0 is reserved.');
+M('trans','A student opens five SSH sessions from one laptop to the same server. Which is true?',['All five go to port 22 on the server; each has a different source port on the laptop','The server needs five different ports','Only one session can be open at a time','Each session needs a different server IP address'],0,'A TCP connection is identified by four values together, so five different client ports make five different connections.',S('Terminal 1  port 51001  →  server port 22\nTerminal 2  port 51002  →  server port 22\nTerminal 3  port 51003  →  server port 22\nTerminal 4  port 51004  →  server port 22\nTerminal 5  port 51005  →  server port 22'));
+X('trans','Which values make up the TCP 4-tuple that identifies a connection?',['Source IP address','Source port','Destination IP address','Destination port','Sequence number'],[0,1,2,3],'The sequence number changes as data flows; the four addresses and ports stay fixed for the connection.');
+P('trans','Match each term to its meaning.',[['Multiplexing','Many sockets sharing the one network path'],['Demultiplexing','The OS handing arriving data to the correct socket']],'Sending side, then receiving side.');
+M('trans','What is the order of the TCP three-way handshake?',['SYN, SYN-ACK, ACK','ACK, SYN, SYN-ACK','SYN, ACK, FIN','Discover, Offer, Request'],0,'Client asks, server acknowledges and asks back, client acknowledges.');
+M('trans','In the handshake, the client\'s SYN has Seq = 100 and the server replies with Ack = 101. Why 101?',['A SYN uses up one sequence number, and Ack names the next one expected','The server always adds 1 to make the number odd','One byte of data was sent with the SYN','101 is the server\'s own starting number'],0,'An acknowledgement number is always "the next thing I expect from you".');
+M('trans','Which of these runs over UDP?',['HTTP/3, through QUIC','HTTP/1.1','SMTP','SSH'],0,'HTTP/1.1 and HTTP/2 use TCP. HTTP/3 uses QUIC, which runs on UDP.');
+M('trans','You open five browser tabs. How many network connections does the computer make?',['It depends: tabs on the same site may share a connection, and one page may use several','Exactly five','Exactly one','None until you click a link'],0,'The number of tabs does not have to equal the number of connections. HTTP/2 and HTTP/3 carry many requests over one connection.');
+X('trans','A socket endpoint is identified by which three things together?',['IP address','Port number','Transport protocol (TCP or UDP)','MAC address'],[0,1,2],'TCP and UDP have separate port number spaces, so the protocol is part of the identity.');
+P('trans','Match each port range to its name.',[['0 to 1,023','System (well-known) ports'],['1,024 to 49,151','User (registered) ports'],['49,152 to 65,535','Dynamic (private) ports']],'Browsers pick a temporary port from the top range for each connection.');
+
+P('app','Match each application-layer protocol to its job.',[['DNS','Turns domain names into IP addresses'],['HTTP','Exchanges web pages and other web resources'],['SMTP','Sends email and passes it between mail servers'],['DHCP','Gives a device its IP address and network settings'],['IMAP','Reads email and keeps it in sync across devices'],['POP3','Downloads email to one device']],'SMTP is for sending. IMAP and POP3 are for reading what has arrived.');
+M('app','What is the order of the four DHCP messages?',['Discover, Offer, Request, Acknowledge','Request, Offer, Discover, Acknowledge','Offer, Discover, Acknowledge, Request','SYN, SYN-ACK, ACK, FIN'],0,'DORA. The client looks for servers, a server offers settings, the client asks for that offer, the server confirms the lease.');
+P('app','DHCPv4 runs over UDP. Match each side to its port.',[['Client','68'],['Server','67']],'Server 67, client 68.');
+X('app','Which settings does DHCP typically supply?',['IP address','Subnet mask','Default gateway','DNS servers','MAC address'],[0,1,2,3],'The MAC address is burned into the network card; it is never assigned.');
+M('app','Why is the DHCP Discover message broadcast?',['The client has no address yet and does not know where the DHCP servers are','Broadcasts are faster than unicasts','So that every device gets the same IP address','Because DHCP uses TCP'],0,'A device that has just joined the network knows nobody, so it asks everybody.');
+M('app','In the name www.leicester.ac.uk, which part is the top-level domain?',['uk','www','leicester','ac'],0,'DNS names get more specific from right to left: root, then uk, then ac.uk, then leicester.ac.uk, then the host www.');
+M('app','A resolver has nothing cached for www.leicester.ac.uk. In what order does it ask?',['Root server, then the .uk TLD server, then the authoritative server','Authoritative server, then the TLD server, then the root','The web server, then the root server','The DHCP server, then the root server'],0,'Each server refers the resolver one step closer. A cached answer skips the whole walk.');
+M('app','Which server finally supplies the address record for leicester.ac.uk?',['The authoritative server for that domain','A root server','The .uk TLD server','The DHCP server'],0,'Root and TLD servers only give referrals.');
+M('app','HTTP is stateless. That means…',['the server keeps no built-in memory of earlier requests from the same client','requests are not encrypted','it does not use a transport protocol','a page can only be requested once'],0,'Websites add sessions on top, using cookies.');
+P('app','Match each part of this request line to what it is.',[['GET','The method'],['/index.html','The target'],['HTTP/1.1','The version']],'The request line is followed by headers, a blank line, and an optional body.',S('GET /index.html HTTP/1.1\nHost: www.example.com\nUser-Agent: Mozilla/5.0\n'));
+M('app','In an HTTP message, what marks the end of the headers?',['A blank line','The word END','The Content-Length header','A closing bracket'],0,'Request line or status line, headers, a required blank line, then the optional body.');
+M('app','What does the Content-Length header say in this response?',['The body is 17 bytes long','The page has 17 headers','The request took 17 milliseconds','The status code is 17'],0,'<h1>Welcome!</h1> is 17 bytes.',S('HTTP/1.1 200 OK\nContent-Type: text/html\nContent-Length: 17\n\n<h1>Welcome!</h1>'));
+M('app','An email goes from the sender\'s app to the recipient\'s app. Which protocols carry it at each stage?',['SMTP to the sender\'s server, SMTP between servers, then IMAP or POP3 to the recipient\'s app','IMAP all the way','POP3 to the sender\'s server, then SMTP to the recipient','HTTP to the sender\'s server, then DNS between servers'],0,'SMTP pushes mail towards the recipient\'s server. The recipient\'s app then collects it.');
+P('app','You arrive on campus, join the Wi-Fi and open the university website. Match each stage to the protocol behind it.',[['The laptop gets an IP address and settings','DHCP'],['The website\'s name is turned into an address','DNS'],['The browser fetches the page securely','HTTPS']],'Configure, find, fetch.');
+P('app','Match each OSI layer to an example from the Week 10 recap.',[['Application','HTTPS, DNS, SMTP, DHCP'],['Presentation','TLS/SSL, JPEG, UTF-8'],['Transport','TCP, UDP'],['Network','IPv4, IPv6, ICMP'],['Data link','Ethernet, Wi-Fi (802.11)']],'The presentation layer handles formatting, encryption and compression.');
+
+// Lab 5 and Tutorial 5: sockets
+M('sock','In what order does a TCP server call these before it can talk to a client?',['socket(), bind(), listen(), accept()','socket(), connect(), bind(), listen()','bind(), socket(), accept(), listen()','socket(), listen(), accept(), bind()'],0,'Create the socket, give it an address, make it ready, then wait for a client.');
+P('sock','Match each socket call to what it does.',[['bind()','Assigns the local IP address and port'],['listen()','Makes a TCP socket ready to receive connections'],['accept()','Returns a new connected socket and the client\'s address'],['connect()','Sets up a connection to the server\'s IP address and port']],'connect() is the only one of these the client uses.');
+M('sock','What does this line give the server?',['conn, a new socket for talking to this client, and addr, the client\'s IP address and port','conn, the listening socket, and addr, the server\'s own address','conn, the bytes received, and addr, their length','conn, True or False, and addr, the error message'],0,'The server sends and receives on conn, not on the listening socket.',S('conn, addr = server.accept()'));
+M('sock','Why is the message encoded before it is sent?',['Sockets send bytes, not Python strings','To encrypt it','To compress it','To add the port number'],0,'encode() turns text into bytes before sending; decode() turns received bytes back into text.',S('client.sendall(message.encode("utf-8"))'));
+M('sock','What does recv(1024) return on a TCP socket?',['Up to 1024 bytes: whatever is available, not necessarily one whole message','Exactly 1024 bytes, every time','1024 complete messages','The number of bytes waiting'],0,'TCP is a byte stream with no message boundaries.');
+P('sock','Match each socket type to its protocol.',[['socket.SOCK_STREAM','TCP'],['socket.SOCK_DGRAM','UDP']],'A stream of bytes, or separate datagrams.');
+M('sock','Why does a UDP server not call listen() or accept()?',['UDP is connectionless: a bound socket receives datagrams directly','UDP servers cannot receive data','UDP calls them automatically','They are only needed on Windows'],0,'There is no per-client connection to set up. bind() is still needed.');
+M('sock','A UDP server has no connection to its client. How does it know where to send the reply?',['recvfrom() returns the sender\'s address along with the data','It broadcasts the reply to every port','The client calls connect() first','It looks the client up with DNS'],0,'The server then calls sendto(reply, addr).',S('data, addr = server_socket.recvfrom(1024)'));
+P('sock','Match each error to the first thing to check.',[['ConnectionRefusedError','Is the server running and listening on that host and port?'],['OSError: Address already in use','Is another program already using the server\'s port?'],['TypeError: a bytes-like object is required','Is a string being sent without encode()?']],'These are the three in the tutorial\'s troubleshooting table.');
+M('sock','A client asks the time server for the time and prints it. Whose clock does the printed time come from?',['The server\'s: datetime.now() runs on the server','The client\'s','The router\'s','A DNS server\'s'],0,'The client only displays the reply it is sent.');
+M('sock','In the chat programs, what does it mean when recv() returns b\'\' (no bytes)?',['The other side has closed the connection','The other side sent an empty message','The buffer is full','The message was longer than 1024 bytes'],0,'That is why both loops have "if not data: break".');
+M('sock','In the turn-taking chat, the client is written to receive first and the server is also written to receive first. What happens?',['Both wait for ever: each is waiting for the other to send','The messages arrive in the wrong order','The server raises ConnectionRefusedError','It works, but slowly'],0,'The two programs must agree on the order: the client sends then receives, the server receives then sends.');
+M('sock','The lab uses your UID as the server port, provided it lies between…',['1024 and 65535','0 and 1023','1 and 255','49152 and 65535 only'],0,'Ports below 1024 are system ports. The top of the range is the largest 16-bit number.');
+M('sock','The server prints this when a client connects. What is 52788?',['The client\'s temporary port','The server\'s listening port','The client\'s user ID','The number of bytes received'],0,'The server\'s port is the one in both programs\' PORT setting. The client\'s is chosen for it by the operating system.',S("Connected to ('127.0.0.1', 52788)"));
+P('sock','Match each call to how it sends.',[['sendall(data)','Sends all the bytes on a connected TCP socket, or raises an error'],['sendto(data, address)','Sends one datagram to the address given']],'TCP knows where the data is going because it is connected. UDP has to be told each time.');
+M('sock','Why must the TCP server be started before the client?',['connect() fails with ConnectionRefusedError if nothing is listening at that address and port','The client needs the server\'s UID','The server has to send the first message','Python runs programs in alphabetical order'],0,'The handshake needs a listening socket at the other end.');
+M('sock','Both programs use HOST = "127.0.0.1". What does that mean for where they can run?',['Both must be on the same computer: it is the loopback address','They can be anywhere on the same LAN','They can be anywhere on the Internet','The client must be on a different computer from the server'],0,'Loopback traffic never leaves the machine.');
+F('sock','Complete the TCP server so that it is ready and waits for a client.','server.___((HOST, PORT))\nserver.___()\nconn, addr = server.___()',[['bind'],['listen'],['accept']],'bind gives the socket its address, listen makes it ready, accept waits for a client and returns the connected socket.',{show:['bind','listen','accept']});
+F('sock','Complete the TCP client so that it connects, sends a message and reads the reply.','client.___((HOST, PORT))\nclient.___(message.encode("utf-8"))\ndata = client.___(1024)',[['connect'],['sendall'],['recv']],'connect sets up the connection; sendall sends every byte; recv reads up to 1024 bytes.',{show:['connect','sendall','recv']});
+F('sock','Complete the UDP server so that it receives a datagram and replies to whoever sent it.','data, addr = server_socket.___(1024)\nserver_socket.___(response.encode("utf-8"), addr)',[['recvfrom'],['sendto']],'recvfrom returns the data and the sender\'s address; sendto sends a datagram to that address.',{show:['recvfrom','sendto']});
+
+/* ---------- applied questions: read the listing, then decide ---------- */
+M('intro','A router on the path receives this frame. Which part does it throw away and replace before sending the data on?',['The MAC header','The IP header','The TCP header','The HTTP header and data'],0,'The frame is only for one hop. The router reads the IP header to choose the next hop and builds a new frame; everything from the IP header inwards is untouched.',S('[ MAC header ][ IP header ][ TCP header ][ HTTP header ][ data ]'));
+M('intro','On its way down the sender\'s stack, some data has had a TCP header and then an IP header added, but no frame yet. What is it called at this point?',['A packet','A segment','A frame','Bits'],0,'With only the TCP header it is a segment. Adding the IP header makes it a packet. The frame comes next.');
+M('intro','A university connects the LANs of all its buildings across a city into one network. By scale, that network is a…',['MAN','PAN','LAN','WAN'],0,'A metropolitan area network spans a city or large campus and joins several LANs.');
+M('intro','A sensor sends each reading as a single self-contained message, with no setup beforehand and no reply expected. Which kind of service is it using?',['Connectionless, unacknowledged','Connection-oriented','Connectionless, acknowledged','Request-reply'],0,'No setup makes it connectionless (like the post). Nothing confirms delivery, so it is unacknowledged.');
+M('intro','A lecturer streams one video to every student who has joined the session, and to nobody else on the campus network. Which kind of sending is that?',['Multicast','Unicast','Broadcast','Flooding'],0,'A chosen subset of devices. Broadcast would reach every device; unicast only one.');
+
+M('link','Even parity is in use and the last bit is the parity bit. The receiver gets this byte. What does it conclude?',['An error is detected: the number of 1s is odd','No error: the byte is accepted','The parity bit should be removed and the data resent','Two bits were flipped'],0,'10110101 has five 1s. Even parity needs an even count, so the receiver reports an error.',S('Received: 10110101'));
+M('link','This device (192.168.1.10/24, default gateway 192.168.1.1) sends a packet to 8.8.8.8. Which destination MAC address goes on the frame?',['CC:46:D6:00:11:22','3C:5A:B4:12:9F:0E','00:9A:CD:7B:20:31','It broadcasts the frame to every device'],0,'8.8.8.8 is not on the local network, so the frame goes to the default gateway, 192.168.1.1, whose MAC address is in the table.',S('$ arp -n\nAddress         HWaddress\n192.168.1.1     CC:46:D6:00:11:22\n192.168.1.20    3C:5A:B4:12:9F:0E\n192.168.1.201   00:9A:CD:7B:20:31'));
+M('link','The same device now sends a packet to 192.168.1.201. Which destination MAC address goes on the frame?',['00:9A:CD:7B:20:31','CC:46:D6:00:11:22','3C:5A:B4:12:9F:0E','It asks the DNS server'],0,'192.168.1.201 is on the same /24, so the frame goes straight to that device, using the MAC address ARP has recorded for it.',S('$ arp -n\nAddress         HWaddress\n192.168.1.1     CC:46:D6:00:11:22\n192.168.1.20    3C:5A:B4:12:9F:0E\n192.168.1.201   00:9A:CD:7B:20:31'));
+M('link','Which two of these network cards were made by the same manufacturer?',['Card A and Card C','Card A and Card B','Card B and Card C','None: every MAC address is unique'],0,'The first 3 bytes identify the manufacturer: A and C both start 3C:5A:B4. Every full address is still unique.',S('Card A   3C:5A:B4:12:9F:0E\nCard B   3C:D9:2B:12:9F:0E\nCard C   3C:5A:B4:77:01:C2'));
+M('link','Using the figures from the lecture, how big is an Ethernet frame that carries a full 1500 bytes of data?',['1518 bytes','1500 bytes','1520 bytes','1482 bytes'],0,'1500 bytes of data plus 18 bytes for the two MAC addresses, the type and the CRC.');
+M('link','With the lecture\'s Manchester encoding, how are the bits 1 then 0 sent?',['high-low, then low-high','low-high, then high-low','high-high, then low-low','high, then low'],0,'A 1 is a high-to-low transition in the middle of the bit; a 0 is low-to-high. There is always a transition, which keeps the clocks in step.');
+M('link','An old Ethernet network sends each frame once and never checks whether it arrived. Which data link service is that?',['Unacknowledged connectionless','Acknowledged connectionless','Acknowledged connection-oriented','Full-duplex'],0,'No connection and no acknowledgements: the lecture\'s example is original Ethernet.');
+
+M('cmd','From this output, what is the broadcast address of the machine\'s subnet?',['143.210.71.255','143.210.71.202','143.210.71.0','127.0.0.1'],0,'ip addr prints it after "brd". It is also what you get by setting all 8 host bits of a /24 to 1.',S('2: eno5: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500\n    inet 143.210.71.202/24 brd 143.210.71.255 scope global eno5'));
+M('cmd','ifconfig shows this for the same interface. Which prefix length does the netmask correspond to?',['/24','/8','/16','/32'],0,'255.255.255.0 is 24 one-bits followed by 8 zeros.',S('inet 143.210.71.202  netmask 255.255.255.0  broadcast 143.210.71.255'));
+M('cmd','In the first listing above, what does "mtu 1500" tell you about this interface?',['The largest packet it will carry is 1500 bytes','It has sent 1500 packets','Its speed is 1500 Mbit/s','It allows 1500 hosts'],0,'MTU is the largest packet size the network handles. Anything bigger has to be fragmented.',S('2: eno5: <BROADCAST,MULTICAST,UP,LOWER_UP> mtu 1500'));
+M('cmd','How many hops replied in this trace?',['Three','Four','Five','None'],0,'Hops 1, 2 and 4 replied. Hop 3 shows * * *, meaning no usable reply came back for that TTL.',S(' 1  143.210.71.1     0.4 ms\n 2  143.210.253.13   0.6 ms\n 3  * * *\n 4  143.210.5.2      0.9 ms'));
+
+M('ip','Host 192.168.1.10/24 sends a packet to 192.168.1.77. Does the packet go through the default gateway?',['No: both are on 192.168.1.0/24, so it is delivered directly on the LAN','Yes: every packet goes through the gateway','Yes: the last octets are different','No: it is sent to the broadcast address'],0,'Same network part, so the sender uses ARP to find the destination\'s MAC address and the switch delivers the frame.');
+M('ip','Host 192.168.1.10/24 sends a packet to 192.168.2.77. Where does the first frame go?',['To the default gateway, because 192.168.2.77 is on a different network','Directly to 192.168.2.77','To every device on the LAN','To the DNS server'],0,'With a /24 mask the network parts are 192.168.1 and 192.168.2: different networks, so a router is needed.');
+M('ip','This reply reaches a NAT router whose public address is 203.0.113.5. Earlier the router translated 192.168.1.34 port 1234 into 203.0.113.5 port 50000. What does it do with the reply?',['Changes the destination to 192.168.1.34 port 1234 and forwards it into the LAN','Changes the source to 192.168.1.34 and sends it back to 8.8.8.8','Drops it, because private addresses are not routable','Broadcasts it to every device on the LAN'],0,'NAT remembers the mapping it made on the way out and reverses it on the way in.',S('Source 8.8.8.8   Destination 203.0.113.5   Port 50000'));
+M('ip','This datagram leaves its host with the TTL shown and passes through three routers. What is its TTL when it arrives?',['61','64','67','3'],0,'Each router decreases the TTL by 1: 64 − 3 = 61.',S('Time to Live: 64'));
+M('ip','Using this plan, which department\'s subnet is the address 192.168.1.130 in?',['Accounts','Sales','Admin','Management'],0,'130 lies between 128 and 159, the Accounts /27.',S('Sales        192.168.1.0/26     .0   to .63\nAdmin        192.168.1.64/26    .64  to .127\nAccounts     192.168.1.128/27   .128 to .159\nManagement   192.168.1.160/28   .160 to .175'));
+M('ip','In the plan above, what is the broadcast address of the Admin subnet?',['192.168.1.127','192.168.1.64','192.168.1.126','192.168.1.255'],0,'The last address of the block .64 to .127. The usable hosts are .65 to .126.',S('Admin        192.168.1.64/26    .64  to .127'));
+M('ip','A home router does NAT. Which of these could be its public address?',['203.0.113.5','192.168.1.1','10.0.0.1','172.16.0.1'],0,'The other three are in the private ranges, which are not routable on the Internet.');
+
+M('frag','A destination has received these fragments of one datagram and is waiting. Which fragment is missing?',['The one with offset 122','The one with offset 976','The final one','None: the datagram is complete'],0,'Each full fragment carries 976 bytes, which is 122 offset units. The offsets should run 0, 122, 244, 366; the fragment at 122 has not arrived.',S('Offset 0     MF 1   976 bytes of data\nOffset 244   MF 1   976 bytes of data\nOffset 366   MF 0    72 bytes of data'));
+M('frag','These are all the fragments of one datagram. How many bytes of data did the original datagram carry?',['3,000','2,928','3,080','366'],0,'The final fragment starts at byte 366 × 8 = 2,928 and holds 72 bytes: 2,928 + 72 = 3,000. Adding the data sizes gives the same answer.',S('Offset 0     MF 1   976 bytes of data\nOffset 122   MF 1   976 bytes of data\nOffset 244   MF 1   976 bytes of data\nOffset 366   MF 0    72 bytes of data'));
+M('frag','A 1,400-byte datagram (header included) reaches a link whose MTU is 1,500 bytes. What happens?',['It is sent as it is: it fits','It is split into two fragments','It is padded to 1,500 bytes','It is dropped'],0,'Fragmentation only happens when the datagram, header included, is larger than the MTU.');
+
+M('route','Dijkstra\'s algorithm has just finished with node A. Which node does it visit next?',['B, the unvisited node with the lowest cost','C, because it comes first alphabetically after B is skipped','E, the destination','D, because its cost is unknown'],0,'Always take the unvisited node with the smallest cost so far.',S('Node   Visited   Cost   Previous\nA      Y         0      -\nB      N         5      A\nC      N         8      A\nD      N         ∞      -\nE      N         ∞      -'));
+M('route','The cost of reaching D is currently 8, by way of B. Visiting C offers a route to D costing 8 + 4 = 12. What happens to D\'s entry?',['Nothing: 12 is not better than 8','Its cost becomes 12 and its previous node becomes C','Its cost becomes 20','It is marked as visited'],0,'An entry is only updated when the new route is cheaper.');
+M('route','The routers inside one university share routes with each other. The university\'s border router also shares routes with its internet provider. Which protocols fit?',['OSPF inside the university, BGP with the provider','BGP inside the university, OSPF with the provider','OSPF for both','ARP inside the university, DNS with the provider'],0,'Interior gateway protocols such as OSPF run inside one autonomous system. BGP runs between autonomous systems.');
+
+M('trans','These two segments arrive in order and intact. What acknowledgement number does the receiver send?',['1500','1300','1499','500'],0,'The second segment ends at byte 1499, so the next byte expected is 1300 + 200 = 1500.',S('Segment 1   Seq = 1000   300 bytes\nSegment 2   Seq = 1300   200 bytes'));
+M('trans','Are these the same TCP connection?',['No: the source ports differ, so they are two connections','Yes: the IP addresses and destination port match','Yes: a server port can only hold one connection','No: two connections cannot share a destination port'],0,'All four values of the 4-tuple have to match. Here the source port differs.',S('192.168.1.5:51001  →  192.168.1.10:22\n192.168.1.5:51002  →  192.168.1.10:22'));
+M('trans','A game sends each player\'s position 30 times a second. Which transport protocol fits, and why?',['UDP: an old position is worthless, so waiting for a resend would only add delay','TCP: every position must arrive','TCP: games need a handshake for each update','UDP: it guarantees the order of updates'],0,'A lost update is replaced a thirtieth of a second later. Low delay and low overhead matter more than completeness.');
+M('trans','A receiver\'s buffer is almost full, so it advertises a smaller window and the sender slows down. Which mechanism is this?',['Flow control','Congestion control','The three-way handshake','Demultiplexing'],0,'Flow control protects the receiver, using the advertised receive window. Congestion control reacts to an overloaded network.');
+M('trans','A browser on 192.168.1.10 fetches a page from a web server over HTTPS. Which line describes the server\'s reply?',['Source port 443, destination port 51002','Source port 51002, destination port 443','Source port 443, destination port 443','Source port 80, destination port 51002'],0,'The reply swaps the two ports of the request.',S('Request:  192.168.1.10:51002  →  203.0.113.10:443'));
+
+M('app','What should the browser do after receiving this response?',['Request the page again from the new address','Show an error: the page does not exist','Wait and retry the same address later','Nothing: the body contains the page'],0,'3xx codes are redirections. 301 says the resource has moved for good.',S('HTTP/1.1 301 Moved Permanently\nLocation: https://www.example.com/new-page'));
+M('app','A laptop is joining a network. Which message comes next, and who sends it?',['ACKNOWLEDGE, from the server','OFFER, from the server','DISCOVER, from the client','REQUEST, from the server'],0,'Discover, Offer, Request, Acknowledge: the server confirms the lease to finish.',S('client → DISCOVER (broadcast)\nserver → OFFER    192.168.1.57\nclient → REQUEST  192.168.1.57'));
+M('app','A resolver is asked for www.leicester.ac.uk and already has the answer in its cache. What does it do?',['Replies straight away, with no queries to other servers','Asks a root server first','Asks the authoritative server to confirm','Asks the DHCP server'],0,'A cached answer avoids the full lookup.');
+M('app','You read an email on your phone and it shows as read on your laptop too. Which protocol are both using to access the mailbox?',['IMAP','POP3','SMTP','DHCP'],0,'IMAP keeps mail on the server and synchronised across devices. POP3 downloads it; SMTP only sends.');
+M('app','What is the browser asking for here?',['The file /timetable.html from the host www.example.com','The file www.example.com from the host /timetable.html','A list of every page on the server','An IP address for www.example.com'],0,'The request line gives the method and the target; the Host header names the site.',S('GET /timetable.html HTTP/1.1\nHost: www.example.com\n'));
+
+M('sock','The server is running. The client runs this and the user types Hi. What goes wrong?',['TypeError: a string is being sent, and sockets need bytes','ConnectionRefusedError: the server is not listening','Nothing: Hi is sent','OSError: address already in use'],0,'message is a string. It needs message.encode("utf-8").',S('client.connect((HOST, PORT))\nmessage = input("Enter a message: ")\nclient.sendall(message)'));
+M('sock','Both programs are on the same machine and the server is running. What happens when the client runs?',['ConnectionRefusedError: nothing is listening on port 32346','It connects, because the IP address is the same','TypeError: the port must be a string','The server moves to port 32346'],0,'The client has to use the same port the server is bound to.',S('# tcp_server.py            # tcp_client.py\nHOST = "127.0.0.1"         HOST = "127.0.0.1"\nPORT = 32345               PORT = 32346'));
+M('sock','What is wrong with this TCP server?',['It should receive on conn, the connected socket, not on the listening socket','accept() should come before listen()','recv needs no argument','Nothing: it works'],0,'The listening socket only accepts connections. Data is exchanged on the socket accept() returns.',S('server.bind((HOST, PORT))\nserver.listen()\nconn, addr = server.accept()\ndata = server.recv(1024)'));
+M('sock','What should be removed from this UDP server?',['The listen() and accept() lines: UDP has no connections','The bind() line: UDP servers do not bind','The recvfrom() line: UDP uses recv()','Nothing: it is correct'],0,'A UDP server binds and then receives datagrams directly with recvfrom().',S('with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as server_socket:\n    server_socket.bind((HOST, PORT))\n    server_socket.listen()\n    conn, addr = server_socket.accept()\n    data, addr = server_socket.recvfrom(1024)'));
+M('sock','The user types Hello. What does the client print?',['Received from server: Message received successfully!','Received from server: Hello','Received: Hello','Nothing: the server prints instead'],0,'The server prints "Received: Hello" in its own terminal and sends back its reply, which the client decodes and prints.',S('# server                                   # client\ndata = conn.recv(1024)                     client.sendall(message.encode("utf-8"))\nprint("Received:", data.decode("utf-8"))   data = client.recv(1024)\nconn.sendall(b"Message received successfully!")\n                                           print("Received from server:", data.decode("utf-8"))'));
+M('sock','In the chat program, the user types EXIT in capitals. What happens?',['The chat ends: the check ignores case','The chat continues: only lower-case exit is recognised','The program crashes','EXIT is sent but the loop carries on'],0,'strip() removes spaces and lower() makes it lower case before the comparison.',S('if message.strip().lower() == "exit":\n    break'));
+M('sock','You stop the server and start it again straight away, and get "Address already in use". What does the lab say about SO_REUSEADDR?',['It helps a TCP server restart, but does not free a port another program is using','It lets two servers share one port','It closes the old server for you','It changes the port number automatically'],0,'If something else really is using the port, stop it or choose another port.',S('server.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)'));
+
+/* ---------- the smaller points: everything else on the slides and lab sheets ---------- */
+M('intro','Which statement about Bluetooth matches the lecture?',['It supports one-to-one and one-to-many connections, using a master-slave or peer-to-peer model','It only ever connects two devices','It needs a line of sight between the devices','It is a wired technology'],0,'Bluetooth allows point-to-point and point-to-multipoint connections. Line of sight is infrared.');
+M('intro','RFID is best described as…',['radio waves carrying data from a tag to a reader, mostly one way','a two-way voice link','a wired LAN standard','light pulses in a glass fibre'],0,'Quick, low-power and mostly one-way: access control, inventory tracking, animal microchipping, contactless payment.');
+M('intro','NFC, used for contactless payments, is…',['a subset of RFID','a kind of Wi-Fi','a subset of Bluetooth','a wide area network'],0,'Near-field communication is a subset of RFID, used for payments such as Apple Pay and for ID checks.');
+M('intro','Which PAN technology usually needs a line of sight between sender and receiver?',['Infrared','Bluetooth','RFID','NFC'],0,'Infrared uses light waves over a very short range.');
+P('intro','Match each piece of LAN equipment to its job.',[['Switch','Connects several devices on the LAN'],['Router','Connects the LAN to other networks'],['Access point','Lets devices join the network over Wi-Fi']],'Ethernet cabling is Cat5e, Cat6 or Cat7. Wi-Fi uses the 2.4 GHz and 5 GHz bands.');
+X('intro','Which are the frequency bands the lecture gives for Wi-Fi?',['2.4 GHz','5 GHz','802.3 GHz','33 GHz'],[0,1],'802.3 is the Ethernet standard number, not a frequency.');
+X('intro','How does a WAN differ from a LAN, according to the lecture?',['Scale','The hosts and the subnet are owned by different organisations','Different technologies, such as SONET over optical fibre','A WAN has no routers'],[0,1,2],'A WAN\'s subnet is made of transmission lines and routers, usually run by telecom companies or ISPs.');
+M('intro','What happens when a program invokes a service primitive, such as sending data?',['Control passes to the operating system (kernel mode), which sends the packets','The program writes directly to the network cable','The router runs the program\'s code','Nothing until the program exits'],0,'Primitives are the basic operations of a service. Invoking one switches to kernel mode so the OS can do the network work.');
+P('intro','Match each upper OSI layer to its job.',[['Session','Starts, manages and ends connections between machines'],['Presentation','Encodes data in a standard way: formatting, encryption, compression'],['Application','Protocols used directly by applications, such as file transfer and email']],'These are the three upper layers.');
+P('intro','The Week 10 recap splits the OSI layers into two groups. Match each group to its role.',[['Layers 5 to 7 (upper)','Application support: preparing and managing data for applications'],['Layers 1 to 4 (lower)','Data delivery: transporting, addressing, routing and transmitting']],'Session, presentation and application sit above transport.');
+M('intro','The Internet carries about 33 exabytes (33 × 10^18 bytes) a day. With packets of about 1,000 bytes, roughly how many packets is that?',['3.3 × 10^16','3.3 × 10^21','33 × 10^18','3.3 × 10^13'],0,'33 × 10^18 ÷ 10^3 = 33 × 10^15 = 3.3 × 10^16: about 33 quadrillion packets a day.');
+
+X('link','Which of these are wireless transmission media?',['Radio','Microwaves','Infrared','Coaxial cable','Optical fibre'],[0,1,2],'Coaxial cable and optical fibre are wired. Lasers through the air also count as wireless.');
+P('link','Match each kind of transmission error to its description.',[['Single-bit error','One bit of the data is changed'],['Burst error','Several bits in a row are changed']],'A parity bit catches single-bit errors but not bursts.');
+M('link','What does a NACK ask for?',['The frame to be sent again straight away, because it arrived with errors','The connection to be closed','The sender to slow down','The next frame in the sequence'],0,'ACK confirms correct receipt. NACK requests an immediate retransmission.');
+M('link','In the Week 10 picture of a frame, what is the FCS?',['The trailer of the frame, used to detect errors','The first byte of the MAC address','The field that holds the port number','The flag that marks a fragment'],0,'The data link layer adds an Ethernet header in front and the frame check sequence (FCS) behind. It holds the CRC.');
+M('link','The lecture compares modulating a radio wave to humming a note and changing its…',['loudness or its tone','length only','language','direction'],0,'Loudness stands for amplitude and tone for frequency: two ways of making a wave carry bits.');
+M('link','How many devices can have the same MAC address?',['One: each network card\'s address is unique','Any number on different LANs','Two, one wired and one wireless','All devices from one manufacturer'],0,'Manufacturers share the first three bytes, never the whole address.');
+
+M('ip','A connection-oriented network service sets up a virtual circuit before sending data. What does that give?',['Packets follow the same path and arrive in order, so quality of service can be assured','Each packet is routed independently','No setup delay','Packets that may arrive out of order'],0,'It works like the telephone network and suits traffic such as video and voice. Most Internet traffic is connectionless.');
+M('ip','What does this line of the datagram tell the receiver?',['The payload is a TCP segment','The datagram uses IPv6','The datagram has 6 fragments','The packet has 6 hops left'],0,'The Protocol field names what the IP packet is carrying, so the receiver knows which transport protocol to hand it to.',S('Protocol: TCP (6)'));
+M('ip','What does the Version field of the IP header say?',['Whether the packet is IPv4 or IPv6','The version of TCP in use','The number of the fragment','The operating system of the sender'],0,'It is the first field of the header.');
+M('ip','This datagram reaches a link whose MTU is smaller than the datagram. What does the flag mean for it?',['It may not be fragmented','It must be fragmented into exactly two pieces','It is the last fragment','It has already been fragmented'],0,'DF is "don\'t fragment". Fragmentation is only allowed when DF = 0.',S('Flags: 0x40 (Don\'t Fragment)'));
+M('ip','A web server on the Internet tries to open a connection to a laptop that sits behind a home NAT router. What does the lecture say about that?',['Devices behind NAT are not directly reachable from the Internet','It works, because NAT forwards everything','It works only over IPv6','The laptop\'s private address is routable'],0,'Only the router\'s public address is visible outside. Private addresses are not routable.');
+X('ip','Which statements about the structure of the Internet are correct?',['It is a global network of autonomous systems','Backbones use high-speed links to join networks worldwide','Local networks reach the backbones through regional networks','Every device connects straight to a backbone'],[0,1,2],'Backbones, then regional networks, then local networks.');
+M('ip','IPv6 was introduced in…',['1998','1970','2016','2026'],0,'Introduced in 1998 and fully ratified in 2016. Adoption is still only around 40 to 50%.');
+
+M('route','In OSPF, how does traffic get from one area of an autonomous system to another?',['It goes to the backbone area, across it, and into the destination area','Directly, by flooding','Through a different autonomous system','It cannot: areas are isolated'],0,'Each AS is split into areas, and the backbone area connects them all.');
+M('route','What is the job of a boundary router?',['Exchanging routing information with other autonomous systems, using BGP','Connecting the hosts of one LAN','Handing out IP addresses','Translating names to addresses'],0,'Each AS has one or more at its edge.');
+X('route','In which ways can a link\'s cost change, according to the lecture?',['It goes down','It goes up','The link fails, which is an infinite cost','It becomes negative'],[0,1,2],'After any change the shortest paths are worked out again.');
+
+M('cmd','A standard traceroute stops getting replies after hop 4, but mtr -T reaches the destination. Why can they differ?',['Standard traceroute usually sends UDP probes and mtr -T sends TCP probes, which firewalls may treat differently','mtr takes a different physical route','traceroute only works on LANs','mtr ignores firewalls'],0,'Results depend on the probe type and on each network\'s policy. Judge success by the destination, not by one silent hop.');
+M('cmd','whois on a UK university\'s IP address first shows "RIPE Network Coordination Centre". What is RIPE NCC here?',['The registry for that range of addresses, not the organisation hosting the site','The company hosting the website','The owner of the domain name','The student\'s internet provider'],0,'Follow the referral (whois -h whois.ripe.net …) to see who the range is registered to.');
+M('cmd','How many probes does traceroute send for each hop?',['Three','One','Four','Thirty'],0,'That is why each line shows three times, and why a silent hop shows three stars.');
+M('cmd','ping is given a name, such as www.google.com. What has to happen before any packet is sent to the target?',['The name is turned into an IP address by DNS','An ARP request is sent to the target','A TCP handshake','A DHCP request'],0,'IP routing only works with addresses. ping does the lookup for you.');
+
+M('trans','Can one application use both TCP and UDP? Give the lecture\'s example.',['Yes: DNS normally uses UDP but can use TCP','No: an application must pick one','Yes: SMTP uses both for every email','No: only games may use UDP'],0,'DNS is listed on port 53 over UDP and TCP. HTTPS is another: HTTP/3 runs over UDP.');
+M('trans','Is UDP always faster than TCP?',['No: the two offer different guarantees, and UDP is not automatically faster in every situation','Yes, always','Only on Wi-Fi','Only for files larger than 1 MB'],0,'UDP has less overhead and no waiting for resends, but that is a trade, not a speed guarantee.');
+M('app','In the fully qualified name www.leicester.ac.uk. what does the final dot stand for?',['The DNS root','The end of the web address','The host name','Nothing: it is a typing mistake'],0,'The root is the top of the hierarchy. The dot is usually left out of web addresses.');
+
+M('sock','What does socket.AF_INET say about the socket?',['It uses IPv4 addresses','It is a TCP socket','It is a UDP socket','It may only be used on a LAN'],0,'AF_INET is the address family (IPv4). The second argument, SOCK_STREAM or SOCK_DGRAM, chooses TCP or UDP.',S('socket.socket(socket.AF_INET, socket.SOCK_STREAM)'));
+M('sock','The lab programs never call close(). Why are the sockets still closed?',['The with block closes the socket automatically when it ends','Python never closes sockets','The client closes the server\'s socket','listen() closes it after one connection'],0,'"with socket.socket(...) as server:" closes the socket on the way out, even after an error.',S('with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as server:\n    ...'));
+P('sock','Match each protocol to how it treats message boundaries.',[['TCP','A stream of bytes: the application has to mark where each message ends'],['UDP','Each datagram arrives as one whole message']],'That is why recv(1024) may return part of a message, while recvfrom() returns one datagram.');
+M('sock','In the lab\'s time server that checks the request, the client sends HELLO instead of TIME. What does the server reply?',['ERROR: Send TIME','The current time','Nothing: it closes the connection','HELLO'],0,'The server validates the request and gives useful feedback for anything it does not support.');
+M('sock','The UDP server is not running. What does this client do?',['Waits 5 seconds, then prints that no response was received','Raises ConnectionRefusedError at once','Waits for ever','Sends the message again automatically'],0,'UDP has no connection, so sending succeeds either way. The timeout stops recvfrom() waiting indefinitely.',S('client.settimeout(5)\nclient.sendto(message.encode("utf-8"), (HOST, PORT))\ntry:\n    data, addr = client.recvfrom(1024)\nexcept socket.timeout:\n    print("No response received within 5 seconds.")'));
+M('sock','Which command gives the number the lab tells you to use as your port?',['id -u','ip -4 addr','whoami','arp -n'],0,'id -u prints your user ID. Use it as the port if it is between 1024 and 65535 and not already in use.');
+M('sock','A UDP datagram of 2,000 bytes arrives and the server calls recvfrom(1024). What can happen?',['The datagram is cut short','The rest arrives on the next recvfrom()','The server raises TypeError','The datagram is sent back'],0,'recvfrom(n) returns at most n bytes of one datagram; a larger datagram can be truncated.');
+
+/* ---------- from the slide pictures: figures, tables and screenshots that carry no text of their own ---------- */
+P('intro','Match each service primitive to what it does.',[['LISTEN','Block waiting for an incoming connection'],['CONNECT','Establish a connection with a waiting peer'],['ACCEPT','Accept an incoming connection from a peer'],['RECEIVE','Block waiting for an incoming message'],['SEND','Send a message to the peer'],['DISCONNECT','Terminate a connection']],'The six primitives of a simple connection-oriented service.');
+M('intro','Which service primitive blocks waiting for an incoming connection?',['LISTEN','RECEIVE','CONNECT','SEND'],0,'LISTEN waits for a connection; RECEIVE waits for a message.');
+M('intro',"In the lecture's client-server figure, how many packets does one simple exchange take?",['6','2','3','4'],0,'Connect request, accept response, request for data, reply, disconnect, disconnect.');
+P('intro','In the OSI figure, each upper layer has its own name for the unit exchanged. Match them.',[['Application','APDU'],['Presentation','PPDU'],['Session','SPDU'],['Transport','TPDU']],'Below those: packet (network), frame (data link), bit (physical).');
+M('intro','In the OSI figure, which layers does a router inside the subnet have?',['Network, data link and physical','All seven','Transport, network and data link','Physical only'],0,'Routers work at layers 1 to 3. Layers 4 to 7 run end to end between the hosts.');
+X('intro','Which OSI layers are not present in the TCP/IP model?',['Presentation','Session','Transport','Network'],[0,1],'TCP/IP has application, transport, internet and link. Presentation and session have no layer of their own.');
+P('intro','Match each TCP/IP layer to the protocols the lecture lists for it.',[['Application','HTTP, SMTP, RTP, DNS'],['Transport','TCP, UDP'],['Internet','IP, ICMP'],['Link','DSL, SONET, 802.11, Ethernet']],'"The TCP/IP model with some protocols we will study."');
+M('intro','What is an interface, in the layered model?',['The boundary between two adjacent layers on the same machine','The rules between the same layer on two machines','The cable between two machines','The header a layer adds'],0,'Interface: between adjacent layers on one machine. Protocol: between peer layers on different machines.');
+P('intro',"Match each distance in the lecture's scale table to its network.",[['1 m (a square metre)','Personal area network'],['10 m to 1 km (room, building, campus)','Local area network'],['10 km (a city)','Metropolitan area network'],['100 to 1,000 km (country, continent)','Wide area network'],['10,000 km (the planet)','The Internet']],'The table classifies networks by how far apart the machines are.');
+M('intro','One slide draws a packet as three parts in a row: header, data, trailer. What does the trailer hold?',['End of packet and error checking','Source and destination','The sequence number','The data'],0,'Header: source, destination, sequence number. Then the data. Trailer: end of packet, error checking.');
+M('intro','Which of these is given as an example of a metropolitan area network?',['A cable TV network','Bluetooth','An ISP backbone','A home Wi-Fi network'],0,'The figure shows a head end feeding junction boxes, which feed the houses.');
+M('intro','At which layer does FTP sit?',['Application','Transport','Network','Data link'],0,'The layer 7 box lists SMTP, HTTP, FTP and DNS.');
+M('intro','In the layered model, where does data really travel between two machines?',['Only through the physical medium at the bottom','Directly between each pair of peer layers','Through the application layers','Through the interfaces'],0,'Peer layers talk "virtually". The real path is down one stack, across the medium, and up the other.');
+
+M('link','What is the smallest amount of data an Ethernet frame carries?',['46 bytes','0 bytes','18 bytes','64 bytes'],0,'The data field is 46 to 1500 bytes.');
+P('link','Match each Ethernet frame field to its size.',[['Destination MAC address','6 bytes'],['Type','2 bytes'],['Data','46 to 1500 bytes'],['CRC','4 bytes']],'The source MAC is another 6 bytes: 18 bytes of overhead in all.');
+M('link','Which field comes first in an Ethernet frame?',['Destination MAC address','Source MAC address','Type','CRC'],0,'Destination, source, type, data, CRC.');
+M('link','What does MACsec add to an Ethernet frame?',['A SecTag after the type field and an ICV before the CRC','A second CRC','A new source address','An IP header'],0,'The data between them is encrypted.');
+M('link','In amplitude shift, how do a 1 and a 0 differ?',['The height of the wave','The frequency of the wave','The length of the cable','The direction of travel'],0,'Amplitude is height. In frequency shift the wave gets faster or slower instead.');
+M('link','In frequency shift, how do a 1 and a 0 differ?',['The frequency of the wave','The height of the wave','The voltage on the wire','The number of waves sent'],0,'The carrier wave is squeezed or stretched; its height stays the same.');
+M('link','A sender and a receiver use NRZ, and the receiver\'s clock runs slower. What happens?',['The receiver samples at the wrong moments and the data is corrupted','Nothing: NRZ carries its own clock','The frame is encrypted','The data arrives faster'],0,'With no transition per bit, the receiver cannot correct its timing.');
+M('link','What does Manchester encoding combine the data with?',['The clock','The MAC address','A parity bit','The carrier wave'],0,'Every bit has a transition in the middle, so the receiver stays in step.');
+M('link','What does NIC stand for?',['Network interface controller (the network card)','Network identity code','Node internet connection','Network internal cable'],0,'The MAC address is burned into the NIC.');
+M('link',"In the lecture's simple signalling example, how are 1 and 0 sent on the wire?",['1 as 5 volts, 0 as 0 volts','1 as 0 volts, 0 as 5 volts','Both as 5 volts, at different times','As two different frequencies'],0,'One voltage level is held for each bit time.');
+
+M('cmd','How many echo requests does Windows ping send in the tutorial screenshot?',['4','1','10','It runs until stopped'],0,'"Packets: Sent = 4, Received = 4, Lost = 0 (0% loss)".');
+M('cmd','What is the average round-trip time here?',['7 ms','6 ms','8 ms','21 ms'],0,'Windows prints minimum, maximum, then average. Linux prints min/avg/max.',S('Approximate round trip times in milli-seconds:\n    Minimum = 6ms, Maximum = 8ms, Average = 7ms'));
+M('cmd','What is the most tracert will try before giving up?',['30 hops','10 hops','64 hops','255 hops'],0,'"Tracing route ... over a maximum of 30 hops".');
+M('cmd','A tracert shows "Request timed out." for hops 6 to 12, then hop 13 is the destination and it ends "Trace complete." What does that tell you?',['The destination was reached; those routers just did not reply','The connection failed at hop 6','The destination is down','DNS is broken'],0,'Routers may ignore the probes and still forward traffic.');
+M('cmd','In ipconfig output, what is an address beginning fe80:: ?',['A link-local IPv6 address','The default gateway','The subnet mask','A public IPv4 address'],0,'Link-local IPv6 addresses start fe80.');
+M('cmd','What does the TTL column in Resolve-DnsName output mean?',['How many seconds the answer may be cached','How many hops the packet has left','How long the lookup took','How many servers were asked'],0,'A DNS TTL is a cache lifetime in seconds. The IP TTL is the hop limit.');
+M('cmd','ipconfig lists an adapter as "Media disconnected". What does that mean?',['That adapter is not connected to a network','The DNS server is down','The IP address is private','The cable is too long'],0,'Only connected adapters show an address.');
+
+P('ip','Match each address class to its first-octet range.',[['A','1 to 127'],['B','128 to 191'],['C','192 to 223'],['D','224 to 239'],['E','240 to 255']],'D is multicast; E is reserved for future use.');
+P('ip','Match each address class to the bits its addresses start with.',[['A','0'],['B','10'],['C','110'],['D','1110']],'E starts 1111.');
+M('ip','Which class is 150.10.3.4?',['B','A','C','D'],0,'First octet 150 is between 128 and 191.');
+M('ip','Which class is 200.1.1.1?',['C','A','B','D'],0,'First octet 200 is between 192 and 223.');
+M('ip','Which class is 10.4.5.6?',['A','B','C','E'],0,'First octet 10 is between 1 and 127.');
+M('ip','What is the wildcard mask for a /26?',['0.0.0.63','255.255.255.192','0.0.0.192','0.0.0.64'],0,'The wildcard mask is the subnet mask inverted: 255.255.255.192 becomes 0.0.0.63.');
+M('ip','What is the usable host range of 142.152.1.77/26?',['142.152.1.65 to 142.152.1.126','142.152.1.64 to 142.152.1.127','142.152.1.1 to 142.152.1.62','142.152.1.77 to 142.152.1.126'],0,'Network .64, broadcast .127. Hosts are everything between.');
+M('ip','What does an address made of a network number followed by host bits that are all 1 mean?',['Broadcast on a distant network','This host','Loopback','A host on this network'],0,'All 32 bits as 1 is a broadcast on the local network; a network number with all-1 host bits targets that network.');
+X('ip','Which of these are fields in the IPv4 header?',['Source address','Destination address','Differentiated services','Time to live','Port number'],[0,1,2,3],'Ports belong to the transport header (TCP or UDP), not to IP.');
+
+M('trans','What does TCP stand for?',['Transmission Control Protocol','Transfer Connection Protocol','Transport Control Program','Timed Control Protocol'],0,'TCP provides connection-oriented, reliable delivery.');
+M('trans','What does UDP stand for?',['User Datagram Protocol','Unreliable Data Protocol','Universal Datagram Protocol','User Delivery Protocol'],0,'UDP offers lightweight datagram delivery.');
+M('trans','What is the transport-layer unit called for UDP?',['Datagram','Segment','Frame','Packet'],0,'Segment for TCP, datagram for UDP.');
+X('trans','Which of these does only TCP do, and not UDP?',['Reassembly in order','Retransmission of lost data','Flow and congestion control','Multiplexing by port number','Error detection'],[0,1,2],'Both use ports and detect errors. Only TCP reorders, resends and controls the rate.');
+M('trans','Who decides the size of the receive window (rwnd)?',['The receiver, which advertises it to the sender','The sender','The routers on the path','The DNS server'],0,'Less buffer space means a smaller advertised window, and the sender limits its data.');
+M('trans','What does a TCP sender typically do when it detects congestion?',['Reduces its congestion window (cwnd)','Increases its receive window','Switches to UDP','Opens a second connection'],0,'Congestion control protects the network.');
+M('trans','What is special about port 0?',['It is reserved','It is the DNS port','It is the first dynamic port','It means "any protocol"'],0,'Ports run 0 to 65,535, and port 0 is reserved.');
+M('trans','A server listens on TCP port 53 and on UDP port 53. Is that a clash?',['No: TCP and UDP have separate port number spaces','Yes: a port number can be used once per machine','Only on Windows','Only if both are DNS'],0,'The protocol is part of what identifies the socket.');
+M('trans','Which transport does HTTPS on port 443 use with HTTP/3?',['UDP','TCP','ICMP','Neither'],0,'HTTP/3 runs over QUIC, which uses UDP. Earlier versions use TCP.');
+M('trans','An IP address identifies a network interface. What does a port number identify?',['A transport endpoint','A router','A physical socket on the machine','A user'],0,'IP gets the data to the machine; the port gets it to the right endpoint.');
+M('trans','Who assigns the dynamic (private) ports, 49,152 to 65,535?',['Nobody: they are not assigned by IANA','IANA, one per application','The ISP','The DNS root'],0,'The exact temporary range a client uses depends on its operating system.');
+
+P('app','Match each protocol to its full name.',[['DHCP','Dynamic Host Configuration Protocol'],['DNS','Domain Name System'],['SMTP','Simple Mail Transfer Protocol'],['IMAP','Internet Message Access Protocol'],['POP3','Post Office Protocol version 3']],'HTTP is the Hypertext Transfer Protocol.');
+M('app','In the DNS lookup figure, what kind of resolver does the chasing for the client?',['A recursive resolver','An authoritative resolver','A root resolver','A caching switch'],0,'It asks the root, the TLD server and the authoritative server in turn.');
+M('app','A recursive resolver asks a root server about www.leicester.ac.uk. What comes back?',['A referral to the servers for the top-level domain','The final IP address','An error','The whole zone'],0,'Root and TLD servers answer with referrals. The authoritative server returns the address record.');
+M('app','What are the three parts of an HTTP status line?',['Version, status code and reason phrase','Method, target and version','Host, port and path','Code, length and type'],0,'HTTP/1.1 200 OK. The request line is method, target, version.');
+M('app','What kind of domain is uk?',['A country-code top-level domain','A root domain','A second-level domain','A host name'],0,'ac.uk beneath it is the UK academic domain.');
+M('app','How does POP3 differ from IMAP?',['POP3 downloads the mail; IMAP reads it while keeping it synchronised on the server','POP3 sends mail; IMAP receives it','POP3 is encrypted; IMAP is not','There is no difference'],0,'With POP3, server copies may be kept. SMTP is the one that sends.');
+
+M('sock','What does the b mean in b"Hello"?',['It is a bytes literal, not a string','It makes the text bold','It marks a broadcast message','It means binary file'],0,'Sockets send bytes. "Hello".encode() gives the same thing.');
+M('sock','What does sendall() promise?',['It sends all the supplied bytes or raises an error','It sends to every connected client','It sends up to 1024 bytes','It waits for a reply'],0,'recv(n), by contrast, returns up to n bytes.');
+M('sock','Where does setsockopt(SOL_SOCKET, SO_REUSEADDR, 1) go in the server?',['Before bind()','After accept()','After listen()','Inside the client'],0,'The option has to be set before the socket is bound to its port.');
+M('sock','The basic tutorial server has replied to one client. What does it do next?',['It exits, and must be restarted before another try','It waits for the next client','It closes the client and listens again','It sends the reply a second time'],0,'There is no loop: one connection, one reply, then the program ends.');
+M('sock','A UDP server has just run data, addr = server.recvfrom(1024). Where does it send its reply?',['To addr, the address recvfrom() returned','To the address it was bound to','To the broadcast address','Nowhere: UDP cannot reply'],0,'There is no connection, so recvfrom() is how the server learns who sent the datagram.');
+M('sock','A UDP client calls settimeout(5) and no reply comes. What happens?',['recvfrom() raises socket.timeout, which the code catches with try/except','The program waits for ever','The server is restarted','The datagram is sent again automatically'],0,'The handler prints that no response arrived within 5 seconds.');
+M('sock','Which protocol do stream sockets use?',['TCP','UDP','ICMP','ARP'],0,'Stream sockets are TCP (SOCK_STREAM). Datagram sockets are UDP (SOCK_DGRAM).');
+M('sock',"In the tutorial slide's version of the time server, when is the time sent?",['As soon as the client connects, with no request','Only after the client sends TIME','Every second','When the server shuts down'],0,'The lab version is stricter: the client must send TIME, or it gets ERROR: Send TIME.');
+
+/* ---------- flashcards ---------- */
+const CARDS=[
+['intro','Six service primitives','LISTEN, CONNECT, ACCEPT, RECEIVE, SEND, DISCONNECT.'],
+['intro','OSI unit names','APDU, PPDU, SPDU, TPDU (layers 7 to 4), then packet, frame, bit.'],
+['intro','Interface vs protocol','Interface: adjacent layers, same machine. Protocol: same layer, two machines.'],
+['intro','Networks by distance','PAN 1 m · LAN 10 m to 1 km · MAN 10 km · WAN 100 to 1,000 km · Internet 10,000 km.'],
+['link','Ethernet frame fields','Destination MAC 6, source MAC 6, type 2, data 46 to 1500, CRC 4 bytes.'],
+['link','Amplitude vs frequency shift','Amplitude: the height changes. Frequency: the speed of the wave changes.'],
+['cmd','Windows ping statistics','Minimum, Maximum, Average (average last). Linux: min/avg/max.'],
+['ip','Address classes by first octet','A 1 to 127 · B 128 to 191 · C 192 to 223 · D 224 to 239 (multicast) · E 240 to 255 (reserved).'],
+['ip','Wildcard mask','The subnet mask inverted. /26 → 0.0.0.63.'],
+['trans','TCP only','In-order reassembly, retransmission, flow control (rwnd), congestion control (cwnd).'],
+['trans','Port facts','Port 0 reserved. TCP and UDP have separate port spaces. Dynamic ports are not assigned by IANA.'],
+['app','DNS lookup chain','Recursive resolver → root (referral) → TLD (referral) → authoritative (address record).'],
+['app','Status line','Version, status code, reason phrase: HTTP/1.1 200 OK.'],
+['sock','UDP call order','Client sendto → server recvfrom (gets addr) → server sendto(addr) → client recvfrom.'],
+['intro','Computer network vs distributed system','A network connects autonomous devices so they can communicate. A distributed system is software on top that makes many computers act as one.'],
+['intro','Circuit switching vs packet switching','Circuit: the route is reserved for one conversation and others wait. Packet: data is cut into blocks so everyone shares the links.'],
+['intro','PAN, LAN, MAN, WAN','Around a person; a building; a city or campus; a country or continent.'],
+['intro','Unicast, broadcast, multicast','To one device; to all devices; to a chosen subset.'],
+['intro','Service vs protocol','A service is what a layer offers to the layer above. A protocol is the rules between the same layer on two machines.'],
+['intro','The seven OSI layers, bottom to top','Physical, data link, network, transport, session, presentation, application.'],
+['intro','The four TCP/IP layers','Link (host-to-network), internet, transport, application.'],
+['intro','Data units by layer','Transport: segment (TCP) or datagram (UDP). Network: packet. Data link: frame. Physical: bits.'],
+['intro','Encapsulation','Each layer adds its header as data goes down the sender\'s stack. The receiver strips them going up.'],
+['intro','Subnet, network, internetwork','Subnet = routers + lines. Network = subnet + hosts. Internetwork = networks joined by gateways.'],
+['link','Simplex, half-duplex, full-duplex','One way only (radio). Both ways, one at a time (walkie-talkie). Both ways at once (phone call).'],
+['link','Manchester encoding','A transition in the middle of every bit: 1 = high to low, 0 = low to high. Keeps clocks in sync.'],
+['link','MAC address','48 bits (6 bytes) in hex, unique to each network card. First 3 bytes = manufacturer.'],
+['link','The parts of a frame','Header (addresses), payload (the message), trailer (error detection bits), flag (start and end).'],
+['link','Ethernet frame sizes','Up to 1500 bytes of data, plus 18 bytes for the MAC addresses, type and CRC.'],
+['link','Even parity','The parity bit makes the total number of 1s even. It misses errors that flip an even number of bits.'],
+['link','CRC','A calculation over the data, stored in the frame. If the receiver\'s result differs, the frame is dropped.'],
+['link','ARP','Finds the MAC address for an IP address on the local network. The request is broadcast; the owner replies.'],
+['link','The three data link services','Unacknowledged connectionless; acknowledged connectionless (Wi-Fi); acknowledged connection-oriented.'],
+['cmd','ip -4 addr','Shows this machine\'s IPv4 address and prefix length. The modern replacement for ifconfig.'],
+['cmd','ping','Tests whether a device is reachable and measures round-trip time. -c 4 sends four requests.'],
+['cmd','nslookup vs whois','nslookup: the IP address for a name. whois: who is responsible for a domain or address.'],
+['cmd','How traceroute works','Sends packets with TTL 1, 2, 3, … Each router that discards one reports back, revealing the path.'],
+['cmd','Minimum round-trip time','(2 × distance in km) ÷ 200,000 km/s. 6,000 km gives 60 ms.'],
+['cmd','DNS record types','A: IPv4 address. AAAA: IPv6 address. NS: name server. MX: mail server.'],
+['cmd','No reply to ping','Does not prove the site is down: servers and firewalls often block ping.'],
+['ip','Switch vs router','Switch: Layer 2, forwards frames inside a LAN. Router: Layer 3, forwards packets between networks.'],
+['ip','What changes at each router','The Ethernet frame is replaced. The source and destination IP addresses stay the same.'],
+['ip','Usable hosts on a /N network','2^(32 − N) − 2. The two removed are the network address and the broadcast address.'],
+['ip','Finding the network address by hand','Write the address and mask in binary and AND them. Host bits all 0 = network address; host bits all 1 = broadcast.'],
+['ip','Network address and broadcast address','Network: all host bits 0 (the first address). Broadcast: all host bits 1 (the last address).'],
+['ip','/24 to /30: mask, addresses, usable hosts','/24 .0 256 254 · /25 .128 128 126 · /26 .192 64 62 · /27 .224 32 30 · /28 .240 16 14 · /29 .248 8 6 · /30 .252 4 2'],
+['ip','The private address ranges','10.0.0.0/8, 172.16.0.0/12 (172.16 to 172.31), 192.168.0.0/16.'],
+['ip','NAT','Rewrites private source addresses to one public address on the way out, and back again on the way in.'],
+['ip','IPv4 vs IPv6','32 bits, about 4.3 billion addresses, dotted decimal. 128 bits, hexadecimal, simpler headers.'],
+['ip','IPv4 header size','20 bytes fixed, plus up to 40 bytes of options.'],
+['frag','MTU','The largest IP datagram a link can carry, header included.'],
+['frag','Largest data in a non-final fragment','8 × floor((MTU − 20) ÷ 8). For MTU 1000: 976 bytes.'],
+['frag','Fragment offset','Where the fragment\'s data starts in the original payload, ÷ 8.'],
+['frag','MF flag','1 = more fragments follow. 0 = this is the final fragment.'],
+['frag','Fragmenting twice','Only fragments larger than the new MTU are split. A piece keeps MF = 1 unless it is the end of the final fragment.'],
+['route','Flooding','Send every packet out of every link. Stopped by a hop counter or by remembering packets already seen.'],
+['route','Dijkstra\'s algorithm','Finds the lowest-cost path through a graph of routers and links. Used by OSPF.'],
+['route','IGP vs EGP','Interior (OSPF, RIP): inside one autonomous system. Exterior (BGP): between autonomous systems.'],
+['route','Autonomous system','A set of IP prefixes run by one administrative body, with its own routing policy and number.'],
+['trans','TCP vs UDP','TCP: connection, reliable, ordered, retransmits. UDP: no connection, no guarantees, low overhead.'],
+['trans','The three-way handshake','SYN (Seq = x), SYN-ACK (Seq = y, Ack = x + 1), ACK (Seq = x + 1, Ack = y + 1).'],
+['trans','Acknowledgement number','The next byte expected: sequence number + bytes of data received.'],
+['trans','Flow control vs congestion control','Flow control protects the receiver (rwnd). Congestion control protects the network (cwnd).'],
+['trans','The TCP 4-tuple','Source IP, source port, destination IP, destination port.'],
+['trans','Port ranges','0 to 1,023 system. 1,024 to 49,151 user (registered). 49,152 to 65,535 dynamic.'],
+['trans','Ports to know','80 HTTP · 443 HTTPS · 53 DNS · 25 SMTP · 22 SSH · 67/68 DHCP server/client.'],
+['app','DHCP: DORA','Discover, Offer, Request, Acknowledge. Over UDP: server port 67, client port 68.'],
+['app','DNS resolution','Resolver checks its cache, then asks a root server, the TLD server, and the authoritative server.'],
+['app','HTTP message structure','Request line or status line, headers, a blank line, then an optional body.'],
+['app','HTTP status classes','1xx informational, 2xx success, 3xx redirection, 4xx client error, 5xx server error.'],
+['app','SMTP, IMAP, POP3','SMTP sends and transfers mail. IMAP reads and syncs across devices. POP3 downloads it.'],
+['sock','TCP server calls, in order','socket(), bind(), listen(), accept(), then recv() and sendall() on the connected socket.'],
+['sock','TCP client calls, in order','socket(), connect(), sendall(), recv().'],
+['sock','UDP calls','sendto(data, address) and recvfrom(size), which returns the data and the sender\'s address. No listen or accept.'],
+['sock','encode() and decode()','Sockets carry bytes. encode before sending, decode after receiving.'],
+['sock','SOCK_STREAM vs SOCK_DGRAM','TCP byte stream vs UDP datagrams.'],
+['sock','AF_INET','The address family: IPv4.'],
+['sock','with socket.socket(...) as s:','Closes the socket automatically when the block ends.'],
+['ip','Virtual circuit','A connection set up before data flows: same path, in order, quality of service. Like the telephone network.'],
+['route','OSPF areas','An AS is split into areas. The backbone area joins them: go to the backbone, across it, into the destination area.'],
+['link','FCS','Frame check sequence: the trailer of a frame, holding the CRC for error detection.'],
+['link','Single-bit vs burst error','One bit changed vs several bits in a row changed. Parity only catches the first.'],
+['intro','Upper vs lower layers','Layers 5 to 7: application support. Layers 1 to 4: data delivery.'],
+['intro','PAN technologies','Bluetooth (one-to-one or one-to-many), RFID (tag to reader, one way), NFC (subset of RFID), infrared (line of sight).'],
+];
+
+/* ---------- generated calculation questions ---------- */
+const HDR=20;                                             // IPv4 header with no options
+const ipInt=(a,b,c,d)=>((a<<24)|(b<<16)|(c<<8)|d)>>>0;
+const ipStr=n=>[n>>>24,(n>>>16)&255,(n>>>8)&255,n&255].join('.');
+const maskOf=p=>(0xFFFFFFFF<<(32-p))>>>0;                 // p from 1 to 32
+const netOf=(ip,p)=>(ip&maskOf(p))>>>0, bcOf=(ip,p)=>(netOf(ip,p)|(~maskOf(p)>>>0))>>>0;
+const hostsOf=p=>2**(32-p)-2;
+const blockWhy=(ip,p)=>p>=24?`A /${p} has blocks of ${2**(32-p)} addresses in the last octet, and .${ip&255} falls in the block that starts at .${netOf(ip,p)&255}.`
+  :`A /${p} mask is ${ipStr(maskOf(p))}: the third octet comes in blocks of ${2**(24-p)}, ${(ip>>>8)&255} falls in the block that starts at ${(netOf(ip,p)>>>8)&255}, and the whole last octet is host bits.`;
+const rndIp=()=>{const [a,b]=pick([[192,168],[10,rnd(0,255)],[172,rnd(16,31)],[143,210],[132,56]]); return ipInt(a,b,rnd(0,254),rnd(1,254))};
+const hostIp=p=>{ for(;;){ const ip=rndIp(); if(ip!==netOf(ip,p)&&ip!==bcOf(ip,p)) return ip } };   // a usable host address for a /p
+const maxData=mtu=>8*Math.floor((mtu-HDR)/8);            // most data a fragment that is not the last can carry
+// Split fragments [{data, off (bytes into the original payload), mf}] for a link with this MTU.
+function fragment(frags,mtu){
+  const out=[], md=maxData(mtu);
+  for(const f of frags){ if(f.data+HDR<=mtu){out.push(f); continue}
+    for(let done=0;done<f.data;done+=md){ const d=Math.min(md,f.data-done); out.push({data:d,off:f.off+done,mf:done+d<f.data?1:f.mf}) } }
+  return out;
+}
+const whole=data=>[{data,off:0,mf:0}];
+// options for a numeric answer (ascending) and for a text answer (shuffled); null when there are not three distinct wrong ones
+const numQ=(ans,wrongs,fmt=String)=>{ const w=[...new Set(wrongs.filter(x=>x!==ans&&Number.isInteger(x)&&x>=0))]; if(w.length<3) return null;
+  const all=[ans,...shuf(w).slice(0,3)].sort((x,y)=>x-y); return {opts:all.map(fmt),a:all.indexOf(ans)} };
+const strQ=(ans,wrongs)=>{ const w=[...new Set(wrongs.filter(x=>x!==ans))]; if(w.length<3) return null;
+  const all=shuf([ans,...shuf(w).slice(0,3)]); return {opts:all,a:all.indexOf(ans)} };
+const commas=n=>n.toLocaleString('en-GB');
+const fragCase=()=>{ for(;;){ const mtu=pick([500,576,800,1000,1200,1400,1500,2000]), data=rnd(14,60)*100; if(data+HDR>mtu) return {mtu,data,fr:fragment(whole(data),mtu)} } };
+const fragTable=fr=>fr.map((f,i)=>`fragment ${i+1}: ${f.data} bytes of data, offset ${f.off/8}, MF = ${f.mf}`).join('; ');
+
+const GENS=[
+ ['ip',()=>{ const p=rnd(20,30), h=hostsOf(p), o=numQ(h,[h+2,h+1,2*(h+2)-2,(h+2)/2-2,h-2]);
+   return o&&{q:`How many usable host addresses does a /${p} network have?`,...o,why:`32 − ${p} = ${32-p} host bits, so 2^${32-p} = ${commas(h+2)} addresses. Take away the network address and the broadcast address: ${commas(h)}.`,chk:{k:'hosts',p,ans:h}} }],
+ ['ip',()=>{ const p=rnd(22,30), ip=hostIp(p), net=netOf(ip,p), bc=bcOf(ip,p), o=strQ(ipStr(net),[ipStr(bc),ipStr(netOf(ip,24)),ipStr(net+1),ipStr(netOf(ip,p-1)),ipStr(net+2**(32-p)),ipStr(ip)]);
+   return o&&{q:'What is the network address of the subnet this host is on?',sql:`${ipStr(ip)}/${p}`,...o,why:`${blockWhy(ip,p)} So the network address is ${ipStr(net)} (all host bits 0).`,chk:{k:'net',ip:ipStr(ip),p,ans:ipStr(net)}} }],
+ ['ip',()=>{ const p=rnd(22,30), ip=hostIp(p), net=netOf(ip,p), bc=bcOf(ip,p), o=strQ(ipStr(bc),[ipStr(net),ipStr(bcOf(ip,24)),ipStr(bc-1),ipStr(bcOf(ip,p-1)),ipStr(bc+1),ipStr(ip)]);
+   return o&&{q:'What is the broadcast address of the subnet this host is on?',sql:`${ipStr(ip)}/${p}`,...o,why:`${blockWhy(ip,p)} The subnet runs from ${ipStr(net)} to ${ipStr(bc)}; the last address (all host bits 1) is the broadcast address.`,chk:{k:'bc',ip:ipStr(ip),p,ans:ipStr(bc)}} }],
+ ['ip',()=>{ const p=rnd(17,30), o=strQ(ipStr(maskOf(p)),[p-1,p+1,p+2,p-2].filter(x=>x>=16&&x<=32).map(x=>ipStr(maskOf(x))).concat(ipStr(~maskOf(p)>>>0)));
+   return o&&{q:`What is the subnet mask for a /${p} network?`,...o,why:`${p} leading 1 bits, then ${32-p} zeros: ${ipStr(maskOf(p))}.`,chk:{k:'mask',p,ans:ipStr(maskOf(p))}} }],
+ ['ip',()=>{ const k=rnd(2,9), need=pick([rnd(3,500),2**k-2,2**k-1,2**k]); if(need<2) return null;
+   let p=30; while(hostsOf(p)<need) p--;
+   const o=strQ('/'+p,['/'+(p-1),'/'+(p+1),'/'+(p+2),'/'+(p-2)].filter(s=>+s.slice(1)<=30&&+s.slice(1)>=16));
+   return o&&{q:`A department needs ${need} hosts. Which is the smallest subnet that is big enough?`,...o,why:`${need} hosts need ${need+2} addresses with the network and broadcast addresses. The smallest power of 2 that fits is ${2**(32-p)}, which is a /${p} (${hostsOf(p)} usable).`,chk:{k:'fit',need,ans:p}} }],
+ ['ip',()=>{ const p=rnd(25,30), n=2**(p-24), o=numQ(n,[hostsOf(p),2**(32-p),n*2,n/2,n+2]);
+   return o&&{q:`The network 192.168.${rnd(0,254)}.0/24 is divided into /${p} subnets. How many subnets is that?`,...o,why:`${p} − 24 = ${p-24} extra network bits, so 2^${p-24} = ${n} subnets, each with ${2**(32-p)} addresses (${hostsOf(p)} usable).`,chk:{k:'subnets',p,ans:n}} }],
+ ['ip',()=>{ const p=rnd(24,29), ip=hostIp(p), net=netOf(ip,p), bc=bcOf(ip,p), r=(a,b)=>`${ipStr(a)} to ${ipStr(b)}`, o=strQ(r(net+1,bc-1),[r(net,bc),r(net+1,bc),r(net,bc-1),r(net+2,bc-2)]);
+   return o&&{q:'What is the range of usable host addresses on this host\'s subnet?',sql:`${ipStr(ip)}/${p}`,...o,pickOnly:true,why:`The subnet runs from ${ipStr(net)} (network address) to ${ipStr(bc)} (broadcast address). Everything in between can be given to hosts.`,chk:{k:'range',ip:ipStr(ip),p,ans:[ipStr(net+1),ipStr(bc-1)]}} }],
+ ['ip',()=>{ const p=rnd(25,29), size=2**(32-p), ip=hostIp(p), net=netOf(ip,p), base=netOf(ip,24);
+   const inside=net+1+rnd(0,size-3), others=[net-size,net+size,net+2*size,net-2*size].filter(n=>netOf(n,24)===base).map(n=>n+1+rnd(0,size-3));
+   if(inside===ip||others.length<3) return null;
+   const all=shuf([inside,...shuf(others).slice(0,3)]);
+   return {q:'Which of these addresses is on the same subnet as this host?',sql:`${ipStr(ip)}/${p}`,opts:all.map(ipStr),a:all.indexOf(inside),pickOnly:true,why:`The host's subnet is ${ipStr(net)}/${p}, which runs from ${ipStr(net)} to ${ipStr(bcOf(ip,p))}. Only ${ipStr(inside)} falls inside it.`,chk:{k:'same',ip:ipStr(ip),p,opts:all.map(ipStr),ans:ipStr(inside)}} }],
+ ['ip',()=>{ const need=rnd(3,60), bits=Math.ceil(Math.log2(need)), p=24+bits, s=x=>`/${x}: ${2**(x-24)} subnets of ${hostsOf(x)} hosts`;
+   const o=strQ(s(p),[p-1,p+1,p-2,p+2].filter(x=>x>24&&x<=30).map(s));
+   return o&&{q:`A /24 network has to be divided into at least ${need} subnets of equal size. Which prefix gives enough subnets with the most hosts in each?`,...o,pickOnly:true,why:`${bits} extra network bits give 2^${bits} = ${2**bits} subnets, the first power of 2 that reaches ${need}. That leaves ${32-p} host bits: ${2**(32-p)} addresses, ${hostsOf(p)} usable.`,chk:{k:'need',need,ans:p}} }],
+ ['ip',()=>{ const v=rnd(1,255), b=x=>x.toString(2).padStart(8,'0'), o=strQ(b(v),[b(v^1),b(v^128),b(v^16),b(255-v),b((v*2)&255),b(v>>1)]);
+   return o&&{q:`Write the decimal number ${v} as an 8-bit binary octet.`,...o,why:`${v} = ${[128,64,32,16,8,4,2,1].filter(w=>v&w).join(' + ')}, so the bits for those place values are 1: ${b(v)}.`,chk:{k:'bin',v,ans:b(v)}} }],
+ ['ip',()=>{ const v=rnd(1,255), b=v.toString(2).padStart(8,'0'), o=numQ(v,[v^1,v^128,v^16,255-v,(v*2)&255,v>>1]);
+   return o&&{q:'What is this binary octet in decimal?',sql:b,...o,why:`The place values are 128, 64, 32, 16, 8, 4, 2, 1. Adding those with a 1 bit: ${[128,64,32,16,8,4,2,1].filter(w=>v&w).join(' + ')} = ${v}.`,chk:{k:'dec',b,ans:v}} }],
+
+ ['frag',()=>{ const mtu=pick([500,576,800,1000,1200,1400,1500,2000]), md=maxData(mtu), o=numQ(md,[mtu-HDR,mtu,mtu-8,md-8,md+8,mtu-HDR-8]);
+   return o&&{q:`A link has an MTU of ${commas(mtu)} bytes and IP headers are 20 bytes. What is the most data a fragment that is not the last one can carry?`,...o,why:`MTU − header = ${mtu-HDR}. The data must be a multiple of 8, so 8 × floor(${mtu-HDR} ÷ 8) = ${md} bytes.`,chk:{k:'maxdata',mtu,ans:md}} }],
+ ['frag',()=>{ const {mtu,data,fr}=fragCase(), n=fr.length, o=numQ(n,[n+1,n-1,n+2,Math.ceil((data+HDR)/mtu),Math.ceil(data/mtu),Math.floor(data/maxData(mtu))]);
+   return o&&{q:'How many fragments are produced?',sql:`Data (excluding header): ${commas(data)} bytes\nNetwork MTU: ${commas(mtu)} bytes\nIP header: 20 bytes, DF = 0, no options`,...o,why:`Each fragment except the last carries ${maxData(mtu)} bytes (8 × floor(${mtu-HDR} ÷ 8)). ${commas(data)} ÷ ${maxData(mtu)} rounds up to ${n}. In full: ${fragTable(fr)}.`,chk:{k:'count',mtu,data,ans:n}} }],
+ ['frag',()=>{ const {mtu,data,fr}=fragCase(); if(fr.length<3) return null;
+   const k=rnd(1,fr.length-1), off=fr[k].off/8, md=maxData(mtu), o=numQ(off,[fr[k].off,k*Math.floor(mtu/8),(k+1)*md/8,(k-1)*md/8,k*Math.floor((mtu-HDR)/8)+1,off+1]);
+   return o&&{q:`What is the fragment offset of fragment ${k+1}?`,sql:`Data (excluding header): ${commas(data)} bytes\nNetwork MTU: ${commas(mtu)} bytes\nIP header: 20 bytes, DF = 0, no options`,...o,why:`Each earlier fragment carries ${md} bytes, so fragment ${k+1} starts at byte ${fr[k].off} of the payload. Offsets are in 8-byte units: ${fr[k].off} ÷ 8 = ${off}.`,chk:{k:'offset',mtu,data,n:k+1,ans:off}} }],
+ ['frag',()=>{ const {mtu,data,fr}=fragCase(), last=fr[fr.length-1], o=numQ(last.data+HDR,[last.data,mtu,last.data+8,last.data+2*HDR,maxData(mtu)+HDR,last.data+HDR+8]);
+   return o&&{q:'What is the total length of the final fragment, header included?',sql:`Data (excluding header): ${commas(data)} bytes\nNetwork MTU: ${commas(mtu)} bytes\nIP header: 20 bytes, DF = 0, no options`,...o,why:`${fr.length-1} full fragment${fr.length===2?'':'s'} of ${maxData(mtu)} bytes carry ${(fr.length-1)*maxData(mtu)} bytes, leaving ${last.data}. Add its own 20-byte header: ${last.data+HDR}.`,chk:{k:'lastlen',mtu,data,ans:last.data+HDR}} }],
+ ['frag',()=>{ const {mtu,data,fr}=fragCase(), k=rnd(0,fr.length-1), f=fr[k], s=(mf,off)=>`MF = ${mf}, offset = ${off}`, md=maxData(mtu);
+   const o=strQ(s(f.mf,f.off/8),[s(1-f.mf,f.off/8),s(f.mf,f.off),s(1-f.mf,f.off),s(f.mf,(k+1)*md/8),s(1-f.mf,(k+1)*md/8)]);
+   return o&&{q:`Fragment ${k+1} of ${fr.length} arrives. What are its MF flag and fragment offset?`,sql:`Data (excluding header): ${commas(data)} bytes\nNetwork MTU: ${commas(mtu)} bytes\nIP header: 20 bytes, DF = 0, no options`,...o,why:`${k===fr.length-1?'It is the final fragment, so MF = 0.':'More fragments follow it, so MF = 1.'} Its data starts at byte ${f.off} of the payload, and ${f.off} ÷ 8 = ${f.off/8}.`,chk:{k:'mfoff',mtu,data,n:k+1,ans:[f.mf,f.off/8]}} }],
+ ['frag',()=>{ const [m1,m2]=pick([[2000,1200],[1500,1000],[2000,1000],[1500,800],[1400,576]]), data=rnd(20,60)*100, first=fragment(whole(data),m1), second=fragment(first,m2), n=second.length;
+   const o=numQ(n,[first.length,n+1,n-1,fragment(whole(data),m2).length,n+2]);
+   return o&&{q:'The datagram crosses two networks, one after the other. How many fragments reach the destination?',sql:`Data (excluding header): ${commas(data)} bytes\nFirst network MTU: ${commas(m1)} bytes\nSecond network MTU: ${commas(m2)} bytes\nIP header: 20 bytes, DF = 0, no options`,...o,why:`First network (${maxData(m1)} bytes of data per full fragment): ${first.length} fragments. On the second network every fragment whose total length (data + 20) is over ${commas(m2)} bytes is split again, ${maxData(m2)} bytes per piece, and that can include the last one; the rest pass unchanged. Arriving: ${fragTable(second)}.`,chk:{k:'two',m1,m2,data,ans:n}} }],
+
+ ['route',()=>{ const w={AB:rnd(1,9),AC:rnd(1,9),BC:rnd(1,9),BD:rnd(1,9),CE:rnd(1,9),DE:rnd(1,9)};
+   const paths=[['A → B → D → E',w.AB+w.BD+w.DE],['A → C → E',w.AC+w.CE],['A → B → C → E',w.AB+w.BC+w.CE],['A → C → B → D → E',w.AC+w.BC+w.BD+w.DE]];
+   const best=Math.min(...paths.map(p=>p[1])); if(paths.filter(p=>p[1]===best).length>1) return null;
+   const all=shuf(paths);
+   return {q:'Using these link costs, what is the shortest path from A to E?',sql:Object.entries(w).map(([k,c])=>`${k[0]} to ${k[1]}: ${c}`).join('\n'),opts:all.map(p=>p[0]),a:all.findIndex(p=>p[1]===best),
+     why:'Total cost of each path: '+paths.map(p=>`${p[0]} = ${p[1]}`).join('; ')+`. The lowest is ${best}.`,chk:{k:'path',w,ans:paths.find(p=>p[1]===best)[0]}} }],
+
+ ['trans',()=>{ const seq=rnd(1,90)*100, len=pick([100,200,300,400,500,536,1000,1460]), o=numQ(seq+len,[seq+len+1,seq+len-1,seq+1,len,seq]);
+   return o&&{q:'This TCP segment and everything before it arrive safely. What acknowledgement number does the receiver send back?',sql:`Sequence number: ${seq}\nData length: ${len} bytes`,...o,why:`The segment holds bytes ${seq} to ${seq+len-1}. The acknowledgement names the next byte expected: ${seq} + ${len} = ${seq+len}.`,chk:{k:'ack',seq,len,ans:seq+len}} }],
+ ['trans',()=>{ const x=rnd(1,9)*100, y=x+rnd(1,9)*100, step=pick([2,3]), s=(q,a)=>`Seq = ${q}, Ack = ${a}`;
+   const ans=step===2?s(y,x+1):s(x+1,y+1), o=strQ(ans,step===2?[s(y,x),s(x+1,y),s(y+1,x+1),s(y,y+1)]:[s(x,y),s(x+1,y),s(x,y+1),s(y+1,x+1)]);
+   return o&&{q:`In this three-way handshake, what does the ${step===2?'server\'s SYN-ACK':'client\'s final ACK'} carry?`,sql:`Client's initial sequence number: ${x}\nServer's initial sequence number: ${y}`,...o,why:`SYN: Seq = ${x}. SYN-ACK: Seq = ${y}, Ack = ${x+1}. ACK: Seq = ${x+1}, Ack = ${y+1}. A SYN uses up one sequence number, and each Ack names the next number expected.`,chk:{k:'shake',x,y,step,ans}} }],
+ ['trans',()=>{ const port=pick([rnd(1,1023),rnd(1024,49151),rnd(49152,65535),pick([22,25,53,80,443,3306,8080,51002])]);
+   const opts=['System (well-known) port','User (registered) port','Dynamic (private) port'], a=port<=1023?0:port<=49151?1:2;
+   return {q:`Which range does port ${port} fall in?`,opts,a,why:'System ports are 0 to 1,023, user ports 1,024 to 49,151, dynamic ports 49,152 to 65,535.',chk:{k:'port',port,ans:a}} }],
+
+ ['app',()=>{ const [code,text]=pick([[200,'OK'],[201,'Created'],[204,'No Content'],[301,'Moved Permanently'],[302,'Found'],[304,'Not Modified'],[400,'Bad Request'],[403,'Forbidden'],[404,'Not Found'],[500,'Internal Server Error'],[502,'Bad Gateway'],[503,'Service Unavailable'],[100,'Continue']]);
+   const opts=['Informational','Success','Redirection','Client error','Server error'];
+   return {q:'What kind of result does this status line report?',sql:`HTTP/1.1 ${code} ${text}`,opts,a:Math.floor(code/100)-1,pickOnly:true,why:'The first digit gives the class: 1xx informational, 2xx success, 3xx redirection, 4xx client error, 5xx server error.',chk:{k:'status',code,ans:Math.floor(code/100)-1}} }],
+
+ ['link',()=>{ const bits=Array.from({length:7},()=>rnd(0,1)).join(''), ones=[...bits].filter(b=>b==='1').length, even=pick([true,false]);
+   const bit=even?ones%2:1-ones%2, flip=bits.replace(/[01]/g,b=>b==='1'?'0':'1'), all=[bits+'0',bits+'1',flip+'0',flip+'1'];
+   return {q:`These 7 data bits are sent with ${even?'even':'odd'} parity, the parity bit going on the end. What is transmitted?`,sql:bits,opts:all,a:all.indexOf(bits+bit),
+     why:`The data has ${ones} one${ones===1?'':'s'}. ${even?'Even':'Odd'} parity needs the total number of 1s to be ${even?'even':'odd'}, so the parity bit is ${bit}.`,chk:{k:'parity',bits,even,ans:bits+bit}} }],
+
+ ['cmd',()=>{ const d=rnd(2,32)*500, ms=d/100, o=numQ(ms,[d/200,d/50,Math.round(d/150),d/1000,ms+10].filter(Number.isInteger));
+   return o&&{q:`Two sites are ${commas(d)} km apart. Signals in fibre travel at about 200,000 km/s. What is the minimum round-trip time?`,...o,opts:o.opts.map(x=>x+' ms'),why:`(2 × ${commas(d)}) ÷ 200,000 = ${ms/1000} seconds = ${ms} ms. The signal has to go there and come back.`,chk:{k:'rtt',d,ans:ms}} }],
+ ['cmd',()=>{ const min=rnd(80,300)/10, avg=+(min+rnd(8,40)/10).toFixed(1), max=+(avg+rnd(8,60)/10).toFixed(1), dev=rnd(3,25)/10, f=x=>x.toFixed(1)+' ms', all=shuf([min,avg,max,dev]);
+   if(new Set(all).size<4) return null;
+   return {q:'What was the average round-trip time?',sql:`$ ping -4 -c 4 le.ac.uk\n4 packets transmitted, 4 received, 0% packet loss\nrtt min/avg/max/mdev = ${min.toFixed(1)}/${avg.toFixed(1)}/${max.toFixed(1)}/${dev.toFixed(1)} ms`,opts:all.map(f),a:all.indexOf(avg),pickOnly:true,
+     why:'The four figures come in the order named: minimum, average, maximum, and mdev (how much the times varied).',chk:{k:'ping',ans:avg}} }],
+];
+const genFrom=g=>{ for(;;){const q=g[1](); if(q&&new Set(q.opts).size===q.opts.length) return {t:'mc',topic:g[0],fixed:true,...q}} };
+function gen(topic){ return genFrom(pick(GENS.filter(g=>!topic||g[0]===topic))) }
+// n different questions on a topic for one paper: a different kind of calculation each time, as far as the topic has them
+function genSet(topic,n){
+  const pool=shuf(GENS.filter(g=>g[0]===topic)), out=[], seen=new Set();
+  for(let i=0;out.length<n;i++){ const q=genFrom(pool[i%pool.length]), key=q.q+'|'+(q.sql||''); if(!seen.has(key)){seen.add(key); out.push(q)} }
+  return out;
+}
+
+/* ---------- generated "complete the code" questions ---------- */
+const FILLGENS=[
+ ()=>['sock','Complete the line that creates a TCP socket.','with socket.socket(socket.AF_INET, socket.___) as server:',[['sock_stream']],'SOCK_STREAM is a TCP socket: a reliable, ordered stream of bytes.',['SOCK_STREAM']],
+ ()=>['sock','Complete the line that creates a UDP socket.','with socket.socket(socket.AF_INET, socket.___) as server_socket:',[['sock_dgram']],'SOCK_DGRAM is a UDP socket: separate datagrams, no connection.',['SOCK_DGRAM']],
+ ()=>['sock','Complete the TCP server: give the socket its address, then make it ready for connections.','server.___((HOST, PORT))\nserver.___()',[['bind'],['listen']],'bind assigns the local IP address and port. listen makes the socket ready to accept connections.',['bind','listen']],
+ ()=>['sock','Complete the line where the TCP server waits for a client.','conn, addr = server.___()',[['accept']],'accept returns a new connected socket (conn) and the client\'s address (addr).',['accept']],
+ ()=>['sock','Complete the TCP client: connect to the server, then send the message.','client.___((HOST, PORT))\nclient.___(message.encode("utf-8"))',[['connect'],['sendall']],'connect sets up the TCP connection. sendall sends every byte or raises an error.',['connect','sendall']],
+ ()=>['sock','Complete the lines that read the reply and turn it back into text.','data = client.___(1024)\nreply = data.___("utf-8")',[['recv'],['decode']],'recv reads up to 1024 bytes. decode converts bytes back into a string.',['recv','decode']],
+ ()=>['sock','Complete the line that turns the message into bytes and sends it.','conn.sendall(reply.___("utf-8"))',[['encode']],'Sockets send bytes, so text is encoded first.',['encode']],
+ ()=>['sock','Complete the UDP client: send a datagram to the server, then wait for the reply.','client_socket.___(message.encode("utf-8"), (HOST, PORT))\ndata, server_address = client_socket.___(1024)',[['sendto'],['recvfrom']],'UDP names the destination on every send. recvfrom returns the data and who sent it.',['sendto','recvfrom']],
+ ()=>['sock','Complete the UDP server: receive a datagram, then reply to its sender.','data, addr = server_socket.___(1024)\nserver_socket.___(response.encode("utf-8"), addr)',[['recvfrom'],['sendto']],'recvfrom tells the server who sent the message, so sendto can reply to that address.',['recvfrom','sendto']],
+ ()=>['sock','Complete the chat loop so that it leaves the loop when the other side has closed the connection.','data = conn.recv(1024)\nif ___ data:\n    ___',[['not'],['break']],'recv returns no bytes once the other side has closed, so "if not data: break" leaves the loop.',['not','break']],
+];
+function genFill(f){const[topic,q,code,a,why,show]=(f||pick(FILLGENS))(); return{t:'fill',topic,q,code,a,why,show,hint:KIT.fillHint}}
+
+// extends co2101
+// CO2101 final exam (the whole module). Loaded AFTER ../co2101/kit.js: that file supplies the networking half and the
+// helpers (M, X, F, P, S, numQ, strQ, genFrom...); this one adds the operating systems half and the exam-shaped mock.
+// Anything that reads a kit.js without a page (home page panel, marking server bundle) sees the first line and loads co2101 first.
+// scripts/test-co2101-final.mjs re-works every calculated answer a second way.
+Object.assign(KIT,{id:'co2101-final',title:'CO2101 Final Exam',drillName:'Practice drill',
+  weeks:[['Week 11: operating systems and processes',['proc','shell']],['Week 12: CPU scheduling',['sched']],['Week 13: memory virtualisation',['mem']],
+    ['Week 14: file systems',['fs']],['Week 15: concurrency',['conc']],
+    ['Weeks 17 and 18: networks, physical and data link',['intro','link','cmd']],['Week 19: network layer',['ip','frag','route']],['Week 20: transport, application, sockets',['trans','app','sock']]],
+  drillIntro:'Freshly generated every time: scheduling timelines, address translation, fragments, interleaved threads and subnets. Work each one out on paper before you answer.',
+  mockNote:'Laid out like the real paper: Section A is 20 multiple-choice questions across the whole module, Section B is applied (scheduling, virtual memory, MTU, concurrency, sockets) and you type the numbers. The real exam is 2 hours for 50 marks and has one written answer, which nothing here can mark: practise that at the end of the notes and give it 20 minutes.',
+  fillHint:'Type the missing word exactly as it appears in the code.',
+  mockSize:[40,100,18,45], mockOrdered:true,
+  wordBank:[...KIT.wordBank,'acquire','release','start','join','Lock','Thread','with','target','chmod','read','echo','then','fi','done','do'],
+  mock:full=>{ const os=['proc','shell','sched','mem','fs','conc'], net=['intro','link','cmd','ip','route','trans','app','sock'];
+    const mcq=(topics,n)=>shuf(BANK.filter(q=>(q.t==='mc'||q.t==='multi')&&topics.includes(q.topic))).slice(0,n);
+    const num=(t,n)=>genSet(t,4*n+4).map(typedQ).filter(q=>q.t==='fill'||level==='easy').slice(0,n), code=(t,n)=>shuf(FILLGENS.map(f=>genFill(f)).filter(q=>q.topic===t&&!q.calc)).slice(0,n);
+    return full
+      ?[...mcq(os,11),...mcq(net,9), ...num('sched',4),...num('mem',4),...num('frag',3),...num('proc',1),...num('conc',2),...code('conc',2),...num('ip',1),...code('sock',3)]
+      :[...mcq(os,6),...mcq(net,4), ...num('sched',2),...num('mem',2),...num('frag',1),...num('conc',1),...code('conc',1),...code('sock',1)] }});
+// Section B wants the number typed. The networking generators carry no typed form, so a plain number is read off their
+// right option. On Easy the options stay, and so do they when the answer is not a number.
+const typedQ=q=>{ const right=String(q.opts[q.a]), typed=q.typed||(/^[\d,]+$/.test(right)?[...new Set([right.replace(/,/g,''),right])]:null);
+  return typed&&level!=='easy'?{...q,t:'fill',code:'Answer: ___',a:[typed.map(norm)],show:[typed[0]],hint:/^[\d.]+$/.test(typed[0])?'Enter the number only.':'Enter the name only.'}:q };
+
+{ const net={...TOPICS}; Object.keys(TOPICS).forEach(k=>delete TOPICS[k]);
+  Object.assign(TOPICS,{proc:'Operating systems and processes',sched:'CPU scheduling',mem:'Memory virtualisation',fs:'File systems',conc:'Concurrency',shell:'Linux shell and scripts'},net);
+  Object.keys(SECTION_TOPIC).forEach(k=>delete SECTION_TOPIC[k]);
+  Object.assign(SECTION_TOPIC,{1:'proc',2:'sched',3:'mem',4:'fs',5:'conc',6:'shell'}) }
+
+/* ---------- question bank: operating systems ---------- */
+// Week 11: the OS and processes
+M('proc','Which pair best sums up what an operating system does?',['Shares out the hardware, and gives programs services so they need not drive it themselves','Compiles programs, and stores their source code','Connects networks, and assigns IP addresses','Runs one program at a time, and shuts down when it ends'],0,'Resource manager (who gets the CPU, memory and devices, and when) plus service provider (open, read, write, run).');
+M('proc','You open the same text editor three times. How many programs and how many processes is that?',['One program, three processes','Three programs, one process','Three programs, three processes','One program, one process'],0,'The program is one passive file on disk. Every launch makes a new running instance with its own state.');
+M('proc','What does a process have that the program file on disk does not?',['An execution state: program counter, registers and a stack','Machine instructions','Global data','A filename'],0,'Code and initial data are in the file already. What makes a process active is its execution state.');
+P('proc','Match each region of a process\'s memory to what it holds.',[['Text (code)','Machine instructions, read only'],['Data','Global and static variables'],['Heap','Memory asked for while running'],['Stack','Function calls and local variables']],'From low addresses to high: text, data, heap (grows up), free gap, stack (grows down).');
+M('proc','In the usual layout of an address space, how do the heap and the stack grow?',['Heap towards higher addresses, stack towards lower ones','Both towards higher addresses','Heap towards lower addresses, stack towards higher ones','Neither can grow'],0,'They grow towards each other into the free gap between them.');
+P('proc','Match each event to the state change it causes.',[['The scheduler picks the process','Ready → Running'],['Its time slice runs out','Running → Ready'],['It asks to read from disk','Running → Waiting'],['The disk read finishes','Waiting → Ready']],'After I/O a process goes back to Ready and queues for the CPU; it never jumps straight to Running.');
+M('proc','A process is Waiting for a key press. The key is pressed. What state is it in next?',['Ready','Running','Terminated','Still Waiting until its time slice ends'],0,'The event only makes it able to run. The scheduler still has to choose it.');
+M('proc','Which state change can never happen directly?',['Waiting → Running','Ready → Running','Running → Waiting','Running → Ready'],0,'A waiting process must pass through Ready first.');
+M('proc','One CPU core, five processes, none of them waiting for anything. How many are in the Running state at one instant?',['1','5','0','2'],0,'One core runs one process at any instant. The other four are Ready.');
+X('proc','Which of these are kept in a process control block (PCB)?',['Process ID and state','Program counter and registers','Open files','The full source code of the program'],[0,1,2],'The PCB is the OS\'s record of a process: everything needed to manage it and pick up where it left off.');
+M('proc','What is a zombie process?',['One that has finished, but whose parent has not yet collected its exit status','One stuck in an infinite loop','One waiting for a lock that never comes free','One running without a parent'],0,'It is not running. Only its entry in the process table remains, until the parent calls wait().');
+M('proc','How is a zombie removed from the process table?',['Its parent collects the exit status, for example with wait()','The scheduler gives it one last time slice','The user presses Ctrl+C on it','It is moved to the Ready queue'],0,'Once the status has been read the entry has no more use.');
+M('proc','What happens in a context switch?',['The OS saves the running process\'s CPU state and restores another\'s','A process moves from user mode to kernel mode and back','The OS copies a whole program from disk to RAM','The CPU changes its clock speed'],0,'Save (to the PCB), switch, resume.');
+X('proc','Which of these can lead to a context switch?',['The running process asks for I/O','A timer interrupt','A higher-priority process becomes ready','The process adds two registers together'],[0,1,2],'Ordinary instructions run straight on the CPU without the OS.');
+M('proc','A process calls read(). The data is already in memory and the same process carries on. What took place?',['A system call, but no context switch','A context switch, but no system call','Both','Neither'],0,'The CPU went from user to kernel mode and back for the same process. A context switch means a different process runs.');
+P('proc','Match each term to its meaning.',[['User mode','Restricted: no privileged instructions'],['Kernel mode','Full control of the hardware'],['System call','A program asking the OS for a service'],['Timer interrupt','Hardware handing control back to the OS at intervals']],'Together these let programs run at full speed while the OS stays in charge.');
+M('proc','Why do ordinary applications not run in kernel mode?',['A bug or an attack in one could damage the whole system','Kernel mode is slower','Kernel mode cannot use the screen','Applications are too large for it'],0,'User mode limits the damage: no direct device control, no touching other processes\' memory.');
+M('proc','In Linux, what does fork() do?',['Creates a child process that is a copy of the caller','Replaces the current program with another','Waits for a child to finish','Ends the current process'],0,'fork copies, exec replaces, wait collects, exit ends.');
+P('proc','Match each Linux command to its job.',[['ps','List processes'],['kill','Send a signal to a process'],['top','Live view of processes and CPU use'],['jobs','List this shell\'s background jobs']],'A command followed by & starts in the background.');
+
+// Week 12: scheduling
+P('sched','Match each measure to its formula.',[['Turnaround time','completion − arrival'],['Response time','first run − arrival']],'Turnaround is the whole journey; response is the wait until the first turn on the CPU.');
+M('sched','A process arrives at 4, first runs at 9 and finishes at 21. What is its response time?',['5','17','12','9'],0,'First run − arrival = 9 − 4 = 5. (Turnaround would be 21 − 4 = 17.)');
+P('sched','Match each policy to its rule.',[['FCFS (FIFO)','Run in order of arrival'],['STCF','Run whichever has least time remaining'],['Round Robin','Give each a fixed quantum in turn'],['MLFQ','Adjust priority from how each behaves']],'FCFS is simple, STCF is best for turnaround, Round Robin for response, MLFQ aims for both.');
+M('sched','What is the convoy effect?',['Short jobs are stuck behind a long one that arrived first','Long jobs never run because short ones keep arriving','The CPU spends its time switching','All jobs finish at the same moment'],0,'It is the weakness of FCFS. The second option is starvation, the weakness of STCF.');
+M('sched','A long job is half done when a much shorter one arrives. Which policy lets the short one run at once?',['STCF','FCFS','SJF without pre-emption','None of them'],0,'STCF is pre-emptive: it compares remaining times whenever a job arrives.');
+M('sched','What is the main practical problem with STCF?',['The OS usually does not know how long a job will need','It cannot run more than two jobs','It needs several CPU cores','It ignores arrival times'],0,'It relies on burst lengths known in advance. It can also starve long jobs.');
+M('sched','Short jobs keep arriving on an STCF system. What can happen to a long job?',['Starvation','Deadlock','A page fault','A race condition'],0,'There is always something shorter to run first, so it may never get its turn.');
+M('sched','Round Robin with a very small quantum gives…',['quick response, but more time lost to switching','slow response and few switches','the same result as FCFS','the best possible turnaround'],0,'Each switch costs time, and a tiny quantum means many of them.');
+M('sched','As the Round Robin quantum gets longer than any job, the policy behaves like…',['FCFS','STCF','MLFQ','a random order'],0,'Every job finishes inside its first turn, so they run in order of arrival.');
+M('sched','Three equal jobs arrive together. Compared with running each to completion, Round Robin gives…',['better average response, worse average turnaround','worse average response, better average turnaround','better in both','worse in both'],0,'Everyone starts early, and everyone finishes late.');
+M('sched','What makes a scheduler pre-emptive?',['It can take the CPU from a running process','It runs jobs in order of arrival','It never lets a process wait','It knows every job\'s length'],0,'A timer interrupt gives the OS control, so it does not depend on processes giving up the CPU.');
+M('sched','A timer interrupt fires. Is there always a context switch?',['No: the OS may choose to resume the same process','Yes, always','Only in user mode','Only if the process has finished'],0,'The interrupt gives the OS control. It is a context switch only if a different process is chosen.');
+M('sched','Where does MLFQ place a job that has just arrived?',['In the highest-priority queue','In the lowest-priority queue','In the queue with fewest jobs','In a queue chosen by its length'],0,'It assumes the job may be short, then moves it down if it turns out not to be.');
+M('sched','Under MLFQ, a job uses up its whole allotment at its level. What happens?',['It moves down one level','It moves up one level','It is terminated','It stays where it is'],0,'Using the full allotment marks it as CPU-heavy.');
+M('sched','Why does MLFQ move every job to the top queue from time to time?',['So long jobs at the bottom are not starved','To save memory','To make every job the same length','To reduce the number of queues'],0,'This is the priority boost. It also gives a job that has become interactive a fresh start.');
+M('sched','Which process will tend to stay at high priority under MLFQ?',['A text editor that mostly waits for keys','A video encoder','A program calculating primes for an hour','They all sink at the same rate'],0,'It gives up the CPU long before its allotment is used.');
+M('sched','Two jobs share the same MLFQ level. How are they run?',['Round Robin','FCFS to completion','Shortest first','The older one only'],0,'Higher levels go first; within a level they take turns.');
+X('sched','Which statements about scheduling are true?',['No single policy is best for every workload','STCF gives good average turnaround when lengths are known','FCFS can leave short jobs waiting a long time','Round Robin always has the lowest turnaround'],[0,1,2],'Round Robin is good for response and usually poor for turnaround.');
+
+// Week 13: memory
+M('mem','Two processes both use virtual address 4096 and do not disturb each other. Why?',['Each has its own page table, mapping that address to a different frame','One of them is always asleep','The CPU adds the process ID to the data','Address 4096 is reserved for sharing'],0,'A virtual address only means something together with the process\'s own mappings.');
+M('mem','Which hardware turns virtual addresses into physical ones?',['The memory management unit (MMU)','The disk controller','The network card','The program counter'],0,'It does so on every memory access, using the page table and the TLB.');
+P('mem','Match each term to its meaning.',[['Page','A fixed-size piece of virtual memory'],['Frame','A fixed-size piece of physical memory'],['Page table','Maps page numbers to frame numbers'],['TLB','A small fast cache of recent translations']],'A page and a frame are always the same size.');
+M('mem','Which part of the address is unchanged by translation?',['The offset','The page number','Both parts','Neither part'],0,'The page number is swapped for a frame number. The position inside the page stays the same.');
+M('mem','A program asks for 60 KB. There is 100 KB free, but in pieces of at most 25 KB. This is…',['external fragmentation','internal fragmentation','a page fault','thrashing'],0,'Enough in total, but scattered. Internal fragmentation is waste inside a block already given out.');
+M('mem','A process needs 10 KB and gets three 4 KB pages. What is the 2 KB left over called?',['Internal fragmentation','External fragmentation','The heap','A free frame'],0,'It belongs to the process but is unused.');
+M('mem','Why does paging avoid external fragmentation?',['Any free frame will do for any page','Pages can be any size','Processes never free memory','The TLB joins the holes together'],0,'All the pieces are one size, so no hole is too small or in the wrong place.');
+M('mem','What does compaction do?',['Moves allocated memory together so the free space is in one piece','Compresses files on disk','Makes pages smaller','Empties the TLB'],0,'It cures external fragmentation, at the cost of copying memory.');
+P('mem','Match each page-table entry bit to what it says.',[['Present','The page is in RAM now'],['Valid','The process may use this page at all'],['Dirty','The page has been changed since it was loaded'],['Protection','Whether it may be read, written or executed']],'Not present gives a page fault. Not valid gives a segmentation fault.');
+M('mem','A process touches a page that belongs to it but is on disk, not in RAM. What happens?',['A page fault: the OS loads the page, then the instruction runs again','A segmentation fault: the process is killed','The CPU uses the offset as the address','Nothing: the read returns 0'],0,'A page fault is normal and handled. A segmentation fault is an illegal access.');
+M('mem','What happens on a TLB miss?',['The translation is looked up in the page table and added to the TLB','The process is ended','The page is always loaded from disk','The virtual address is used as it is'],0,'A TLB miss is only a slower lookup. The page may well be in RAM.');
+M('mem','Why does the TLB make programs faster?',['It avoids an extra memory access to read the page table','It makes RAM larger','It keeps files in memory','It removes the need for page tables'],0,'Without it, every access would need a page-table lookup first.');
+M('mem','Pages are 64 bytes. How many bits is the offset?',['6','64','8','5'],0,'2⁶ = 64, so 6 bits can name every byte in the page.');
+M('mem','Making pages larger, with the same address space, gives…',['fewer page-table entries, more internal fragmentation','more page-table entries, less internal fragmentation','fewer of both','more of both'],0,'Fewer pages to list, but more unused space at the end of the last one.');
+X('mem','Which of these does memory virtualisation give a process?',['An address space that looks private','Protection from other processes','Contiguous-looking memory','A guarantee that all its pages are in RAM'],[0,1,2],'Pages can be on disk until they are needed.');
+M('mem','A page that has been changed is about to be removed from RAM. What must the OS do first?',['Write it back to disk','Clear its offset','Copy it into the TLB','Nothing'],0,'The dirty bit is set, so the copy on disk is out of date.');
+
+// Week 14: files
+M('fs','Which of these is NOT stored in a file\'s inode?',['The filename','The size','The owner and permissions','Pointers to its data blocks'],0,'Names live in directories, which map each name to an inode number.');
+M('fs','What does a directory contain?',['Pairs of filename and inode number','The contents of its files','The page table of each file','Only the sizes of its files'],0,'So two names can lead to the same inode.');
+P('fs','Match each part of a file system to what it holds.',[['Data block','The contents of a file'],['Inode','Metadata and pointers to blocks'],['Directory','Names mapped to inode numbers'],['Journal','A log of changes about to be made']],'To open a file: directory → inode → data blocks.');
+M('fs','Which of these is an absolute path?',['/home/ana/notes.txt','notes.txt','../notes.txt','docs/notes.txt'],0,'An absolute path starts at the root, /. The others start from the current directory.');
+M('fs','You are in the directory shown and type the command. Where are you now?',['/home/ana/pics','/home/ana/work/pics','/home/pics','/pics'],0,'.. goes up to /home/ana, then down into pics.',S('$ pwd\n/home/ana/work\n$ cd ../pics'));
+M('fs','What does open() return?',['A file descriptor','The contents of the file','The inode itself','The number of blocks'],0,'A small integer the process then passes to read(), write() and close().');
+P('fs','Match each call to what it does.',[['open()','Returns a file descriptor'],['read()','Copies bytes from the current offset'],['write()','Puts bytes at the current offset'],['close()','Frees the descriptor']],'The open file remembers its offset, so a second read carries on from the first.');
+M('fs','A process reads 100 bytes from a file it has just opened, then reads 50 more. Which bytes does the second read return?',['100 to 149','0 to 49','50 to 99','150 to 199'],0,'The offset moved on by 100 after the first read (counting from byte 0).');
+M('fs','Why does a write sometimes reach the disk later than the program expects?',['The OS holds it in a buffer first','The disk refuses small writes','The file is always locked','The inode has to be renamed'],0,'Buffering makes writes fast, but data not yet written can be lost in a power cut.');
+M('fs','What is journaling for?',['Keeping the file system consistent after a crash','Making files smaller','Recording who opened each file','Speeding up the TLB'],0,'The intended change is logged before it is made.');
+P('fs','Put the journaling steps in order.',[['1st','Write the change to the journal'],['2nd','Write the commit record'],['3rd','Apply the change to its real place']],'Log, commit, checkpoint.');
+M('fs','The machine crashes after the journal commit but before the change is applied. On restart the OS…',['replays the change from the journal','discards the change','deletes the file','asks the user'],0,'Committed means the log entry is complete, so it is safe to replay.');
+M('fs','The machine crashes before the commit record is written. On restart the OS…',['ignores the incomplete entry','replays it anyway','reformats the disk','applies half of it'],0,'The real file system was not touched yet, so it is still consistent.');
+M('fs','What does a device driver do?',['Lets the OS control one kind of hardware','Schedules processes','Translates addresses','Stores permissions'],0,'The OS talks to the driver, and the driver knows the details of the device.');
+M('fs','What does DMA save the CPU from doing?',['Copying the data between device and memory itself','Starting the transfer','Handling the interrupt at the end','Running other processes'],0,'The CPU sets it up, does other work, and an interrupt says it has finished.');
+M('fs','How does a device tell the CPU that its transfer is complete?',['With an interrupt','By changing the page size','By ending the process','It does not: the CPU must guess'],0,'So the CPU does not have to keep checking (polling).');
+
+// Week 15 and Lab 3: concurrency
+M('conc','What is the difference between concurrency and parallelism?',['Concurrent tasks overlap in time; parallel ones run at the same instant','They are the same thing','Parallel tasks need only one core','Concurrent tasks need several cores'],0,'One core can be concurrent by switching. Parallelism needs more than one.');
+X('conc','Which of these do threads of the same process share?',['Code','Global data and heap','Open files','The stack'],[0,1,2],'Each thread has its own stack, registers and program counter.');
+X('conc','Which of these does each thread have for itself?',['Stack','Registers','Program counter','Heap'],[0,1,2],'The heap belongs to the process, so every thread can reach it. That is where races come from.');
+M('conc','Why can count = count + 1 go wrong when two threads run it?',['It is really three steps: read, add, write, and they can interleave','Addition is not exact','count is copied for each thread','Python does not allow it'],0,'Both can read the old value, and one update is lost.');
+M('conc','What is a race condition?',['The result depends on the order the threads happen to run in','Two threads finish at the same time','A thread runs too fast','Two threads each wait for the other'],0,'The last option is deadlock.');
+M('conc','What is a critical section?',['Code that uses shared data and must be run by one thread at a time','The first lines of a program','Code that runs in kernel mode','The part of a program that crashes'],0,'Keep it short: other threads wait while one is inside.');
+M('conc','Main starts two threads that update a shared total, then calls join() on both. There is no lock. Is the total safe?',['No: join() waits for them to finish but does not stop them interleaving','Yes: join() makes them take turns','Yes: joined threads share a stack','No: join() ends them early'],0,'join is about when they finish. A lock is about who may enter.');
+P('conc','Match each tool to what it does.',[['Lock','Lets one thread into a section at a time'],['join()','Waits for a thread to finish'],['Semaphore','Counts how many may proceed'],['start()','Begins running a thread']],'A lock is like a semaphore with one place.');
+M('conc','Two threads must both be kept out of each other\'s way when changing a shared list. What do they need?',['The same lock, taken by both','A lock each','One lock, taken by only one of them','A join() inside each thread'],0,'Two different locks exclude nobody, and a thread that skips the lock is not held back by it.');
+M('conc','A booking function checks for a free seat outside the lock and takes the seat inside it. What can go wrong?',['Two threads both see the last seat, and both take it','Nothing: the change is locked','The lock is never released','A deadlock every time'],0,'The check and the change must be one critical section, or the answer to the check can be out of date.',S('if seats_left > 0:\n    with lock:\n        seats_left = seats_left - 1'));
+P('conc','Match each deadlock condition to its meaning.',[['Mutual exclusion','Only one thread can hold the resource'],['Hold and wait','Keeping one while asking for another'],['No pre-emption','It cannot be taken away by force'],['Circular wait','Each waits for the next, in a ring']],'All four must hold. Break any one and there is no deadlock.');
+M('conc','Every thread in a program takes lock A before lock B. Which deadlock condition does that rule out?',['Circular wait','Mutual exclusion','No pre-emption','None of them'],0,'With one agreed order, no ring of waiting threads can form.');
+M('conc','Thread 1 holds A and wants B. Thread 2 holds B and wants A. This is…',['deadlock','livelock','starvation','a lost update'],0,'Neither can move, and neither will let go.');
+P('conc','Match each problem to its description.',[['Deadlock','Threads wait for each other for ever'],['Livelock','Threads keep reacting but get nowhere'],['Starvation','One thread never gets its turn'],['Lost update','One write overwrites another']],'In a livelock threads are busy; in a deadlock they are stopped.');
+M('conc','What does "with lock:" do that calling acquire() alone does not?',['Releases the lock when the block ends, even after an error or a return','Makes the lock faster','Lets two threads in','Starts a new thread'],0,'A forgotten release leaves every other thread waiting.');
+M('conc','In producer and consumer, when does the producer have to wait?',['When the buffer is full','When the buffer is empty','When the consumer is waiting','Never'],0,'The consumer waits when it is empty. A lock protects the buffer itself.');
+M('conc','A program gives the right answer 999 times in a row. Is it free of race conditions?',['Not necessarily: the bad interleaving may just be rare','Yes','Yes, if it has two threads','Only if it uses join()'],0,'Correct means correct for every order the scheduler could choose.');
+
+// Lab 1: shell
+P('shell','Match each word to its meaning.',[['Kernel','Core of the OS, manages the hardware'],['Shell','Program that interprets commands'],['Terminal','Window the shell runs in']],'You type in a terminal, the shell reads it, the kernel does the work.');
+P('shell','Match each command to its job.',[['pwd','Show the current directory'],['ls','List files'],['mkdir','Make a directory'],['touch','Make an empty file'],['mv','Move or rename']],'cp copies, rm removes, cat prints a file.');
+P('shell','Match each command to its job.',[['grep','Find lines that match a pattern'],['wc','Count lines, words and bytes'],['cat','Print a file'],['chmod','Change permissions']],'Join them with a pipe: grep error log.txt | wc -l counts the matching lines.');
+M('shell','What does > do in ls > list.txt?',['Sends the output into the file, replacing what was there','Adds the output to the end of the file','Reads the file into ls','Compares the two'],0,'>> would add to the end.');
+M('shell','What is the first line #!/bin/bash for?',['It says which program should run the script','It is an ordinary comment with no effect','It makes the file executable','It prints the path'],0,'It is called the shebang. Making the file executable is chmod +x.');
+M('shell','You write backup.sh and ./backup.sh says "Permission denied". What is missing?',['chmod +x backup.sh','mkdir backup.sh','A # at the start','sudo rm backup.sh'],0,'A new file does not have execute permission.');
+M('shell','Which line sets a variable correctly in Bash?',['city="Leicester"','city = "Leicester"','$city="Leicester"','set city to Leicester'],0,'No spaces around =, and no $ when assigning. Use $city to read it.');
+P('shell','Match each special parameter to its value.',[['$0','Name of the script'],['$1','First argument'],['$#','Number of arguments'],['$?','Exit status of the last command']],'"$@" is all the arguments.');
+M('shell','What does an exit status of 0 mean?',['Success','Failure','No output','The script is still running'],0,'Anything else means an error or some other result.');
+M('shell','In a test, what does -lt mean?',['Less than','Less than or equal to','List total','Last'],0,'-eq equal, -ne not equal, -lt less than, -gt greater than, -le and -ge with "or equal".');
+F('shell','Complete the script so that it stops with an error when it gets fewer than two arguments.','if [ $# ___ 2 ]; then\n  echo "Give two arguments"\n  ___ 1\nfi',[['-lt'],['exit']],'$# is the number of arguments. A non-zero exit status signals failure.');
+F('shell','Complete the loop.','for i in {1..3}\n___\n  echo "Round $i"\n___',[['do'],['done']],'for … do … done. An if ends with fi.');
+F('shell','Complete the script: ask for a name, then use it.','echo "Name?"\n___ name\necho "Hello, ___"',[['read'],['$name','${name}']],'read stores a line of input in a variable; $ gets it back.');
+F('conc','Complete the code so that only one thread at a time can take a seat.','def book(self):\n    ___ self.lock:\n        if self.left == 0:\n            return ___\n        self.left -= 1\n        return True',[['with'],['false','none']],'with takes the lock and always releases it. The check and the change are both inside.');
+F('conc','Complete the main program: begin each thread, then wait for all of them.','for t in threads:\n    t.___()\nfor t in threads:\n    t.___()',[['start'],['join']],'Start them all first. Joining inside the first loop would run them one after another.');
+
+/* ---------- flashcards ---------- */
+CARDS.unshift(
+ ['proc','Program or process?','Program: passive file on disk. Process: a running instance with its own state.'],
+ ['proc','The three core process states','Ready (could run), Running (on the CPU), Waiting (needs an event).'],
+ ['proc','Where does a process go when its I/O finishes?','Ready. Never straight to Running.'],
+ ['proc','What is in a PCB?','PID, state, program counter, registers, memory information, open files, scheduling information.'],
+ ['proc','System call or context switch?','System call: same process, user → kernel mode. Context switch: a different process runs.'],
+ ['proc','Zombie process','Finished, but the parent has not read its exit status with wait().'],
+ ['proc','Limited direct execution','Programs run directly on the CPU for speed, in user mode, with a timer so the OS always gets control back.'],
+ ['sched','Turnaround time','completion − arrival'],
+ ['sched','Response time','first run − arrival'],
+ ['sched','FCFS: strength and weakness','Simple. Convoy effect: short jobs stuck behind a long one.'],
+ ['sched','STCF: strength and weakness','Best average turnaround. Needs job lengths, and can starve long jobs.'],
+ ['sched','Round Robin: strength and weakness','Quick response. Poor turnaround, and switching costs time.'],
+ ['sched','Round Robin quantum: too small, too big','Too small: time wasted switching. Too big: turns into FCFS.'],
+ ['sched','The five MLFQ rules','Higher queue first. Same queue: Round Robin. New jobs start at the top. Use your allotment: move down. Every so often, everyone back to the top.'],
+ ['mem','Virtual address → physical address','page = address ÷ page size (whole part), offset = remainder. Physical = frame × page size + offset.'],
+ ['mem','Offset bits, page-number bits','Offset bits = log₂(page size). Page-number bits = address bits − offset bits.'],
+ ['mem','Internal or external fragmentation?','Internal: waste inside a block you own. External: free memory in pieces too small to use.'],
+ ['mem','Page fault or segmentation fault?','Page fault: yours, but not in RAM, so the OS loads it. Segmentation fault: not yours, so the process is stopped.'],
+ ['mem','What does the TLB hold?','Recent page → frame translations, so most accesses skip the page table.'],
+ ['mem','Dirty bit','Set when a page has been changed, so it must be written back before it is dropped.'],
+ ['fs','What is NOT in an inode?','The filename. That is in the directory.'],
+ ['fs','What is in an inode?','Size, owner, permissions, times, pointers to data blocks.'],
+ ['fs','Three journaling steps','Write to the journal, commit, apply.'],
+ ['fs','Crash before or after the commit?','Before: ignore the entry. After: replay it.'],
+ ['fs','DMA','The device moves data to and from memory by itself, then interrupts the CPU.'],
+ ['conc','What threads share, and what they do not','Share: code, data, heap, open files. Own: stack, registers, program counter.'],
+ ['conc','Race condition','The result depends on how the threads happen to interleave.'],
+ ['conc','Lock or join()?','Lock: one at a time in the critical section. join(): wait for a thread to finish. join does not stop a race.'],
+ ['conc','Four conditions for deadlock','Mutual exclusion, hold and wait, no pre-emption, circular wait.'],
+ ['conc','Easiest way to prevent deadlock','Everyone takes the locks in the same order. That breaks circular wait.'],
+ ['conc','Deadlock, livelock, starvation','Stuck waiting for each other. Busy but getting nowhere. One never gets a turn.'],
+ ['shell','$0, $1, $#, $@, $?','Script name, first argument, number of arguments, all arguments, last exit status.'],
+ ['shell','Three steps to run a new script','#!/bin/bash on line 1, chmod +x script.sh, ./script.sh'],
+ ['shell','> and >> and |','Replace a file, add to a file, feed one command\'s output to the next.']
+);
+
+/* ---------- the calculations ---------- */
+// Jobs are {n:name, at:arrival, need:burst}. Each policy returns the timeline as [name,start,end] pieces.
+const addSeg=(tl,n,s,e)=>{ const last=tl[tl.length-1]; if(last&&last[0]===n&&last[2]===s) last[2]=e; else tl.push([n,s,e]) };
+const byArrival=jobs=>[...jobs].sort((a,b)=>a.at-b.at||(a.n<b.n?-1:1));
+function fcfs(jobs){ const tl=[]; let t=0; for(const j of byArrival(jobs)){ t=Math.max(t,j.at); addSeg(tl,j.n,t,t+j.need); t+=j.need } return tl }
+// least time remaining; a tie stays with the job already running, then goes to the earlier arrival, then A before B
+function stcf(jobs){ const js=byArrival(jobs).map(j=>({...j,left:j.need})), tl=[]; let t=0, cur=null;
+  for(;;){ const alive=js.filter(j=>j.left>0); if(!alive.length) return tl;
+    const ready=alive.filter(j=>j.at<=t), next=Math.min(...alive.filter(j=>j.at>t).map(j=>j.at));
+    if(!ready.length){ t=next; continue }
+    const least=Math.min(...ready.map(j=>j.left)), j=ready.includes(cur)&&cur.left===least?cur:ready.find(x=>x.left===least), run=Math.min(j.left,next-t);
+    addSeg(tl,j.n,t,t+run); j.left-=run; t+=run; cur=j } }
+// a job that arrives just as a quantum ends joins the queue ahead of the job that was running
+function rr(jobs,q){ const js=byArrival(jobs).map(j=>({...j,left:j.need})), tl=[], queue=[]; let t=0, i=0;
+  const arrive=()=>{ while(i<js.length&&js[i].at<=t) queue.push(js[i++]) };
+  for(arrive();queue.length||i<js.length;){ if(!queue.length){ t=js[i].at; arrive() }
+    const j=queue.shift(), run=Math.min(q,j.left); tl.push([j.n,t,t+run]); j.left-=run; t+=run; arrive(); if(j.left) queue.push(j) }
+  return tl }
+const stats=(jobs,tl)=>jobs.map(j=>{ const mine=tl.filter(s=>s[0]===j.n), done=Math.max(...mine.map(s=>s[2])), first=Math.min(...mine.map(s=>s[1])); return {n:j.n,done,first,tat:done-j.at,resp:first-j.at} });
+const mean=a=>sum(a)/a.length, two=x=>String(+x.toFixed(2)), typedNum=x=>[...new Set([two(x),x.toFixed(2),x.toFixed(1)].filter(s=>Math.abs(s-x)<.006))];
+const tlText=tl=>tl.map(([n,s,e])=>`${n} ${s}–${e}`).join(', ');
+const jobTable=js=>S('Process  Arrival  CPU time\n'+js.map(j=>`${j.n}        ${String(j.at).padEnd(9)}${j.need}`).join('\n'));
+const jobCase=(together)=>{ const n=3, at=together?[0,0,0]:[0,rnd(1,4),rnd(2,7)]; return 'ABC'.slice(0,n).split('').map((c,i)=>({n:c,at:at[i],need:i===0&&!together?rnd(5,12):rnd(2,8)})) };
+// options for an average, to 2 decimal places, smallest first
+const avgQ=(ans,wrongs)=>{ const a=two(ans), w=[...new Set(wrongs.filter(x=>x>=0).map(two))].filter(x=>x!==a); if(w.length<3) return null;
+  const all=[a,...shuf(w).slice(0,3)].sort((x,y)=>x-y); return {opts:all,a:all.indexOf(a),typed:typedNum(ans)} };
+const intQ=(ans,wrongs)=>{ const o=numQ(ans,wrongs); return o&&{...o,typed:[String(ans)]} };
+const POL={FCFS:js=>fcfs(js),STCF:js=>stcf(js)};
+const RULE_RR='A process that arrives just as a quantum ends joins the queue ahead of the one that was running.';
+
+const avgGen=(name,run,what)=>()=>{ const js=jobCase(), q=name==='Round Robin'?rnd(1,3):0, tl=run(js,q), st=stats(js,tl), key=what==='turnaround'?'tat':'resp', ans=mean(st.map(s=>s[key]));
+  const other=[fcfs(js),stcf(js),rr(js,q||2)].map(t=>mean(stats(js,t).map(s=>s[key])));
+  const o=avgQ(ans,[...other,mean(st.map(s=>what==='turnaround'?s.done:s.first)),mean(st.map(s=>what==='turnaround'?s.resp:s.tat)),ans+1,ans+2/3]);
+  return o&&{q:`Average ${what} time under ${name}${q?` with a quantum of ${q}`:''}? Answer to 2 decimal places.${q?' '+RULE_RR:''}`,...jobTable(js),...o,
+    why:`Timeline: ${tlText(tl)}. ${what==='turnaround'?'Turnaround = completion − arrival':'Response = first run − arrival'}: ${st.map(s=>`${s.n} = ${what==='turnaround'?s.done:s.first} − ${js.find(j=>j.n===s.n).at} = ${s[key]}`).join(', ')}. Average = ${sum(st.map(s=>s[key]))} ÷ ${js.length} = ${two(ans)}.`,
+    chk:{k:'sched',js,name,q,what,ans}} };
+const doneGen=(name,run)=>()=>{ const js=jobCase(), q=name==='Round Robin'?rnd(2,3):0, tl=run(js,q), st=stats(js,tl), s=pick(st);
+  const o=intQ(s.done,[...st.map(x=>x.done),s.tat,s.done+1,s.done-1,s.done+2]);
+  return o&&{q:`At what time does process ${s.n} finish under ${name}${q?` with a quantum of ${q}`:''}?${q?' '+RULE_RR:''}`,...jobTable(js),...o,why:`Timeline: ${tlText(tl)}. The last piece of ${s.n} ends at ${s.done}.`,chk:{k:'done',js,name,q,n:s.n,ans:s.done}} };
+
+const POW=n=>`2${String(n).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d])}`;
+const frames=(n,max)=>shuf(Array.from({length:max},(_,i)=>i)).slice(0,n);
+const vaCase=()=>{ const size=pick([16,32,64,128,256]), n=pick([4,8]), pt=frames(n,16), vpn=rnd(1,n-1), off=rnd(1,size-1); return {size,n,pt,vpn,off,va:vpn*size+off,pa:pt[vpn]*size+off} };
+const ptText=pt=>S('Page  Frame\n'+pt.map((f,i)=>`${String(i).padEnd(6)}${f}`).join('\n'));
+
+GENS.push(
+ ['sched',avgGen('FCFS',fcfs,'turnaround')],['sched',avgGen('STCF',stcf,'turnaround')],['sched',avgGen('Round Robin',rr,'turnaround')],
+ ['sched',avgGen('FCFS',fcfs,'response')],['sched',avgGen('STCF',stcf,'response')],['sched',avgGen('Round Robin',rr,'response')],
+ ['sched',doneGen('STCF',stcf)],['sched',doneGen('Round Robin',rr)],
+ ['sched',()=>{ const js=jobCase(), q=2, name=pick(['STCF','Round Robin']), tl=name==='STCF'?stcf(js):rr(js,q), end=tl[tl.length-1][2], t=rnd(3,end-1), seg=tl.find(s=>s[1]<=t&&t<s[2]); if(!seg) return null;
+   const opts=['A','B','C','The CPU is idle'];
+   return {q:`Which process is on the CPU between time ${t} and ${t+1} under ${name}${name==='STCF'?'':` with a quantum of ${q}`}?${name==='STCF'?'':' '+RULE_RR}`,...jobTable(js),opts,a:opts.indexOf(seg[0]),typed:[seg[0]],why:`Timeline: ${tlText(tl)}.`,chk:{k:'at',js,name,q:name==='STCF'?0:q,t,ans:seg[0]}} }],
+ ['sched',()=>{ const at=rnd(0,20), first=at+rnd(1,15), done=first+rnd(3,30), tat=Math.random()<.5, ans=tat?done-at:first-at, o=intQ(ans,[done-at,first-at,done-first,done,first,ans+1]);
+   return o&&{q:`A process arrives at ${at}, first runs at ${first} and finishes at ${done}. What is its ${tat?'turnaround':'response'} time?`,...o,why:tat?`Completion − arrival = ${done} − ${at} = ${ans}.`:`First run − arrival = ${first} − ${at} = ${ans}.`,chk:{k:'metric',at,first,done,tat,ans}} }],
+ ['sched',()=>{ const slice=pick([5,10,20]), t=slice*rnd(0,3)+rnd(1,slice-1), lvl=Math.min(2,Math.floor(t/slice)), names=['Q2 (top)','Q1 (middle)','Q0 (bottom)','It has left the scheduler'];
+   return {q:`MLFQ has three queues, Q2 (top), Q1 and Q0. A process may use ${slice} ms at a level before it moves down. One long process has the CPU to itself from time 0 and never waits. Which queue is it in at ${t} ms? There is no priority boost.`,opts:names,a:lvl,why:`It uses ${slice} ms in Q2, then ${slice} ms in Q1, then stays in Q0. At ${t} ms it has used ${Math.floor(t/slice)} full allotment${Math.floor(t/slice)===1?'':'s'}, so it is in ${names[lvl].slice(0,2)}.`,chk:{k:'mlfq',slice,t,ans:names[lvl]}} }],
+
+ ['mem',()=>{ const c=vaCase(), o=intQ(c.pa,[c.pt[c.vpn]*c.size,c.vpn*c.size+c.off,c.pt[c.vpn]+c.off,c.pt[(c.vpn+1)%c.n]*c.size+c.off,c.pt[c.vpn]*c.size+c.off+c.size,c.pt[c.vpn-1]*c.size+c.off]);
+   return o&&{q:`Pages are ${c.size} bytes. What physical address does virtual address ${c.va} map to?`,...ptText(c.pt),...o,why:`${c.va} ÷ ${c.size} = page ${c.vpn}, remainder ${c.off}. Page ${c.vpn} is in frame ${c.pt[c.vpn]}. ${c.pt[c.vpn]} × ${c.size} + ${c.off} = ${c.pa}.`,chk:{k:'pa',size:c.size,pt:c.pt,va:c.va,ans:c.pa}} }],
+ ['mem',()=>{ const c=vaCase(), page=Math.random()<.5, ans=page?c.vpn:c.off, o=intQ(ans,[c.vpn,c.off,c.vpn+1,c.vpn-1,c.off+1,c.size-c.off,c.pt[c.vpn]]);
+   return o&&{q:`Pages are ${c.size} bytes. What is the ${page?'page number':'offset'} of virtual address ${c.va}?`,...o,why:`${c.va} = ${c.vpn} × ${c.size} + ${c.off}: page ${c.vpn}, offset ${c.off}.`,chk:{k:page?'vpn':'off',size:c.size,va:c.va,ans}} }],
+ ['mem',()=>{ const c=vaCase(), o=intQ(c.va,[c.pa,c.vpn*c.size,c.va+c.size,c.va-c.size,c.pt[c.vpn]*c.size+c.vpn,c.off]);
+   return o&&{q:`Pages are ${c.size} bytes. Which virtual address maps to physical address ${c.pa}?`,...ptText(c.pt),...o,why:`${c.pa} ÷ ${c.size} = frame ${c.pt[c.vpn]}, remainder ${c.off}. Frame ${c.pt[c.vpn]} holds page ${c.vpn}. ${c.vpn} × ${c.size} + ${c.off} = ${c.va}.`,chk:{k:'back',size:c.size,pt:c.pt,pa:c.pa,ans:c.va}} }],
+ ['mem',()=>{ const bits=rnd(10,32), po=rnd(4,Math.min(12,bits-2)), size=2**po, off=Math.random()<.5, ans=off?po:bits-po, o=intQ(ans,[po,bits-po,bits,po+1,ans-1,ans+1,ans+2]);
+   return o&&{q:`Virtual addresses are ${bits} bits and pages are ${commas(size)} bytes. How many bits are the ${off?'offset':'page number'}?`,...o,why:`${commas(size)} = ${POW(po)}, so the offset is ${po} bits. The page number is the rest: ${bits} − ${po} = ${bits-po} bits.`,chk:{k:'bits',bits,size,off,ans}} }],
+ ['mem',()=>{ const a=rnd(8,16), po=rnd(4,a-3), ans=2**(a-po), o=intQ(ans,[2**po,2**a,ans*2,ans/2,a-po]);
+   return o&&{q:`An address space is ${commas(2**a)} bytes and pages are ${commas(2**po)} bytes. How many pages is that?`,...o,why:`${commas(2**a)} ÷ ${commas(2**po)} = ${commas(ans)}, or ${POW(a)} ÷ ${POW(po)} = ${POW(a-po)}. A simple page table has one entry for each.`,chk:{k:'pages',va:2**a,size:2**po,ans}} }],
+ ['mem',()=>{ const m=rnd(12,30), po=rnd(6,Math.min(12,m-3)), ans=m-po, o=intQ(ans,[po,m,ans+1,ans-1,ans+2]);
+   return o&&{q:`Physical memory is ${POW(m)} bytes and pages are ${commas(2**po)} bytes. How many bits are needed for a frame number?`,...o,why:`Memory holds ${POW(m)} ÷ ${POW(po)} = ${POW(m-po)} frames, so a frame number is ${ans} bits.`,chk:{k:'pfn',m,size:2**po,ans}} }],
+ ['mem',()=>{ const kb=pick([2,4,8]), size=kb*1024, need=rnd(1,6)*size+rnd(20,size-20), pages=Math.ceil(need/size), ans=pages*size-need, o=intQ(ans,[need%size,ans+size,size,Math.abs(ans-100),need-size]);
+   return o&&{q:`Pages are ${commas(size)} bytes. A process needs ${commas(need)} bytes. How many bytes are lost to internal fragmentation?`,...o,why:`It needs ${pages} pages = ${commas(pages*size)} bytes. ${commas(pages*size)} − ${commas(need)} = ${commas(ans)} unused in the last page.`,chk:{k:'waste',size,need,ans}} }],
+ ['mem',()=>{ const size=pick([16,32,64]), pt=frames(4,16), kinds=shuf(['ok','disk','bad','ok']), i=rnd(0,3), off=rnd(0,size-1), va=i*size+off, k=kinds[i];
+   const opts=['It is translated to a physical address','Page fault: the OS loads the page','Segmentation fault: illegal access','TLB hit'].slice(0,3);
+   return {q:`Pages are ${size} bytes. A process reads virtual address ${va}. What happens?`,...S('Page  Valid  Present  Frame\n'+pt.map((f,p)=>`${p}     ${kinds[p]==='bad'?0:1}      ${kinds[p]==='ok'?1:0}        ${kinds[p]==='ok'?f:'-'}`).join('\n')),opts,a:{ok:0,disk:1,bad:2}[k],
+     why:`${va} ÷ ${size} = page ${i}. ${k==='ok'?`It is valid and present, in frame ${pt[i]}, so the address is ${pt[i]*size+off}.`:k==='disk'?'It is valid but not present, so the OS fetches it from disk and the instruction runs again.':'It is not valid: the process has no right to that page.'}`,chk:{k:'fault',size,va,kinds,ans:k}} }],
+
+ ['fs',()=>{ const kb=pick([1,2,4]), size=kb*1024, bytes=rnd(1,9)*size+rnd(1,size-1), ans=Math.ceil(bytes/size), o=intQ(ans,[ans-1,ans+1,ans*2,ans+2]);
+   return o&&{q:`Disk blocks are ${kb} KB (${commas(size)} bytes). How many data blocks does a file of ${commas(bytes)} bytes need?`,...o,why:`${commas(bytes)} ÷ ${commas(size)} = ${(bytes/size).toFixed(2)}, rounded up to ${ans}. A block belongs to one file, even when it is not full.`,chk:{k:'blocks',size,bytes,ans}} }],
+ ['fs',()=>{ const a=rnd(2,20)*10, b=rnd(1,9)*10, c=rnd(1,9)*10, ans=a+b, o=intQ(ans,[a,b,a+b+c,a+b-1,c]);
+   return o&&{q:`A process opens a file, reads ${a} bytes, reads ${b} more, then starts a read of ${c}. Counting from 0, at which byte does that last read begin?`,...o,why:`The offset starts at 0 and moves on with each read: ${a} + ${b} = ${ans}. The file is assumed to be long enough.`,chk:{k:'offset',a,b,ans}} }],
+ ['fs',()=>{ const d=[rnd(4,7),rnd(0,7),rnd(0,5)], sh=n=>(n&4?'r':'-')+(n&2?'w':'-')+(n&1?'x':'-'), ans=d.map(sh).join(''), o=strQ(ans,[[d[2],d[1],d[0]],[d[0],d[2],d[1]],d.map(n=>7-n),[d[0],d[1]^1,d[2]],[d[0]^2,d[1],d[2]]].map(x=>x.map(sh).join('')));
+   return o&&{q:`Which permissions does chmod ${d.join('')} give (owner, group, others)?`,...o,why:`r = 4, w = 2, x = 1. ${d.map(n=>`${n} = ${sh(n)}`).join(', ')}.`,chk:{k:'chmod',d:d.join(''),ans}} }],
+
+ ['proc',()=>{ const n=rnd(1,5), ans=2**n, o=intQ(ans,[n,n+1,2*n,ans-1,ans*2]);
+   return o&&{q:`A program calls fork() ${n===1?'once':n+' times in a row'}, with no if. How many processes are there in the end, counting the first?`,...S(Array(n).fill('fork();').join('\n')),...o,why:`Every process that reaches a fork() becomes two, so the number doubles each time: ${POW(n)} = ${ans}.`,chk:{k:'fork',n,ans}} }],
+ ['proc',()=>{ const cpu=pick([1,2,4]), ms=rnd(1,20), ans=cpu*ms, o=intQ(ans,[ms,cpu,ans*10,ans*1000,ans+ms]);
+   return o&&{q:`A CPU runs ${cpu} billion instructions a second. A process waits ${ms} ms for the network. How many MILLION instructions could the CPU run for others in that time?`,...o,why:`${cpu} billion a second is ${cpu} million a millisecond. ${cpu} × ${ms} = ${ans} million. This is why a waiting process gives up the CPU.`,chk:{k:'wait',cpu,ms,ans}} }],
+ ['proc',()=>{ const ev=shuf([['is chosen by the scheduler','Running'],['asks to read a file on disk','Waiting'],['gets its data from the disk','Ready']]), path=[['is chosen by the scheduler','Running'],['asks to read a file on disk','Waiting'],['gets its data from the disk','Ready'],['is chosen by the scheduler again','Running'],['uses up its time slice','Ready']], n=rnd(1,5), ans=path[n-1][1], opts=['Ready','Running','Waiting','Terminated'];
+   return {q:'A process starts in the Ready state. What state is it in after these events?',...S(path.slice(0,n).map((e,i)=>`${i+1}. It ${e[0]}`).join('\n')),opts,a:opts.indexOf(ans),typed:[ans],why:`Ready → ${path.slice(0,n).map(e=>e[1]).join(' → ')}.`,chk:{k:'states',n,ans}} }],
+
+ ['conc',()=>{ // two threads each add to a shared variable; their steps are interleaved at random
+   const x0=rnd(0,20), add={T1:rnd(1,9),T2:rnd(1,9)}; if(add.T1===add.T2) return null;
+   const left={T1:['read','add','write'],T2:['read','add','write']}, reg={}, lines=[]; let x=x0; const ops=[];
+   while(left.T1.length||left.T2.length){ const t=pick(['T1','T2'].filter(k=>left[k].length)), op=left[t].shift(); ops.push([t,op]);
+     if(op==='read'){reg[t]=x; lines.push(`${t}: read x`)} else if(op==='add'){reg[t]+=add[t]; lines.push(`${t}: add ${add[t]}`)} else {x=reg[t]; lines.push(`${t}: write x`)} }
+   const both=x0+add.T1+add.T2, o=intQ(x,[both,x0+add.T1,x0+add.T2,x0,both+1]);
+   return o&&{q:`x starts at ${x0}. Two threads run without a lock, and their steps happen in this order. What is x at the end?`,...S(lines.join('\n')),...o,why:x===both?`One thread finished writing before the other read, so nothing was lost: ${x0} + ${add.T1} + ${add.T2} = ${x}.`:`Both read x before the other had written it, so one update is lost. The last write leaves ${x}, not ${both}.`,chk:{k:'race',x0,add,ops,ans:x}} }],
+ ['conc',()=>{ const t=rnd(2,8), k=pick([50,100,200,500,1000]), ans=t*k, o=intQ(ans,[k,t,ans-k,ans+k,ans-1]);
+   return o&&{q:`A counter starts at 0. ${t} threads each add 1 to it ${commas(k)} times, always holding the same lock. What is the counter after all of them have been joined?`,...o,why:`With the lock no update is lost: ${t} × ${commas(k)} = ${commas(ans)}. Without it, it could be anything up to that.`,chk:{k:'locked',t,n:k,ans}} }],
+ ['conc',()=>{ const total=rnd(3,12), threads=rnd(2,5), each=rnd(2,5), tries=threads*each; if(tries===total) return null; const ans=Math.max(0,tries-total), o=intQ(ans,[total,tries,Math.abs(total-tries)+1,threads,ans+2]);
+   return o&&{q:`${total} tickets are on sale. ${threads} threads each ask for a ticket ${each} times. The function is correctly locked and returns None when they have run out. How many of the calls return None?`,...o,why:`${threads} × ${each} = ${tries} calls for ${total} tickets. ${tries>total?`${tries} − ${total} = ${ans} get None.`:'There is a ticket for every call, so none of them do.'} The order varies; the count does not.`,chk:{k:'tickets',total,tries,ans}} }],
+ ['conc',()=>{ const v=rnd(1,5), w=v+rnd(1,5), s=rnd(0,w-v), ans=w-v-s, o=intQ(ans,[w-v,w,v,s,ans+1,ans+2]);
+   return o&&{q:`A semaphore starts at ${v}. ${w} threads call wait (acquire) on it, then signal (release) is called ${s} time${s===1?'':'s'}. How many threads are still blocked?`,...o,why:`The first ${v} get through and ${w-v} block. ${s?`Each signal lets one more through: ${w-v} − ${s} = ${ans}.`:`With no signals, all ${ans} stay blocked.`}`,chk:{k:'sem',v,w,s,ans}} }],
+
+ ['shell',()=>{ const words=shuf(['red','blue','green','pink','gold','grey']).slice(0,rnd(3,5)), count=Math.random()<.4, i=rnd(1,words.length), ans=count?String(words.length):words[i-1], o=count?intQ(words.length,[words.length+1,words.length-1,words.length+2,0]):strQ(ans,[...words,'./show.sh']);
+   return o&&{q:`What does echo ${count?'$#':'$'+i} print inside the script?`,...S('$ ./show.sh '+words.join(' ')),...o,typed:[ans],why:count?`$# is the number of arguments, not counting the script name: ${ans}.`:`$0 is ./show.sh, so $${i} is argument ${i}: ${ans}.`,chk:{k:'args',words,count,i,ans}} }],
+ ['shell',()=>{ const a=rnd(1,4), b=a+rnd(2,5), ans=sum(Array.from({length:b-a+1},(_,i)=>a+i)), o=intQ(ans,[ans-b,ans+b+1,b-a+1,ans-a,b]);
+   return o&&{q:'What does this script print?',...S(`total=0\nfor i in {${a}..${b}}\ndo\n  total=$((total + i))\ndone\necho $total`),...o,why:`{${a}..${b}} includes both ends: ${Array.from({length:b-a+1},(_,i)=>a+i).join(' + ')} = ${ans}.`,chk:{k:'loop',a,b,ans}} }],
+ ['shell',()=>{ const x=rnd(7,40), y=rnd(2,6), op=pick(['/','%']), ans=op==='/'?Math.floor(x/y):x%y, o=intQ(ans,[Math.floor(x/y),x%y,Math.ceil(x/y),x*y,x-y,ans+1]);
+   return o&&{q:`What does echo $((${x} ${op} ${y})) print?`,...o,why:op==='/'?`Bash divides whole numbers and drops the remainder: ${ans}.`:`% is the remainder: ${x} = ${Math.floor(x/y)} × ${y} + ${ans}.`,chk:{k:'arith',x,y,op,ans}} }]
+);
+
+/* ---------- "complete the code": concurrency and the shell ---------- */
+FILLGENS.push(
+ ()=>['conc','Complete the line that creates the lock.','self.lock = threading.___()',[['lock']],'One lock object, shared by every thread that touches the data.',['Lock']],
+ ()=>['conc','Complete the line that creates a thread to run work().','t = threading.___(___=work)',[['thread'],['target']],'target is the function itself, with no brackets: work, not work().',['Thread','target']],
+ ()=>['conc','Complete the lines that start a thread and wait for it to finish.','t.___()\nt.___()',[['start'],['join']],'start begins it; join waits for it.',['start','join']],
+ ()=>['conc','Complete the critical section, using explicit calls.','lock.___()\ncount = count + 1\nlock.___()',[['acquire'],['release']],'with lock: does both, and releases even if there is an error.',['acquire','release']],
+ ()=>['conc','Complete the code so the update is protected and the lock is always released.','___ lock:\n    balance = balance - amount',[['with']],'with acquires the lock on the way in and releases it on the way out.',['with']],
+ ()=>['shell','Complete the command that lets you run the script.','___ +x tidy.sh',[['chmod']],'+x adds execute permission.',['chmod']],
+ ()=>['shell','Complete the decision.','if [ $n -gt 10 ]; ___\n  echo "big"\n___',[['then'],['fi']],'if … then … fi.',['then','fi']],
+);
+// Nightmare papers are typed answers only, so the calculations join the pool as well: a few on each of the main topics.
+// This genFill replaces the one in co2101/kit.js because a calculation brings its table with it.
+// Each slot has its own share of the topic's generators, so one paper cannot ask the same calculation twice.
+const asTyped=q=>{ const was=level; level='normal'; try{ return typedQ(q) }finally{ level=was } };   // whatever difficulty is saved in this browser
+// Nothing is generated while this file loads (the home page loads it without the engine), and nothing is remembered between
+// calls (the marking server has to be able to rebuild a paper from its seed).
+for(const [t,slots] of Object.entries({sched:4,mem:4,frag:3,conc:3,ip:2,proc:1,fs:1,shell:2})) for(let k=0;k<slots;k++) FILLGENS.push(()=>{
+  const able=GENS.filter(g=>g[0]===t&&Array.from({length:5},()=>asTyped(genFrom(g))).every(q=>q.t==='fill')), mine=able.filter((_,i)=>i%slots===k);
+  for(;;){ const q=asTyped(genFrom(pick(mine))); if(q.t==='fill') return {...q,calc:true} } });
+function genFill(f){ const g=(f||pick(FILLGENS))(); if(!Array.isArray(g)) return g;
+  const [topic,q,code,a,why,show]=g; return {t:'fill',topic,q,code,a,why,show,hint:KIT.fillHint} }
+
+return {KIT,TOPICS,BANK,bankKey,mark,buildPaper,paperAt,strip};
+},
 "co2102":()=>{
 // The engine behind every kit. A kit page is: a <main id="v-notes"> written to the standard in kit.css,
 // then engine.js, then the kit's own kit.js, then boot(). The kit file defines, as plain globals:
@@ -1433,7 +3087,7 @@ function harden(q){
 function paperAt(full,lvl){
   const was=level; level=LEVELS[lvl]?lvl:'normal';
   try{ const fills=level==='nightmare'&&typeof genFill==='function';
-    return (fills?shuf([...BANK.filter(q=>q.t==='fill'),...shuf(FILLGENS).map(f=>genFill(f))]).slice(0,full?50:20):buildPaper(full)).map(harden) }
+    return (fills?shuf([...BANK.filter(q=>q.t==='fill'),...shuf(FILLGENS).map(f=>genFill(f))]).slice(0,mockSize()[full?0:2]):buildPaper(full)).map(harden) }
   finally{ level=was }
 }
 // the four-way switch shown on the quiz, the drill and the mock; `again` re-asks that tab's question
@@ -2659,7 +4313,7 @@ function harden(q){
 function paperAt(full,lvl){
   const was=level; level=LEVELS[lvl]?lvl:'normal';
   try{ const fills=level==='nightmare'&&typeof genFill==='function';
-    return (fills?shuf([...BANK.filter(q=>q.t==='fill'),...shuf(FILLGENS).map(f=>genFill(f))]).slice(0,full?50:20):buildPaper(full)).map(harden) }
+    return (fills?shuf([...BANK.filter(q=>q.t==='fill'),...shuf(FILLGENS).map(f=>genFill(f))]).slice(0,mockSize()[full?0:2]):buildPaper(full)).map(harden) }
   finally{ level=was }
 }
 // the four-way switch shown on the quiz, the drill and the mock; `again` re-asks that tab's question
@@ -3945,7 +5599,7 @@ function harden(q){
 function paperAt(full,lvl){
   const was=level; level=LEVELS[lvl]?lvl:'normal';
   try{ const fills=level==='nightmare'&&typeof genFill==='function';
-    return (fills?shuf([...BANK.filter(q=>q.t==='fill'),...shuf(FILLGENS).map(f=>genFill(f))]).slice(0,full?50:20):buildPaper(full)).map(harden) }
+    return (fills?shuf([...BANK.filter(q=>q.t==='fill'),...shuf(FILLGENS).map(f=>genFill(f))]).slice(0,mockSize()[full?0:2]):buildPaper(full)).map(harden) }
   finally{ level=was }
 }
 // the four-way switch shown on the quiz, the drill and the mock; `again` re-asks that tab's question

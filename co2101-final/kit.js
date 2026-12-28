@@ -1,0 +1,315 @@
+// extends co2101
+// CO2101 final exam (the whole module). Loaded AFTER ../co2101/kit.js: that file supplies the networking half and the
+// helpers (M, X, F, P, S, numQ, strQ, genFrom...); this one adds the operating systems half and the exam-shaped mock.
+// Anything that reads a kit.js without a page (home page panel, marking server bundle) sees the first line and loads co2101 first.
+// scripts/test-co2101-final.mjs re-works every calculated answer a second way.
+Object.assign(KIT,{id:'co2101-final',title:'CO2101 Final Exam',drillName:'Practice drill',
+  weeks:[['Week 11: operating systems and processes',['proc','shell']],['Week 12: CPU scheduling',['sched']],['Week 13: memory virtualisation',['mem']],
+    ['Week 14: file systems',['fs']],['Week 15: concurrency',['conc']],
+    ['Weeks 17 and 18: networks, physical and data link',['intro','link','cmd']],['Week 19: network layer',['ip','frag','route']],['Week 20: transport, application, sockets',['trans','app','sock']]],
+  drillIntro:'Freshly generated every time: scheduling timelines, address translation, fragments, interleaved threads and subnets. Work each one out on paper before you answer.',
+  mockNote:'Laid out like the real paper: Section A is 20 multiple-choice questions across the whole module, Section B is applied (scheduling, virtual memory, MTU, concurrency, sockets) and you type the numbers. The real exam is 2 hours for 50 marks and has one written answer, which nothing here can mark: practise that at the end of the notes and give it 20 minutes.',
+  fillHint:'Type the missing word exactly as it appears in the code.',
+  mockSize:[40,100,18,45], mockOrdered:true,
+  wordBank:[...KIT.wordBank,'acquire','release','start','join','Lock','Thread','with','target','chmod','read','echo','then','fi','done','do'],
+  mock:full=>{ const os=['proc','shell','sched','mem','fs','conc'], net=['intro','link','cmd','ip','route','trans','app','sock'];
+    const mcq=(topics,n)=>shuf(BANK.filter(q=>(q.t==='mc'||q.t==='multi')&&topics.includes(q.topic))).slice(0,n);
+    const num=(t,n)=>genSet(t,4*n+4).map(typedQ).filter(q=>q.t==='fill'||level==='easy').slice(0,n), code=(t,n)=>shuf(FILLGENS.map(f=>genFill(f)).filter(q=>q.topic===t&&!q.calc)).slice(0,n);
+    return full
+      ?[...mcq(os,11),...mcq(net,9), ...num('sched',4),...num('mem',4),...num('frag',3),...num('proc',1),...num('conc',2),...code('conc',2),...num('ip',1),...code('sock',3)]
+      :[...mcq(os,6),...mcq(net,4), ...num('sched',2),...num('mem',2),...num('frag',1),...num('conc',1),...code('conc',1),...code('sock',1)] }});
+// Section B wants the number typed. The networking generators carry no typed form, so a plain number is read off their
+// right option. On Easy the options stay, and so do they when the answer is not a number.
+const typedQ=q=>{ const right=String(q.opts[q.a]), typed=q.typed||(/^[\d,]+$/.test(right)?[...new Set([right.replace(/,/g,''),right])]:null);
+  return typed&&level!=='easy'?{...q,t:'fill',code:'Answer: ___',a:[typed.map(norm)],show:[typed[0]],hint:/^[\d.]+$/.test(typed[0])?'Enter the number only.':'Enter the name only.'}:q };
+
+{ const net={...TOPICS}; Object.keys(TOPICS).forEach(k=>delete TOPICS[k]);
+  Object.assign(TOPICS,{proc:'Operating systems and processes',sched:'CPU scheduling',mem:'Memory virtualisation',fs:'File systems',conc:'Concurrency',shell:'Linux shell and scripts'},net);
+  Object.keys(SECTION_TOPIC).forEach(k=>delete SECTION_TOPIC[k]);
+  Object.assign(SECTION_TOPIC,{1:'proc',2:'sched',3:'mem',4:'fs',5:'conc',6:'shell'}) }
+
+/* ---------- question bank: operating systems ---------- */
+// Week 11: the OS and processes
+M('proc','Which pair best sums up what an operating system does?',['Shares out the hardware, and gives programs services so they need not drive it themselves','Compiles programs, and stores their source code','Connects networks, and assigns IP addresses','Runs one program at a time, and shuts down when it ends'],0,'Resource manager (who gets the CPU, memory and devices, and when) plus service provider (open, read, write, run).');
+M('proc','You open the same text editor three times. How many programs and how many processes is that?',['One program, three processes','Three programs, one process','Three programs, three processes','One program, one process'],0,'The program is one passive file on disk. Every launch makes a new running instance with its own state.');
+M('proc','What does a process have that the program file on disk does not?',['An execution state: program counter, registers and a stack','Machine instructions','Global data','A filename'],0,'Code and initial data are in the file already. What makes a process active is its execution state.');
+P('proc','Match each region of a process\'s memory to what it holds.',[['Text (code)','Machine instructions, read only'],['Data','Global and static variables'],['Heap','Memory asked for while running'],['Stack','Function calls and local variables']],'From low addresses to high: text, data, heap (grows up), free gap, stack (grows down).');
+M('proc','In the usual layout of an address space, how do the heap and the stack grow?',['Heap towards higher addresses, stack towards lower ones','Both towards higher addresses','Heap towards lower addresses, stack towards higher ones','Neither can grow'],0,'They grow towards each other into the free gap between them.');
+P('proc','Match each event to the state change it causes.',[['The scheduler picks the process','Ready → Running'],['Its time slice runs out','Running → Ready'],['It asks to read from disk','Running → Waiting'],['The disk read finishes','Waiting → Ready']],'After I/O a process goes back to Ready and queues for the CPU; it never jumps straight to Running.');
+M('proc','A process is Waiting for a key press. The key is pressed. What state is it in next?',['Ready','Running','Terminated','Still Waiting until its time slice ends'],0,'The event only makes it able to run. The scheduler still has to choose it.');
+M('proc','Which state change can never happen directly?',['Waiting → Running','Ready → Running','Running → Waiting','Running → Ready'],0,'A waiting process must pass through Ready first.');
+M('proc','One CPU core, five processes, none of them waiting for anything. How many are in the Running state at one instant?',['1','5','0','2'],0,'One core runs one process at any instant. The other four are Ready.');
+X('proc','Which of these are kept in a process control block (PCB)?',['Process ID and state','Program counter and registers','Open files','The full source code of the program'],[0,1,2],'The PCB is the OS\'s record of a process: everything needed to manage it and pick up where it left off.');
+M('proc','What is a zombie process?',['One that has finished, but whose parent has not yet collected its exit status','One stuck in an infinite loop','One waiting for a lock that never comes free','One running without a parent'],0,'It is not running. Only its entry in the process table remains, until the parent calls wait().');
+M('proc','How is a zombie removed from the process table?',['Its parent collects the exit status, for example with wait()','The scheduler gives it one last time slice','The user presses Ctrl+C on it','It is moved to the Ready queue'],0,'Once the status has been read the entry has no more use.');
+M('proc','What happens in a context switch?',['The OS saves the running process\'s CPU state and restores another\'s','A process moves from user mode to kernel mode and back','The OS copies a whole program from disk to RAM','The CPU changes its clock speed'],0,'Save (to the PCB), switch, resume.');
+X('proc','Which of these can lead to a context switch?',['The running process asks for I/O','A timer interrupt','A higher-priority process becomes ready','The process adds two registers together'],[0,1,2],'Ordinary instructions run straight on the CPU without the OS.');
+M('proc','A process calls read(). The data is already in memory and the same process carries on. What took place?',['A system call, but no context switch','A context switch, but no system call','Both','Neither'],0,'The CPU went from user to kernel mode and back for the same process. A context switch means a different process runs.');
+P('proc','Match each term to its meaning.',[['User mode','Restricted: no privileged instructions'],['Kernel mode','Full control of the hardware'],['System call','A program asking the OS for a service'],['Timer interrupt','Hardware handing control back to the OS at intervals']],'Together these let programs run at full speed while the OS stays in charge.');
+M('proc','Why do ordinary applications not run in kernel mode?',['A bug or an attack in one could damage the whole system','Kernel mode is slower','Kernel mode cannot use the screen','Applications are too large for it'],0,'User mode limits the damage: no direct device control, no touching other processes\' memory.');
+M('proc','In Linux, what does fork() do?',['Creates a child process that is a copy of the caller','Replaces the current program with another','Waits for a child to finish','Ends the current process'],0,'fork copies, exec replaces, wait collects, exit ends.');
+P('proc','Match each Linux command to its job.',[['ps','List processes'],['kill','Send a signal to a process'],['top','Live view of processes and CPU use'],['jobs','List this shell\'s background jobs']],'A command followed by & starts in the background.');
+
+// Week 12: scheduling
+P('sched','Match each measure to its formula.',[['Turnaround time','completion − arrival'],['Response time','first run − arrival']],'Turnaround is the whole journey; response is the wait until the first turn on the CPU.');
+M('sched','A process arrives at 4, first runs at 9 and finishes at 21. What is its response time?',['5','17','12','9'],0,'First run − arrival = 9 − 4 = 5. (Turnaround would be 21 − 4 = 17.)');
+P('sched','Match each policy to its rule.',[['FCFS (FIFO)','Run in order of arrival'],['STCF','Run whichever has least time remaining'],['Round Robin','Give each a fixed quantum in turn'],['MLFQ','Adjust priority from how each behaves']],'FCFS is simple, STCF is best for turnaround, Round Robin for response, MLFQ aims for both.');
+M('sched','What is the convoy effect?',['Short jobs are stuck behind a long one that arrived first','Long jobs never run because short ones keep arriving','The CPU spends its time switching','All jobs finish at the same moment'],0,'It is the weakness of FCFS. The second option is starvation, the weakness of STCF.');
+M('sched','A long job is half done when a much shorter one arrives. Which policy lets the short one run at once?',['STCF','FCFS','SJF without pre-emption','None of them'],0,'STCF is pre-emptive: it compares remaining times whenever a job arrives.');
+M('sched','What is the main practical problem with STCF?',['The OS usually does not know how long a job will need','It cannot run more than two jobs','It needs several CPU cores','It ignores arrival times'],0,'It relies on burst lengths known in advance. It can also starve long jobs.');
+M('sched','Short jobs keep arriving on an STCF system. What can happen to a long job?',['Starvation','Deadlock','A page fault','A race condition'],0,'There is always something shorter to run first, so it may never get its turn.');
+M('sched','Round Robin with a very small quantum gives…',['quick response, but more time lost to switching','slow response and few switches','the same result as FCFS','the best possible turnaround'],0,'Each switch costs time, and a tiny quantum means many of them.');
+M('sched','As the Round Robin quantum gets longer than any job, the policy behaves like…',['FCFS','STCF','MLFQ','a random order'],0,'Every job finishes inside its first turn, so they run in order of arrival.');
+M('sched','Three equal jobs arrive together. Compared with running each to completion, Round Robin gives…',['better average response, worse average turnaround','worse average response, better average turnaround','better in both','worse in both'],0,'Everyone starts early, and everyone finishes late.');
+M('sched','What makes a scheduler pre-emptive?',['It can take the CPU from a running process','It runs jobs in order of arrival','It never lets a process wait','It knows every job\'s length'],0,'A timer interrupt gives the OS control, so it does not depend on processes giving up the CPU.');
+M('sched','A timer interrupt fires. Is there always a context switch?',['No: the OS may choose to resume the same process','Yes, always','Only in user mode','Only if the process has finished'],0,'The interrupt gives the OS control. It is a context switch only if a different process is chosen.');
+M('sched','Where does MLFQ place a job that has just arrived?',['In the highest-priority queue','In the lowest-priority queue','In the queue with fewest jobs','In a queue chosen by its length'],0,'It assumes the job may be short, then moves it down if it turns out not to be.');
+M('sched','Under MLFQ, a job uses up its whole allotment at its level. What happens?',['It moves down one level','It moves up one level','It is terminated','It stays where it is'],0,'Using the full allotment marks it as CPU-heavy.');
+M('sched','Why does MLFQ move every job to the top queue from time to time?',['So long jobs at the bottom are not starved','To save memory','To make every job the same length','To reduce the number of queues'],0,'This is the priority boost. It also gives a job that has become interactive a fresh start.');
+M('sched','Which process will tend to stay at high priority under MLFQ?',['A text editor that mostly waits for keys','A video encoder','A program calculating primes for an hour','They all sink at the same rate'],0,'It gives up the CPU long before its allotment is used.');
+M('sched','Two jobs share the same MLFQ level. How are they run?',['Round Robin','FCFS to completion','Shortest first','The older one only'],0,'Higher levels go first; within a level they take turns.');
+X('sched','Which statements about scheduling are true?',['No single policy is best for every workload','STCF gives good average turnaround when lengths are known','FCFS can leave short jobs waiting a long time','Round Robin always has the lowest turnaround'],[0,1,2],'Round Robin is good for response and usually poor for turnaround.');
+
+// Week 13: memory
+M('mem','Two processes both use virtual address 4096 and do not disturb each other. Why?',['Each has its own page table, mapping that address to a different frame','One of them is always asleep','The CPU adds the process ID to the data','Address 4096 is reserved for sharing'],0,'A virtual address only means something together with the process\'s own mappings.');
+M('mem','Which hardware turns virtual addresses into physical ones?',['The memory management unit (MMU)','The disk controller','The network card','The program counter'],0,'It does so on every memory access, using the page table and the TLB.');
+P('mem','Match each term to its meaning.',[['Page','A fixed-size piece of virtual memory'],['Frame','A fixed-size piece of physical memory'],['Page table','Maps page numbers to frame numbers'],['TLB','A small fast cache of recent translations']],'A page and a frame are always the same size.');
+M('mem','Which part of the address is unchanged by translation?',['The offset','The page number','Both parts','Neither part'],0,'The page number is swapped for a frame number. The position inside the page stays the same.');
+M('mem','A program asks for 60 KB. There is 100 KB free, but in pieces of at most 25 KB. This is…',['external fragmentation','internal fragmentation','a page fault','thrashing'],0,'Enough in total, but scattered. Internal fragmentation is waste inside a block already given out.');
+M('mem','A process needs 10 KB and gets three 4 KB pages. What is the 2 KB left over called?',['Internal fragmentation','External fragmentation','The heap','A free frame'],0,'It belongs to the process but is unused.');
+M('mem','Why does paging avoid external fragmentation?',['Any free frame will do for any page','Pages can be any size','Processes never free memory','The TLB joins the holes together'],0,'All the pieces are one size, so no hole is too small or in the wrong place.');
+M('mem','What does compaction do?',['Moves allocated memory together so the free space is in one piece','Compresses files on disk','Makes pages smaller','Empties the TLB'],0,'It cures external fragmentation, at the cost of copying memory.');
+P('mem','Match each page-table entry bit to what it says.',[['Present','The page is in RAM now'],['Valid','The process may use this page at all'],['Dirty','The page has been changed since it was loaded'],['Protection','Whether it may be read, written or executed']],'Not present gives a page fault. Not valid gives a segmentation fault.');
+M('mem','A process touches a page that belongs to it but is on disk, not in RAM. What happens?',['A page fault: the OS loads the page, then the instruction runs again','A segmentation fault: the process is killed','The CPU uses the offset as the address','Nothing: the read returns 0'],0,'A page fault is normal and handled. A segmentation fault is an illegal access.');
+M('mem','What happens on a TLB miss?',['The translation is looked up in the page table and added to the TLB','The process is ended','The page is always loaded from disk','The virtual address is used as it is'],0,'A TLB miss is only a slower lookup. The page may well be in RAM.');
+M('mem','Why does the TLB make programs faster?',['It avoids an extra memory access to read the page table','It makes RAM larger','It keeps files in memory','It removes the need for page tables'],0,'Without it, every access would need a page-table lookup first.');
+M('mem','Pages are 64 bytes. How many bits is the offset?',['6','64','8','5'],0,'2⁶ = 64, so 6 bits can name every byte in the page.');
+M('mem','Making pages larger, with the same address space, gives…',['fewer page-table entries, more internal fragmentation','more page-table entries, less internal fragmentation','fewer of both','more of both'],0,'Fewer pages to list, but more unused space at the end of the last one.');
+X('mem','Which of these does memory virtualisation give a process?',['An address space that looks private','Protection from other processes','Contiguous-looking memory','A guarantee that all its pages are in RAM'],[0,1,2],'Pages can be on disk until they are needed.');
+M('mem','A page that has been changed is about to be removed from RAM. What must the OS do first?',['Write it back to disk','Clear its offset','Copy it into the TLB','Nothing'],0,'The dirty bit is set, so the copy on disk is out of date.');
+
+// Week 14: files
+M('fs','Which of these is NOT stored in a file\'s inode?',['The filename','The size','The owner and permissions','Pointers to its data blocks'],0,'Names live in directories, which map each name to an inode number.');
+M('fs','What does a directory contain?',['Pairs of filename and inode number','The contents of its files','The page table of each file','Only the sizes of its files'],0,'So two names can lead to the same inode.');
+P('fs','Match each part of a file system to what it holds.',[['Data block','The contents of a file'],['Inode','Metadata and pointers to blocks'],['Directory','Names mapped to inode numbers'],['Journal','A log of changes about to be made']],'To open a file: directory → inode → data blocks.');
+M('fs','Which of these is an absolute path?',['/home/ana/notes.txt','notes.txt','../notes.txt','docs/notes.txt'],0,'An absolute path starts at the root, /. The others start from the current directory.');
+M('fs','You are in the directory shown and type the command. Where are you now?',['/home/ana/pics','/home/ana/work/pics','/home/pics','/pics'],0,'.. goes up to /home/ana, then down into pics.',S('$ pwd\n/home/ana/work\n$ cd ../pics'));
+M('fs','What does open() return?',['A file descriptor','The contents of the file','The inode itself','The number of blocks'],0,'A small integer the process then passes to read(), write() and close().');
+P('fs','Match each call to what it does.',[['open()','Returns a file descriptor'],['read()','Copies bytes from the current offset'],['write()','Puts bytes at the current offset'],['close()','Frees the descriptor']],'The open file remembers its offset, so a second read carries on from the first.');
+M('fs','A process reads 100 bytes from a file it has just opened, then reads 50 more. Which bytes does the second read return?',['100 to 149','0 to 49','50 to 99','150 to 199'],0,'The offset moved on by 100 after the first read (counting from byte 0).');
+M('fs','Why does a write sometimes reach the disk later than the program expects?',['The OS holds it in a buffer first','The disk refuses small writes','The file is always locked','The inode has to be renamed'],0,'Buffering makes writes fast, but data not yet written can be lost in a power cut.');
+M('fs','What is journaling for?',['Keeping the file system consistent after a crash','Making files smaller','Recording who opened each file','Speeding up the TLB'],0,'The intended change is logged before it is made.');
+P('fs','Put the journaling steps in order.',[['1st','Write the change to the journal'],['2nd','Write the commit record'],['3rd','Apply the change to its real place']],'Log, commit, checkpoint.');
+M('fs','The machine crashes after the journal commit but before the change is applied. On restart the OS…',['replays the change from the journal','discards the change','deletes the file','asks the user'],0,'Committed means the log entry is complete, so it is safe to replay.');
+M('fs','The machine crashes before the commit record is written. On restart the OS…',['ignores the incomplete entry','replays it anyway','reformats the disk','applies half of it'],0,'The real file system was not touched yet, so it is still consistent.');
+M('fs','What does a device driver do?',['Lets the OS control one kind of hardware','Schedules processes','Translates addresses','Stores permissions'],0,'The OS talks to the driver, and the driver knows the details of the device.');
+M('fs','What does DMA save the CPU from doing?',['Copying the data between device and memory itself','Starting the transfer','Handling the interrupt at the end','Running other processes'],0,'The CPU sets it up, does other work, and an interrupt says it has finished.');
+M('fs','How does a device tell the CPU that its transfer is complete?',['With an interrupt','By changing the page size','By ending the process','It does not: the CPU must guess'],0,'So the CPU does not have to keep checking (polling).');
+
+// Week 15 and Lab 3: concurrency
+M('conc','What is the difference between concurrency and parallelism?',['Concurrent tasks overlap in time; parallel ones run at the same instant','They are the same thing','Parallel tasks need only one core','Concurrent tasks need several cores'],0,'One core can be concurrent by switching. Parallelism needs more than one.');
+X('conc','Which of these do threads of the same process share?',['Code','Global data and heap','Open files','The stack'],[0,1,2],'Each thread has its own stack, registers and program counter.');
+X('conc','Which of these does each thread have for itself?',['Stack','Registers','Program counter','Heap'],[0,1,2],'The heap belongs to the process, so every thread can reach it. That is where races come from.');
+M('conc','Why can count = count + 1 go wrong when two threads run it?',['It is really three steps: read, add, write, and they can interleave','Addition is not exact','count is copied for each thread','Python does not allow it'],0,'Both can read the old value, and one update is lost.');
+M('conc','What is a race condition?',['The result depends on the order the threads happen to run in','Two threads finish at the same time','A thread runs too fast','Two threads each wait for the other'],0,'The last option is deadlock.');
+M('conc','What is a critical section?',['Code that uses shared data and must be run by one thread at a time','The first lines of a program','Code that runs in kernel mode','The part of a program that crashes'],0,'Keep it short: other threads wait while one is inside.');
+M('conc','Main starts two threads that update a shared total, then calls join() on both. There is no lock. Is the total safe?',['No: join() waits for them to finish but does not stop them interleaving','Yes: join() makes them take turns','Yes: joined threads share a stack','No: join() ends them early'],0,'join is about when they finish. A lock is about who may enter.');
+P('conc','Match each tool to what it does.',[['Lock','Lets one thread into a section at a time'],['join()','Waits for a thread to finish'],['Semaphore','Counts how many may proceed'],['start()','Begins running a thread']],'A lock is like a semaphore with one place.');
+M('conc','Two threads must both be kept out of each other\'s way when changing a shared list. What do they need?',['The same lock, taken by both','A lock each','One lock, taken by only one of them','A join() inside each thread'],0,'Two different locks exclude nobody, and a thread that skips the lock is not held back by it.');
+M('conc','A booking function checks for a free seat outside the lock and takes the seat inside it. What can go wrong?',['Two threads both see the last seat, and both take it','Nothing: the change is locked','The lock is never released','A deadlock every time'],0,'The check and the change must be one critical section, or the answer to the check can be out of date.',S('if seats_left > 0:\n    with lock:\n        seats_left = seats_left - 1'));
+P('conc','Match each deadlock condition to its meaning.',[['Mutual exclusion','Only one thread can hold the resource'],['Hold and wait','Keeping one while asking for another'],['No pre-emption','It cannot be taken away by force'],['Circular wait','Each waits for the next, in a ring']],'All four must hold. Break any one and there is no deadlock.');
+M('conc','Every thread in a program takes lock A before lock B. Which deadlock condition does that rule out?',['Circular wait','Mutual exclusion','No pre-emption','None of them'],0,'With one agreed order, no ring of waiting threads can form.');
+M('conc','Thread 1 holds A and wants B. Thread 2 holds B and wants A. This is…',['deadlock','livelock','starvation','a lost update'],0,'Neither can move, and neither will let go.');
+P('conc','Match each problem to its description.',[['Deadlock','Threads wait for each other for ever'],['Livelock','Threads keep reacting but get nowhere'],['Starvation','One thread never gets its turn'],['Lost update','One write overwrites another']],'In a livelock threads are busy; in a deadlock they are stopped.');
+M('conc','What does "with lock:" do that calling acquire() alone does not?',['Releases the lock when the block ends, even after an error or a return','Makes the lock faster','Lets two threads in','Starts a new thread'],0,'A forgotten release leaves every other thread waiting.');
+M('conc','In producer and consumer, when does the producer have to wait?',['When the buffer is full','When the buffer is empty','When the consumer is waiting','Never'],0,'The consumer waits when it is empty. A lock protects the buffer itself.');
+M('conc','A program gives the right answer 999 times in a row. Is it free of race conditions?',['Not necessarily: the bad interleaving may just be rare','Yes','Yes, if it has two threads','Only if it uses join()'],0,'Correct means correct for every order the scheduler could choose.');
+
+// Lab 1: shell
+P('shell','Match each word to its meaning.',[['Kernel','Core of the OS, manages the hardware'],['Shell','Program that interprets commands'],['Terminal','Window the shell runs in']],'You type in a terminal, the shell reads it, the kernel does the work.');
+P('shell','Match each command to its job.',[['pwd','Show the current directory'],['ls','List files'],['mkdir','Make a directory'],['touch','Make an empty file'],['mv','Move or rename']],'cp copies, rm removes, cat prints a file.');
+P('shell','Match each command to its job.',[['grep','Find lines that match a pattern'],['wc','Count lines, words and bytes'],['cat','Print a file'],['chmod','Change permissions']],'Join them with a pipe: grep error log.txt | wc -l counts the matching lines.');
+M('shell','What does > do in ls > list.txt?',['Sends the output into the file, replacing what was there','Adds the output to the end of the file','Reads the file into ls','Compares the two'],0,'>> would add to the end.');
+M('shell','What is the first line #!/bin/bash for?',['It says which program should run the script','It is an ordinary comment with no effect','It makes the file executable','It prints the path'],0,'It is called the shebang. Making the file executable is chmod +x.');
+M('shell','You write backup.sh and ./backup.sh says "Permission denied". What is missing?',['chmod +x backup.sh','mkdir backup.sh','A # at the start','sudo rm backup.sh'],0,'A new file does not have execute permission.');
+M('shell','Which line sets a variable correctly in Bash?',['city="Leicester"','city = "Leicester"','$city="Leicester"','set city to Leicester'],0,'No spaces around =, and no $ when assigning. Use $city to read it.');
+P('shell','Match each special parameter to its value.',[['$0','Name of the script'],['$1','First argument'],['$#','Number of arguments'],['$?','Exit status of the last command']],'"$@" is all the arguments.');
+M('shell','What does an exit status of 0 mean?',['Success','Failure','No output','The script is still running'],0,'Anything else means an error or some other result.');
+M('shell','In a test, what does -lt mean?',['Less than','Less than or equal to','List total','Last'],0,'-eq equal, -ne not equal, -lt less than, -gt greater than, -le and -ge with "or equal".');
+F('shell','Complete the script so that it stops with an error when it gets fewer than two arguments.','if [ $# ___ 2 ]; then\n  echo "Give two arguments"\n  ___ 1\nfi',[['-lt'],['exit']],'$# is the number of arguments. A non-zero exit status signals failure.');
+F('shell','Complete the loop.','for i in {1..3}\n___\n  echo "Round $i"\n___',[['do'],['done']],'for … do … done. An if ends with fi.');
+F('shell','Complete the script: ask for a name, then use it.','echo "Name?"\n___ name\necho "Hello, ___"',[['read'],['$name','${name}']],'read stores a line of input in a variable; $ gets it back.');
+F('conc','Complete the code so that only one thread at a time can take a seat.','def book(self):\n    ___ self.lock:\n        if self.left == 0:\n            return ___\n        self.left -= 1\n        return True',[['with'],['false','none']],'with takes the lock and always releases it. The check and the change are both inside.');
+F('conc','Complete the main program: begin each thread, then wait for all of them.','for t in threads:\n    t.___()\nfor t in threads:\n    t.___()',[['start'],['join']],'Start them all first. Joining inside the first loop would run them one after another.');
+
+/* ---------- flashcards ---------- */
+CARDS.unshift(
+ ['proc','Program or process?','Program: passive file on disk. Process: a running instance with its own state.'],
+ ['proc','The three core process states','Ready (could run), Running (on the CPU), Waiting (needs an event).'],
+ ['proc','Where does a process go when its I/O finishes?','Ready. Never straight to Running.'],
+ ['proc','What is in a PCB?','PID, state, program counter, registers, memory information, open files, scheduling information.'],
+ ['proc','System call or context switch?','System call: same process, user → kernel mode. Context switch: a different process runs.'],
+ ['proc','Zombie process','Finished, but the parent has not read its exit status with wait().'],
+ ['proc','Limited direct execution','Programs run directly on the CPU for speed, in user mode, with a timer so the OS always gets control back.'],
+ ['sched','Turnaround time','completion − arrival'],
+ ['sched','Response time','first run − arrival'],
+ ['sched','FCFS: strength and weakness','Simple. Convoy effect: short jobs stuck behind a long one.'],
+ ['sched','STCF: strength and weakness','Best average turnaround. Needs job lengths, and can starve long jobs.'],
+ ['sched','Round Robin: strength and weakness','Quick response. Poor turnaround, and switching costs time.'],
+ ['sched','Round Robin quantum: too small, too big','Too small: time wasted switching. Too big: turns into FCFS.'],
+ ['sched','The five MLFQ rules','Higher queue first. Same queue: Round Robin. New jobs start at the top. Use your allotment: move down. Every so often, everyone back to the top.'],
+ ['mem','Virtual address → physical address','page = address ÷ page size (whole part), offset = remainder. Physical = frame × page size + offset.'],
+ ['mem','Offset bits, page-number bits','Offset bits = log₂(page size). Page-number bits = address bits − offset bits.'],
+ ['mem','Internal or external fragmentation?','Internal: waste inside a block you own. External: free memory in pieces too small to use.'],
+ ['mem','Page fault or segmentation fault?','Page fault: yours, but not in RAM, so the OS loads it. Segmentation fault: not yours, so the process is stopped.'],
+ ['mem','What does the TLB hold?','Recent page → frame translations, so most accesses skip the page table.'],
+ ['mem','Dirty bit','Set when a page has been changed, so it must be written back before it is dropped.'],
+ ['fs','What is NOT in an inode?','The filename. That is in the directory.'],
+ ['fs','What is in an inode?','Size, owner, permissions, times, pointers to data blocks.'],
+ ['fs','Three journaling steps','Write to the journal, commit, apply.'],
+ ['fs','Crash before or after the commit?','Before: ignore the entry. After: replay it.'],
+ ['fs','DMA','The device moves data to and from memory by itself, then interrupts the CPU.'],
+ ['conc','What threads share, and what they do not','Share: code, data, heap, open files. Own: stack, registers, program counter.'],
+ ['conc','Race condition','The result depends on how the threads happen to interleave.'],
+ ['conc','Lock or join()?','Lock: one at a time in the critical section. join(): wait for a thread to finish. join does not stop a race.'],
+ ['conc','Four conditions for deadlock','Mutual exclusion, hold and wait, no pre-emption, circular wait.'],
+ ['conc','Easiest way to prevent deadlock','Everyone takes the locks in the same order. That breaks circular wait.'],
+ ['conc','Deadlock, livelock, starvation','Stuck waiting for each other. Busy but getting nowhere. One never gets a turn.'],
+ ['shell','$0, $1, $#, $@, $?','Script name, first argument, number of arguments, all arguments, last exit status.'],
+ ['shell','Three steps to run a new script','#!/bin/bash on line 1, chmod +x script.sh, ./script.sh'],
+ ['shell','> and >> and |','Replace a file, add to a file, feed one command\'s output to the next.']
+);
+
+/* ---------- the calculations ---------- */
+// Jobs are {n:name, at:arrival, need:burst}. Each policy returns the timeline as [name,start,end] pieces.
+const addSeg=(tl,n,s,e)=>{ const last=tl[tl.length-1]; if(last&&last[0]===n&&last[2]===s) last[2]=e; else tl.push([n,s,e]) };
+const byArrival=jobs=>[...jobs].sort((a,b)=>a.at-b.at||(a.n<b.n?-1:1));
+function fcfs(jobs){ const tl=[]; let t=0; for(const j of byArrival(jobs)){ t=Math.max(t,j.at); addSeg(tl,j.n,t,t+j.need); t+=j.need } return tl }
+// least time remaining; a tie stays with the job already running, then goes to the earlier arrival, then A before B
+function stcf(jobs){ const js=byArrival(jobs).map(j=>({...j,left:j.need})), tl=[]; let t=0, cur=null;
+  for(;;){ const alive=js.filter(j=>j.left>0); if(!alive.length) return tl;
+    const ready=alive.filter(j=>j.at<=t), next=Math.min(...alive.filter(j=>j.at>t).map(j=>j.at));
+    if(!ready.length){ t=next; continue }
+    const least=Math.min(...ready.map(j=>j.left)), j=ready.includes(cur)&&cur.left===least?cur:ready.find(x=>x.left===least), run=Math.min(j.left,next-t);
+    addSeg(tl,j.n,t,t+run); j.left-=run; t+=run; cur=j } }
+// a job that arrives just as a quantum ends joins the queue ahead of the job that was running
+function rr(jobs,q){ const js=byArrival(jobs).map(j=>({...j,left:j.need})), tl=[], queue=[]; let t=0, i=0;
+  const arrive=()=>{ while(i<js.length&&js[i].at<=t) queue.push(js[i++]) };
+  for(arrive();queue.length||i<js.length;){ if(!queue.length){ t=js[i].at; arrive() }
+    const j=queue.shift(), run=Math.min(q,j.left); tl.push([j.n,t,t+run]); j.left-=run; t+=run; arrive(); if(j.left) queue.push(j) }
+  return tl }
+const stats=(jobs,tl)=>jobs.map(j=>{ const mine=tl.filter(s=>s[0]===j.n), done=Math.max(...mine.map(s=>s[2])), first=Math.min(...mine.map(s=>s[1])); return {n:j.n,done,first,tat:done-j.at,resp:first-j.at} });
+const mean=a=>sum(a)/a.length, two=x=>String(+x.toFixed(2)), typedNum=x=>[...new Set([two(x),x.toFixed(2),x.toFixed(1)].filter(s=>Math.abs(s-x)<.006))];
+const tlText=tl=>tl.map(([n,s,e])=>`${n} ${s}–${e}`).join(', ');
+const jobTable=js=>S('Process  Arrival  CPU time\n'+js.map(j=>`${j.n}        ${String(j.at).padEnd(9)}${j.need}`).join('\n'));
+const jobCase=(together)=>{ const n=3, at=together?[0,0,0]:[0,rnd(1,4),rnd(2,7)]; return 'ABC'.slice(0,n).split('').map((c,i)=>({n:c,at:at[i],need:i===0&&!together?rnd(5,12):rnd(2,8)})) };
+// options for an average, to 2 decimal places, smallest first
+const avgQ=(ans,wrongs)=>{ const a=two(ans), w=[...new Set(wrongs.filter(x=>x>=0).map(two))].filter(x=>x!==a); if(w.length<3) return null;
+  const all=[a,...shuf(w).slice(0,3)].sort((x,y)=>x-y); return {opts:all,a:all.indexOf(a),typed:typedNum(ans)} };
+const intQ=(ans,wrongs)=>{ const o=numQ(ans,wrongs); return o&&{...o,typed:[String(ans)]} };
+const POL={FCFS:js=>fcfs(js),STCF:js=>stcf(js)};
+const RULE_RR='A process that arrives just as a quantum ends joins the queue ahead of the one that was running.';
+
+const avgGen=(name,run,what)=>()=>{ const js=jobCase(), q=name==='Round Robin'?rnd(1,3):0, tl=run(js,q), st=stats(js,tl), key=what==='turnaround'?'tat':'resp', ans=mean(st.map(s=>s[key]));
+  const other=[fcfs(js),stcf(js),rr(js,q||2)].map(t=>mean(stats(js,t).map(s=>s[key])));
+  const o=avgQ(ans,[...other,mean(st.map(s=>what==='turnaround'?s.done:s.first)),mean(st.map(s=>what==='turnaround'?s.resp:s.tat)),ans+1,ans+2/3]);
+  return o&&{q:`Average ${what} time under ${name}${q?` with a quantum of ${q}`:''}? Answer to 2 decimal places.${q?' '+RULE_RR:''}`,...jobTable(js),...o,
+    why:`Timeline: ${tlText(tl)}. ${what==='turnaround'?'Turnaround = completion − arrival':'Response = first run − arrival'}: ${st.map(s=>`${s.n} = ${what==='turnaround'?s.done:s.first} − ${js.find(j=>j.n===s.n).at} = ${s[key]}`).join(', ')}. Average = ${sum(st.map(s=>s[key]))} ÷ ${js.length} = ${two(ans)}.`,
+    chk:{k:'sched',js,name,q,what,ans}} };
+const doneGen=(name,run)=>()=>{ const js=jobCase(), q=name==='Round Robin'?rnd(2,3):0, tl=run(js,q), st=stats(js,tl), s=pick(st);
+  const o=intQ(s.done,[...st.map(x=>x.done),s.tat,s.done+1,s.done-1,s.done+2]);
+  return o&&{q:`At what time does process ${s.n} finish under ${name}${q?` with a quantum of ${q}`:''}?${q?' '+RULE_RR:''}`,...jobTable(js),...o,why:`Timeline: ${tlText(tl)}. The last piece of ${s.n} ends at ${s.done}.`,chk:{k:'done',js,name,q,n:s.n,ans:s.done}} };
+
+const POW=n=>`2${String(n).replace(/\d/g,d=>'⁰¹²³⁴⁵⁶⁷⁸⁹'[d])}`;
+const frames=(n,max)=>shuf(Array.from({length:max},(_,i)=>i)).slice(0,n);
+const vaCase=()=>{ const size=pick([16,32,64,128,256]), n=pick([4,8]), pt=frames(n,16), vpn=rnd(1,n-1), off=rnd(1,size-1); return {size,n,pt,vpn,off,va:vpn*size+off,pa:pt[vpn]*size+off} };
+const ptText=pt=>S('Page  Frame\n'+pt.map((f,i)=>`${String(i).padEnd(6)}${f}`).join('\n'));
+
+GENS.push(
+ ['sched',avgGen('FCFS',fcfs,'turnaround')],['sched',avgGen('STCF',stcf,'turnaround')],['sched',avgGen('Round Robin',rr,'turnaround')],
+ ['sched',avgGen('FCFS',fcfs,'response')],['sched',avgGen('STCF',stcf,'response')],['sched',avgGen('Round Robin',rr,'response')],
+ ['sched',doneGen('STCF',stcf)],['sched',doneGen('Round Robin',rr)],
+ ['sched',()=>{ const js=jobCase(), q=2, name=pick(['STCF','Round Robin']), tl=name==='STCF'?stcf(js):rr(js,q), end=tl[tl.length-1][2], t=rnd(3,end-1), seg=tl.find(s=>s[1]<=t&&t<s[2]); if(!seg) return null;
+   const opts=['A','B','C','The CPU is idle'];
+   return {q:`Which process is on the CPU between time ${t} and ${t+1} under ${name}${name==='STCF'?'':` with a quantum of ${q}`}?${name==='STCF'?'':' '+RULE_RR}`,...jobTable(js),opts,a:opts.indexOf(seg[0]),typed:[seg[0]],why:`Timeline: ${tlText(tl)}.`,chk:{k:'at',js,name,q:name==='STCF'?0:q,t,ans:seg[0]}} }],
+ ['sched',()=>{ const at=rnd(0,20), first=at+rnd(1,15), done=first+rnd(3,30), tat=Math.random()<.5, ans=tat?done-at:first-at, o=intQ(ans,[done-at,first-at,done-first,done,first,ans+1]);
+   return o&&{q:`A process arrives at ${at}, first runs at ${first} and finishes at ${done}. What is its ${tat?'turnaround':'response'} time?`,...o,why:tat?`Completion − arrival = ${done} − ${at} = ${ans}.`:`First run − arrival = ${first} − ${at} = ${ans}.`,chk:{k:'metric',at,first,done,tat,ans}} }],
+ ['sched',()=>{ const slice=pick([5,10,20]), t=slice*rnd(0,3)+rnd(1,slice-1), lvl=Math.min(2,Math.floor(t/slice)), names=['Q2 (top)','Q1 (middle)','Q0 (bottom)','It has left the scheduler'];
+   return {q:`MLFQ has three queues, Q2 (top), Q1 and Q0. A process may use ${slice} ms at a level before it moves down. One long process has the CPU to itself from time 0 and never waits. Which queue is it in at ${t} ms? There is no priority boost.`,opts:names,a:lvl,why:`It uses ${slice} ms in Q2, then ${slice} ms in Q1, then stays in Q0. At ${t} ms it has used ${Math.floor(t/slice)} full allotment${Math.floor(t/slice)===1?'':'s'}, so it is in ${names[lvl].slice(0,2)}.`,chk:{k:'mlfq',slice,t,ans:names[lvl]}} }],
+
+ ['mem',()=>{ const c=vaCase(), o=intQ(c.pa,[c.pt[c.vpn]*c.size,c.vpn*c.size+c.off,c.pt[c.vpn]+c.off,c.pt[(c.vpn+1)%c.n]*c.size+c.off,c.pt[c.vpn]*c.size+c.off+c.size,c.pt[c.vpn-1]*c.size+c.off]);
+   return o&&{q:`Pages are ${c.size} bytes. What physical address does virtual address ${c.va} map to?`,...ptText(c.pt),...o,why:`${c.va} ÷ ${c.size} = page ${c.vpn}, remainder ${c.off}. Page ${c.vpn} is in frame ${c.pt[c.vpn]}. ${c.pt[c.vpn]} × ${c.size} + ${c.off} = ${c.pa}.`,chk:{k:'pa',size:c.size,pt:c.pt,va:c.va,ans:c.pa}} }],
+ ['mem',()=>{ const c=vaCase(), page=Math.random()<.5, ans=page?c.vpn:c.off, o=intQ(ans,[c.vpn,c.off,c.vpn+1,c.vpn-1,c.off+1,c.size-c.off,c.pt[c.vpn]]);
+   return o&&{q:`Pages are ${c.size} bytes. What is the ${page?'page number':'offset'} of virtual address ${c.va}?`,...o,why:`${c.va} = ${c.vpn} × ${c.size} + ${c.off}: page ${c.vpn}, offset ${c.off}.`,chk:{k:page?'vpn':'off',size:c.size,va:c.va,ans}} }],
+ ['mem',()=>{ const c=vaCase(), o=intQ(c.va,[c.pa,c.vpn*c.size,c.va+c.size,c.va-c.size,c.pt[c.vpn]*c.size+c.vpn,c.off]);
+   return o&&{q:`Pages are ${c.size} bytes. Which virtual address maps to physical address ${c.pa}?`,...ptText(c.pt),...o,why:`${c.pa} ÷ ${c.size} = frame ${c.pt[c.vpn]}, remainder ${c.off}. Frame ${c.pt[c.vpn]} holds page ${c.vpn}. ${c.vpn} × ${c.size} + ${c.off} = ${c.va}.`,chk:{k:'back',size:c.size,pt:c.pt,pa:c.pa,ans:c.va}} }],
+ ['mem',()=>{ const bits=rnd(10,32), po=rnd(4,Math.min(12,bits-2)), size=2**po, off=Math.random()<.5, ans=off?po:bits-po, o=intQ(ans,[po,bits-po,bits,po+1,ans-1,ans+1,ans+2]);
+   return o&&{q:`Virtual addresses are ${bits} bits and pages are ${commas(size)} bytes. How many bits are the ${off?'offset':'page number'}?`,...o,why:`${commas(size)} = ${POW(po)}, so the offset is ${po} bits. The page number is the rest: ${bits} − ${po} = ${bits-po} bits.`,chk:{k:'bits',bits,size,off,ans}} }],
+ ['mem',()=>{ const a=rnd(8,16), po=rnd(4,a-3), ans=2**(a-po), o=intQ(ans,[2**po,2**a,ans*2,ans/2,a-po]);
+   return o&&{q:`An address space is ${commas(2**a)} bytes and pages are ${commas(2**po)} bytes. How many pages is that?`,...o,why:`${commas(2**a)} ÷ ${commas(2**po)} = ${commas(ans)}, or ${POW(a)} ÷ ${POW(po)} = ${POW(a-po)}. A simple page table has one entry for each.`,chk:{k:'pages',va:2**a,size:2**po,ans}} }],
+ ['mem',()=>{ const m=rnd(12,30), po=rnd(6,Math.min(12,m-3)), ans=m-po, o=intQ(ans,[po,m,ans+1,ans-1,ans+2]);
+   return o&&{q:`Physical memory is ${POW(m)} bytes and pages are ${commas(2**po)} bytes. How many bits are needed for a frame number?`,...o,why:`Memory holds ${POW(m)} ÷ ${POW(po)} = ${POW(m-po)} frames, so a frame number is ${ans} bits.`,chk:{k:'pfn',m,size:2**po,ans}} }],
+ ['mem',()=>{ const kb=pick([2,4,8]), size=kb*1024, need=rnd(1,6)*size+rnd(20,size-20), pages=Math.ceil(need/size), ans=pages*size-need, o=intQ(ans,[need%size,ans+size,size,Math.abs(ans-100),need-size]);
+   return o&&{q:`Pages are ${commas(size)} bytes. A process needs ${commas(need)} bytes. How many bytes are lost to internal fragmentation?`,...o,why:`It needs ${pages} pages = ${commas(pages*size)} bytes. ${commas(pages*size)} − ${commas(need)} = ${commas(ans)} unused in the last page.`,chk:{k:'waste',size,need,ans}} }],
+ ['mem',()=>{ const size=pick([16,32,64]), pt=frames(4,16), kinds=shuf(['ok','disk','bad','ok']), i=rnd(0,3), off=rnd(0,size-1), va=i*size+off, k=kinds[i];
+   const opts=['It is translated to a physical address','Page fault: the OS loads the page','Segmentation fault: illegal access','TLB hit'].slice(0,3);
+   return {q:`Pages are ${size} bytes. A process reads virtual address ${va}. What happens?`,...S('Page  Valid  Present  Frame\n'+pt.map((f,p)=>`${p}     ${kinds[p]==='bad'?0:1}      ${kinds[p]==='ok'?1:0}        ${kinds[p]==='ok'?f:'-'}`).join('\n')),opts,a:{ok:0,disk:1,bad:2}[k],
+     why:`${va} ÷ ${size} = page ${i}. ${k==='ok'?`It is valid and present, in frame ${pt[i]}, so the address is ${pt[i]*size+off}.`:k==='disk'?'It is valid but not present, so the OS fetches it from disk and the instruction runs again.':'It is not valid: the process has no right to that page.'}`,chk:{k:'fault',size,va,kinds,ans:k}} }],
+
+ ['fs',()=>{ const kb=pick([1,2,4]), size=kb*1024, bytes=rnd(1,9)*size+rnd(1,size-1), ans=Math.ceil(bytes/size), o=intQ(ans,[ans-1,ans+1,ans*2,ans+2]);
+   return o&&{q:`Disk blocks are ${kb} KB (${commas(size)} bytes). How many data blocks does a file of ${commas(bytes)} bytes need?`,...o,why:`${commas(bytes)} ÷ ${commas(size)} = ${(bytes/size).toFixed(2)}, rounded up to ${ans}. A block belongs to one file, even when it is not full.`,chk:{k:'blocks',size,bytes,ans}} }],
+ ['fs',()=>{ const a=rnd(2,20)*10, b=rnd(1,9)*10, c=rnd(1,9)*10, ans=a+b, o=intQ(ans,[a,b,a+b+c,a+b-1,c]);
+   return o&&{q:`A process opens a file, reads ${a} bytes, reads ${b} more, then starts a read of ${c}. Counting from 0, at which byte does that last read begin?`,...o,why:`The offset starts at 0 and moves on with each read: ${a} + ${b} = ${ans}. The file is assumed to be long enough.`,chk:{k:'offset',a,b,ans}} }],
+ ['fs',()=>{ const d=[rnd(4,7),rnd(0,7),rnd(0,5)], sh=n=>(n&4?'r':'-')+(n&2?'w':'-')+(n&1?'x':'-'), ans=d.map(sh).join(''), o=strQ(ans,[[d[2],d[1],d[0]],[d[0],d[2],d[1]],d.map(n=>7-n),[d[0],d[1]^1,d[2]],[d[0]^2,d[1],d[2]]].map(x=>x.map(sh).join('')));
+   return o&&{q:`Which permissions does chmod ${d.join('')} give (owner, group, others)?`,...o,why:`r = 4, w = 2, x = 1. ${d.map(n=>`${n} = ${sh(n)}`).join(', ')}.`,chk:{k:'chmod',d:d.join(''),ans}} }],
+
+ ['proc',()=>{ const n=rnd(1,5), ans=2**n, o=intQ(ans,[n,n+1,2*n,ans-1,ans*2]);
+   return o&&{q:`A program calls fork() ${n===1?'once':n+' times in a row'}, with no if. How many processes are there in the end, counting the first?`,...S(Array(n).fill('fork();').join('\n')),...o,why:`Every process that reaches a fork() becomes two, so the number doubles each time: ${POW(n)} = ${ans}.`,chk:{k:'fork',n,ans}} }],
+ ['proc',()=>{ const cpu=pick([1,2,4]), ms=rnd(1,20), ans=cpu*ms, o=intQ(ans,[ms,cpu,ans*10,ans*1000,ans+ms]);
+   return o&&{q:`A CPU runs ${cpu} billion instructions a second. A process waits ${ms} ms for the network. How many MILLION instructions could the CPU run for others in that time?`,...o,why:`${cpu} billion a second is ${cpu} million a millisecond. ${cpu} × ${ms} = ${ans} million. This is why a waiting process gives up the CPU.`,chk:{k:'wait',cpu,ms,ans}} }],
+ ['proc',()=>{ const ev=shuf([['is chosen by the scheduler','Running'],['asks to read a file on disk','Waiting'],['gets its data from the disk','Ready']]), path=[['is chosen by the scheduler','Running'],['asks to read a file on disk','Waiting'],['gets its data from the disk','Ready'],['is chosen by the scheduler again','Running'],['uses up its time slice','Ready']], n=rnd(1,5), ans=path[n-1][1], opts=['Ready','Running','Waiting','Terminated'];
+   return {q:'A process starts in the Ready state. What state is it in after these events?',...S(path.slice(0,n).map((e,i)=>`${i+1}. It ${e[0]}`).join('\n')),opts,a:opts.indexOf(ans),typed:[ans],why:`Ready → ${path.slice(0,n).map(e=>e[1]).join(' → ')}.`,chk:{k:'states',n,ans}} }],
+
+ ['conc',()=>{ // two threads each add to a shared variable; their steps are interleaved at random
+   const x0=rnd(0,20), add={T1:rnd(1,9),T2:rnd(1,9)}; if(add.T1===add.T2) return null;
+   const left={T1:['read','add','write'],T2:['read','add','write']}, reg={}, lines=[]; let x=x0; const ops=[];
+   while(left.T1.length||left.T2.length){ const t=pick(['T1','T2'].filter(k=>left[k].length)), op=left[t].shift(); ops.push([t,op]);
+     if(op==='read'){reg[t]=x; lines.push(`${t}: read x`)} else if(op==='add'){reg[t]+=add[t]; lines.push(`${t}: add ${add[t]}`)} else {x=reg[t]; lines.push(`${t}: write x`)} }
+   const both=x0+add.T1+add.T2, o=intQ(x,[both,x0+add.T1,x0+add.T2,x0,both+1]);
+   return o&&{q:`x starts at ${x0}. Two threads run without a lock, and their steps happen in this order. What is x at the end?`,...S(lines.join('\n')),...o,why:x===both?`One thread finished writing before the other read, so nothing was lost: ${x0} + ${add.T1} + ${add.T2} = ${x}.`:`Both read x before the other had written it, so one update is lost. The last write leaves ${x}, not ${both}.`,chk:{k:'race',x0,add,ops,ans:x}} }],
+ ['conc',()=>{ const t=rnd(2,8), k=pick([50,100,200,500,1000]), ans=t*k, o=intQ(ans,[k,t,ans-k,ans+k,ans-1]);
+   return o&&{q:`A counter starts at 0. ${t} threads each add 1 to it ${commas(k)} times, always holding the same lock. What is the counter after all of them have been joined?`,...o,why:`With the lock no update is lost: ${t} × ${commas(k)} = ${commas(ans)}. Without it, it could be anything up to that.`,chk:{k:'locked',t,n:k,ans}} }],
+ ['conc',()=>{ const total=rnd(3,12), threads=rnd(2,5), each=rnd(2,5), tries=threads*each; if(tries===total) return null; const ans=Math.max(0,tries-total), o=intQ(ans,[total,tries,Math.abs(total-tries)+1,threads,ans+2]);
+   return o&&{q:`${total} tickets are on sale. ${threads} threads each ask for a ticket ${each} times. The function is correctly locked and returns None when they have run out. How many of the calls return None?`,...o,why:`${threads} × ${each} = ${tries} calls for ${total} tickets. ${tries>total?`${tries} − ${total} = ${ans} get None.`:'There is a ticket for every call, so none of them do.'} The order varies; the count does not.`,chk:{k:'tickets',total,tries,ans}} }],
+ ['conc',()=>{ const v=rnd(1,5), w=v+rnd(1,5), s=rnd(0,w-v), ans=w-v-s, o=intQ(ans,[w-v,w,v,s,ans+1,ans+2]);
+   return o&&{q:`A semaphore starts at ${v}. ${w} threads call wait (acquire) on it, then signal (release) is called ${s} time${s===1?'':'s'}. How many threads are still blocked?`,...o,why:`The first ${v} get through and ${w-v} block. ${s?`Each signal lets one more through: ${w-v} − ${s} = ${ans}.`:`With no signals, all ${ans} stay blocked.`}`,chk:{k:'sem',v,w,s,ans}} }],
+
+ ['shell',()=>{ const words=shuf(['red','blue','green','pink','gold','grey']).slice(0,rnd(3,5)), count=Math.random()<.4, i=rnd(1,words.length), ans=count?String(words.length):words[i-1], o=count?intQ(words.length,[words.length+1,words.length-1,words.length+2,0]):strQ(ans,[...words,'./show.sh']);
+   return o&&{q:`What does echo ${count?'$#':'$'+i} print inside the script?`,...S('$ ./show.sh '+words.join(' ')),...o,typed:[ans],why:count?`$# is the number of arguments, not counting the script name: ${ans}.`:`$0 is ./show.sh, so $${i} is argument ${i}: ${ans}.`,chk:{k:'args',words,count,i,ans}} }],
+ ['shell',()=>{ const a=rnd(1,4), b=a+rnd(2,5), ans=sum(Array.from({length:b-a+1},(_,i)=>a+i)), o=intQ(ans,[ans-b,ans+b+1,b-a+1,ans-a,b]);
+   return o&&{q:'What does this script print?',...S(`total=0\nfor i in {${a}..${b}}\ndo\n  total=$((total + i))\ndone\necho $total`),...o,why:`{${a}..${b}} includes both ends: ${Array.from({length:b-a+1},(_,i)=>a+i).join(' + ')} = ${ans}.`,chk:{k:'loop',a,b,ans}} }],
+ ['shell',()=>{ const x=rnd(7,40), y=rnd(2,6), op=pick(['/','%']), ans=op==='/'?Math.floor(x/y):x%y, o=intQ(ans,[Math.floor(x/y),x%y,Math.ceil(x/y),x*y,x-y,ans+1]);
+   return o&&{q:`What does echo $((${x} ${op} ${y})) print?`,...o,why:op==='/'?`Bash divides whole numbers and drops the remainder: ${ans}.`:`% is the remainder: ${x} = ${Math.floor(x/y)} × ${y} + ${ans}.`,chk:{k:'arith',x,y,op,ans}} }]
+);
+
+/* ---------- "complete the code": concurrency and the shell ---------- */
+FILLGENS.push(
+ ()=>['conc','Complete the line that creates the lock.','self.lock = threading.___()',[['lock']],'One lock object, shared by every thread that touches the data.',['Lock']],
+ ()=>['conc','Complete the line that creates a thread to run work().','t = threading.___(___=work)',[['thread'],['target']],'target is the function itself, with no brackets: work, not work().',['Thread','target']],
+ ()=>['conc','Complete the lines that start a thread and wait for it to finish.','t.___()\nt.___()',[['start'],['join']],'start begins it; join waits for it.',['start','join']],
+ ()=>['conc','Complete the critical section, using explicit calls.','lock.___()\ncount = count + 1\nlock.___()',[['acquire'],['release']],'with lock: does both, and releases even if there is an error.',['acquire','release']],
+ ()=>['conc','Complete the code so the update is protected and the lock is always released.','___ lock:\n    balance = balance - amount',[['with']],'with acquires the lock on the way in and releases it on the way out.',['with']],
+ ()=>['shell','Complete the command that lets you run the script.','___ +x tidy.sh',[['chmod']],'+x adds execute permission.',['chmod']],
+ ()=>['shell','Complete the decision.','if [ $n -gt 10 ]; ___\n  echo "big"\n___',[['then'],['fi']],'if … then … fi.',['then','fi']],
+);
+// Nightmare papers are typed answers only, so the calculations join the pool as well: a few on each of the main topics.
+// This genFill replaces the one in co2101/kit.js because a calculation brings its table with it.
+// Each slot has its own share of the topic's generators, so one paper cannot ask the same calculation twice.
+const asTyped=q=>{ const was=level; level='normal'; try{ return typedQ(q) }finally{ level=was } };   // whatever difficulty is saved in this browser
+// Nothing is generated while this file loads (the home page loads it without the engine), and nothing is remembered between
+// calls (the marking server has to be able to rebuild a paper from its seed).
+for(const [t,slots] of Object.entries({sched:4,mem:4,frag:3,conc:3,ip:2,proc:1,fs:1,shell:2})) for(let k=0;k<slots;k++) FILLGENS.push(()=>{
+  const able=GENS.filter(g=>g[0]===t&&Array.from({length:5},()=>asTyped(genFrom(g))).every(q=>q.t==='fill')), mine=able.filter((_,i)=>i%slots===k);
+  for(;;){ const q=asTyped(genFrom(pick(mine))); if(q.t==='fill') return {...q,calc:true} } });
+function genFill(f){ const g=(f||pick(FILLGENS))(); if(!Array.isArray(g)) return g;
+  const [topic,q,code,a,why,show]=g; return {t:'fill',topic,q,code,a,why,show,hint:KIT.fillHint} }

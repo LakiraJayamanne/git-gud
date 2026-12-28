@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" type="image/svg+xml" href="../favicon.svg">
+<title>CO2101 Final Exam: git gud</title>
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="git gud">
+<meta property="og:title" content="CO2101 Final Exam: git gud">
+<meta property="og:description" content="The whole module: operating systems notes, scheduling and paging drills, and mocks laid out like the final exam.">
+<meta property="og:url" content="https://lakirajayamanne.github.io/git-gud/co2101-final/">
+<meta property="og:image" content="https://lakirajayamanne.github.io/git-gud/og.png">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&family=JetBrains+Mono:wght@400..800&display=swap">
+<link rel="stylesheet" href="../engine.css">
+<link rel="stylesheet" href="../kit.css">
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="../theme.js"></script>
+<style>
+/* diagrams in these notes: drawn with the theme's colours */
+.dg{margin:0;display:grid;gap:8px}
+.dg svg{width:100%;max-width:760px;height:auto;display:block}
+.dg figcaption{color:var(--muted);font-size:.9rem;max-width:46em}
+.dg text{fill:var(--fg);font:600 13px var(--mono)}
+.dg text.s{fill:var(--muted);font-weight:400;font-size:12px}
+.dg text.m{font-weight:400;font-size:14px;letter-spacing:.5px}
+.dg text.hot{fill:var(--accent);font-weight:700}
+.dg .b{fill:var(--sunk);stroke:var(--line)}
+.dg .a{fill:color-mix(in srgb,var(--accent) 24%,var(--surface));stroke:var(--accent)}
+.dg .band{fill:color-mix(in srgb,var(--accent) 14%,var(--surface));stroke:var(--line)}
+.dg .ln{stroke:var(--muted);stroke-width:1.5;fill:none}
+.dg .ln.hot{stroke:var(--accent)}
+.dg .ah{fill:var(--muted)}
+.dg .life{stroke:var(--line);stroke-width:1.5;stroke-dasharray:4 4}
+.dg .grid{stroke:var(--line);stroke-dasharray:3 4}
+.dg .wave{stroke:var(--accent);stroke-width:3;fill:none;stroke-linejoin:round}
+.dg .edge{stroke:var(--muted);stroke-width:2}
+.dg .edge.hot{stroke:var(--accent);stroke-width:4}
+
+/* a worked method, and a timeline drawn as blocks */
+.steps{border:1px solid var(--good);border-radius:14px;padding:12px 16px;margin:0;background:color-mix(in srgb,var(--good) 7%,var(--surface))}
+.steps>b:first-child{display:block;margin-bottom:6px}
+.steps ol{margin:0;padding-left:22px}
+.steps li{margin:3px 0}
+.gantt{display:flex;margin:0;padding-bottom:22px;overflow-x:auto}
+.gantt div{position:relative;flex:var(--w) 1 0;min-width:26px;box-sizing:border-box;border:1px solid var(--line);padding:7px 2px;text-align:center;font:700 .82rem var(--mono);background:var(--sunk)}
+.gantt .A{background:color-mix(in srgb,var(--accent) 26%,var(--surface))}
+.gantt .B{background:color-mix(in srgb,var(--good) 24%,var(--surface))}
+.gantt .C{background:color-mix(in srgb,var(--bad) 20%,var(--surface))}
+.gantt i{position:absolute;left:0;top:calc(100% + 3px);font:500 .72rem var(--mono);color:var(--muted)}
+.gantt i.e{left:auto;right:0}
+.essay textarea{width:100%;min-height:130px;box-sizing:border-box;font:400 .95rem/1.5 var(--sans);padding:10px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--fg);margin-top:8px}
+#t-sched input{width:4.4em}
+#t-sched label[hidden]{display:none}
+</style>
+</head>
+<body>
+
+<main id="v-notes">
+  <header style="display:grid;gap:10px">
+    <h1>Operating Systems and Networking: final exam revision</h1>
+    <p class="muted">2 hours, 50 marks, half the module. Section A: 20 multiple choice (20). Section B: applied questions and one short written answer (30). This page is the operating systems half; the networking half has <a href="../co2101/">its own notes</a>. Questions, flashcards and mocks here cover both.</p>
+    <div class="toc" id="toc"></div>
+  </header>
+
+<section class="wk" data-ref>
+<h2 id="sheet">Formulas to know</h2>
+<h3>Scheduling</h3>
+<dl class="ref">
+<dt>Turnaround</dt><dd><code>completion − arrival</code></dd>
+<dt>Response</dt><dd><code>first run − arrival</code></dd>
+<dt>Average</dt><dd><code>total ÷ number of jobs</code></dd>
+</dl>
+<h3>Paging</h3>
+<dl class="ref">
+<dt>Page</dt><dd><code>address ÷ page size</code>, whole part</dd>
+<dt>Offset</dt><dd><code>address mod page size</code></dd>
+<dt>Physical</dt><dd><code>frame × page size + offset</code></dd>
+<dt>Offset bits</dt><dd><code>log₂(page size)</code></dd>
+<dt>Page bits</dt><dd><code>address bits − offset bits</code></dd>
+</dl>
+<h3>Fragments</h3>
+<dl class="ref">
+<dt>Data</dt><dd><code>8 × floor((MTU − 20) ÷ 8)</code></dd>
+<dt>Offset</dt><dd><code>bytes before it ÷ 8</code></dd>
+</dl>
+<h3>Powers of 2</h3>
+<table>
+<tr><td>2⁴</td><td>16</td><td>2⁵</td><td>32</td><td>2⁶</td><td>64</td></tr>
+<tr><td>2⁷</td><td>128</td><td>2⁸</td><td>256</td><td>2¹⁰</td><td>1,024</td></tr>
+<tr><td>2¹²</td><td>4,096</td><td>2²⁰</td><td>1 M</td><td>2³⁰</td><td>1 G</td></tr>
+</table>
+<p class="small">No calculators of your own: only the one on the lab computer.</p>
+</section>
+
+<section class="wk" data-title="Where the marks are">
+<h2 id="plan">Where the marks are</h2>
+<table>
+<tr><th>Part</th><th>Marks</th><th>Practise with</th></tr>
+<tr><td>Section A: 20 multiple choice, whole module</td><td>20</td><td>Quiz tab, all topics</td></tr>
+<tr><td>Section B: scheduling, virtual memory, MTU</td><td rowspan="3">30 in total (the sample written answer was worth 10)</td><td>Practice drill, on Hard so you type the numbers</td></tr>
+<tr><td>Section B: concurrency lab, sockets lab</td><td>Quiz tab, Fill in the blank</td></tr>
+<tr><td>Section B: one short written answer</td><td>Written answers, at the end of these notes</td></tr>
+</table>
+<p>Short of time? Do sections 2, 3 and 5, then the MTU section of the <a href="../co2101/">networking notes</a>.</p>
+</section>
+
+<section class="wk" data-title="1 Processes">
+<h2 id="proc">1 Operating systems and processes (Week 11, Lab 2)</h2>
+<p>An OS does two jobs: it <mark>shares out the hardware</mark> and it <mark>gives programs services</mark> (open, read, write, run).</p>
+<table>
+<tr><th>Program</th><th>Process</th></tr>
+<tr><td>A file on disk, passive</td><td>A running instance, active</td></tr>
+<tr><td>Code and starting data</td><td>Code, data <b>and execution state</b> (program counter, registers, stack)</td></tr>
+<tr><td>One</td><td>Many can come from one program</td></tr>
+</table>
+<h3>Memory of a process</h3>
+<table>
+<tr><th>Region (high to low)</th><th>Holds</th></tr>
+<tr><td>Stack ↓</td><td>function calls, local variables, return addresses</td></tr>
+<tr><td>free gap</td><td>room for both to grow</td></tr>
+<tr><td>Heap ↑</td><td>memory asked for while running</td></tr>
+<tr><td>Data</td><td>global and static variables</td></tr>
+<tr><td>Text (code)</td><td>instructions, read only</td></tr>
+</table>
+<h3>States</h3>
+<figure class="dg"><svg viewBox="0 0 720 220" role="img" aria-label="Process states: new to ready; ready to running when the scheduler picks it; running to ready when the time slice ends; running to waiting when it asks for I/O; waiting to ready when the I/O is done; running to terminated">
+<defs><marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path class="ah" d="M0 0L10 5L0 10z"/></marker></defs>
+<rect class="b" x="10" y="40" width="90" height="44" rx="10"/><rect class="a" x="180" y="40" width="110" height="44" rx="10"/><rect class="a" x="430" y="40" width="110" height="44" rx="10"/><rect class="b" x="610" y="40" width="100" height="44" rx="10"/><rect class="a" x="305" y="160" width="110" height="44" rx="10"/>
+<g text-anchor="middle"><text x="55" y="67">New</text><text x="235" y="67">Ready</text><text x="485" y="67">Running</text><text x="660" y="67">Terminated</text><text x="360" y="187">Waiting</text>
+<text class="s" x="360" y="44">scheduler picks it</text><text class="s" x="360" y="92">time slice ends</text></g>
+<path class="ln" marker-end="url(#ar)" d="M100 62H178"/><path class="ln" marker-end="url(#ar)" d="M290 52H428"/><path class="ln" marker-end="url(#ar)" d="M430 74H292"/><path class="ln" marker-end="url(#ar)" d="M540 62H608"/><path class="ln" marker-end="url(#ar)" d="M485 84V182H417"/><path class="ln" marker-end="url(#ar)" d="M305 182H235V86"/>
+<text class="s" x="494" y="140">asks for I/O</text><text class="s" x="140" y="140">I/O is done</text></svg>
+<figcaption>There is no arrow from Waiting to Running. A process always queues in Ready first.</figcaption></figure>
+<dl class="ref">
+<dt>PCB</dt><dd>the OS's record of a process: PID, state, program counter, registers, memory info, open files</dd>
+<dt>Zombie</dt><dd><mark>finished, but its parent has not read the exit status</mark> with wait(). <mark class="x">It is not running</mark></dd>
+<dt>Context switch</dt><dd>save one process's registers to its PCB, restore another's. Caused by I/O, a timer interrupt, or a higher-priority process</dd>
+<dt>User mode</dt><dd>restricted. Applications run here</dd>
+<dt>Kernel mode</dt><dd>full control of the hardware. The OS runs here</dd>
+<dt>System call</dt><dd>how a program asks the OS for something: user → kernel → user</dd>
+</dl>
+<div class="trap"><b>System call ≠ context switch.</b> A system call changes the <em>mode</em>, and the same process can carry on. A context switch changes the <em>process</em>.</div>
+<h3>Creating processes in Linux</h3>
+<table>
+<tr><th>Call</th><th>Does</th></tr>
+<tr><td>fork()</td><td>copies the caller: now there are two. Returns 0 in the child, the child's PID in the parent</td></tr>
+<tr><td>exec()</td><td>replaces this process's program with another</td></tr>
+<tr><td>wait()</td><td>parent waits for a child and collects its exit status</td></tr>
+<tr><td>exit()</td><td>ends the process</td></tr>
+</table>
+<details class="try"><summary>Try it: fork() is called three times in a row. How many processes?</summary><p>Each fork doubles them: 2 × 2 × 2 = <b>8</b>, counting the original.</p></details>
+</section>
+
+<section class="wk" data-title="2 CPU scheduling">
+<h2 id="sched">2 CPU scheduling (Week 12)</h2>
+<p>One core runs one process at a time. Switching quickly makes each seem to have its own CPU. The OS keeps control with <b>user mode</b>, <b>system calls</b> and a <b>timer interrupt</b>.</p>
+<table>
+<tr><th>Policy</th><th>Rule</th><th>Good</th><th>Bad</th></tr>
+<tr><td>FCFS / FIFO</td><td>order of arrival</td><td>simple</td><td><mark class="x">convoy effect</mark>: short jobs stuck behind a long one</td></tr>
+<tr><td>STCF</td><td>least time remaining, pre-emptive</td><td><mark class="s">best average turnaround</mark></td><td>needs job lengths; <mark class="x">long jobs can starve</mark></td></tr>
+<tr><td>Round Robin</td><td>a quantum each, in turn</td><td><mark class="s">quick response</mark></td><td>poor turnaround, more switching</td></tr>
+<tr><td>MLFQ</td><td>priority learned from behaviour</td><td>good at both, no lengths needed</td><td>needs tuning</td></tr>
+</table>
+<div class="steps"><b>Any scheduling question</b><ol>
+<li>Draw the timeline first. Do not calculate anything yet.</li>
+<li>At every arrival and every finish, ask the policy's question again: who is next?</li>
+<li>For each process note its <b>first start</b> and its <b>last end</b>.</li>
+<li>Turnaround = last end − arrival. Response = first start − arrival.</li>
+<li>Add up, divide by the number of processes, keep 2 decimal places.</li></ol></div>
+<h3>Worked example</h3>
+<p>A arrives at 0 and needs 8. B arrives at 2 and needs 3. C arrives at 4 and needs 2.</p>
+<p><b>FCFS</b></p>
+<div class="gantt" role="img" aria-label="A from 0 to 8, B from 8 to 11, C from 11 to 13"><div class="A" style="--w:8">A<i>0</i></div><div class="B" style="--w:3">B<i>8</i></div><div class="C" style="--w:2">C<i>11</i><i class="e">13</i></div></div>
+<p>Turnaround: A 8, B 11 − 2 = 9, C 13 − 4 = 9. Average 26 ÷ 3 = <b>8.67</b>.</p>
+<p><b>STCF</b></p>
+<div class="gantt" role="img" aria-label="A from 0 to 2, B from 2 to 5, C from 5 to 7, A from 7 to 13"><div class="A" style="--w:2">A<i>0</i></div><div class="B" style="--w:3">B<i>2</i></div><div class="C" style="--w:2">C<i>5</i></div><div class="A" style="--w:6">A<i>7</i><i class="e">13</i></div></div>
+<p>At 2, B needs 3 and A still needs 6, so B takes over. At 4, B has 1 left, less than C's 2, so B carries on. Turnaround: A 13, B 3, C 3. Average 19 ÷ 3 = <b>6.33</b>.</p>
+<p><b>Round Robin, quantum 2</b></p>
+<div class="gantt" role="img" aria-label="A from 0 to 2, B from 2 to 4, A from 4 to 6, C from 6 to 8, B from 8 to 9, A from 9 to 13"><div class="A" style="--w:2">A<i>0</i></div><div class="B" style="--w:2">B<i>2</i></div><div class="A" style="--w:2">A<i>4</i></div><div class="C" style="--w:2">C<i>6</i></div><div class="B" style="--w:1">B<i>8</i></div><div class="A" style="--w:4">A<i>9</i><i class="e">13</i></div></div>
+<p>At 4, C arrives just as B's turn ends. A is already in the queue, then C joins, then B. Response: A 0, B 0, C 6 − 4 = 2. Average 2 ÷ 3 = <b>0.67</b>.</p>
+<div class="trap"><b>Four ways to lose the mark:</b> forgetting to subtract the arrival time; using the total time instead of the <em>remaining</em> time in STCF; putting the old job back in the Round Robin queue before the new arrival; measuring response to the finish.</div>
+<h3>Try your own numbers</h3>
+<div class="tool" id="t-sched"><div class="tool-in">
+<label>A arrives <input type="number" min="0" max="30" value="0"> needs <input type="number" min="1" max="30" value="8"></label>
+<label>B arrives <input type="number" min="0" max="30" value="2"> needs <input type="number" min="1" max="30" value="3"></label>
+<label>C arrives <input type="number" min="0" max="30" value="4"> needs <input type="number" min="1" max="30" value="2"></label>
+<label>Policy <select><option>FCFS</option><option>STCF</option><option selected>Round Robin</option></select></label>
+<label>Quantum <input type="number" min="1" max="20" value="2"></label></div><div class="out" aria-live="polite"></div></div>
+<h3>MLFQ</h3>
+<ol>
+<li>The highest queue with something in it runs first.</li>
+<li>Same queue: Round Robin.</li>
+<li>A new job starts at the <b>top</b>.</li>
+<li>Use up the allotment at a level: move <b>down</b> one.</li>
+<li>Every so often, <b>everyone goes back to the top</b> (priority boost). This stops starvation.</li>
+</ol>
+<p>So a job that keeps waiting for input stays high, and one that hogs the CPU sinks.</p>
+</section>
+
+<section class="wk" data-title="3 Memory virtualisation">
+<h2 id="mem">3 Memory virtualisation (Week 13)</h2>
+<p>Every process sees its own private memory starting at 0. The <b>MMU</b> turns each virtual address into a physical one, using that process's own <b>page table</b>.</p>
+<table>
+<tr><th>Fragmentation</th><th>Where the waste is</th><th>Cure</th></tr>
+<tr><td>Internal</td><td>inside a block you were given</td><td>smaller pages</td></tr>
+<tr><td>External</td><td>free memory in pieces too small to use</td><td>paging, or compaction</td></tr>
+</table>
+<dl class="ref">
+<dt>Page</dt><dd>fixed-size piece of <b>virtual</b> memory</dd>
+<dt>Frame</dt><dd>fixed-size piece of <b>physical</b> memory. <mark>Same size as a page</mark></dd>
+</dl>
+<div class="steps"><b>Virtual address to physical address</b><ol>
+<li>Page = address ÷ page size, whole part.</li>
+<li>Offset = the remainder.</li>
+<li>Look the page up in the table to get the frame.</li>
+<li>Physical = frame × page size + offset.</li></ol></div>
+<p>Example: 32-byte pages, address 77, and page 2 is in frame 5. 77 = 2 × 32 + 13, so page 2, offset 13. Physical = 5 × 32 + 13 = <b>173</b>. In binary the 5 low bits are the offset and stay the same: <code>10|01101</code> becomes <code>101|01101</code>.</p>
+<div class="tool" id="t-page"><div class="tool-in"><label>Page size <select><option>16</option><option selected>32</option><option>64</option><option>128</option><option>256</option></select></label>
+<label>Virtual address <input type="number" min="0" max="99999" value="77"></label></div><div class="out" aria-live="polite"></div></div>
+<h3>Counting bits</h3>
+<p>16-bit addresses, 1 KB pages: 1,024 = 2¹⁰, so the <b>offset is 10 bits</b> and the <b>page number is 16 − 10 = 6 bits</b>. That is 2⁶ = 64 pages, and 64 entries in the page table.</p>
+<h3>What is in a page-table entry</h3>
+<table>
+<tr><th>Field</th><th>Says</th><th>If not</th></tr>
+<tr><td>Valid</td><td>the process may use this page</td><td><mark class="x">segmentation fault</mark>: process stopped</td></tr>
+<tr><td>Present</td><td>the page is in RAM</td><td><mark class="s">page fault</mark>: OS loads it, instruction runs again</td></tr>
+<tr><td>Protection</td><td>read, write, execute</td><td>fault: not allowed</td></tr>
+<tr><td>Dirty</td><td>changed since it was loaded</td><td>no need to write it back</td></tr>
+<tr><td>Frame</td><td>where it is in RAM</td><td></td></tr>
+</table>
+<h3>TLB</h3>
+<p>A small, fast cache of recent page → frame translations. <b>Hit</b>: use it straight away. <b>Miss</b>: read the page table in RAM, then keep the answer in the TLB.</p>
+<div class="trap"><b>A TLB miss is not a page fault.</b> Miss: the <em>translation</em> was not cached. Page fault: the <em>page</em> is not in RAM.</div>
+</section>
+
+<section class="wk" data-title="4 File systems">
+<h2 id="fs">4 File systems (Week 14)</h2>
+<table>
+<tr><th>Piece</th><th>Holds</th></tr>
+<tr><td>Directory</td><td>filename → inode number</td></tr>
+<tr><td>Inode</td><td>size, owner, permissions, times, pointers to blocks</td></tr>
+<tr><td>Data blocks</td><td>the contents, in fixed-size blocks</td></tr>
+</table>
+<div class="trap"><b>The filename is not in the inode.</b> It is in the directory.</div>
+<dl class="ref">
+<dt>Absolute path</dt><dd>starts at the root: <code>/home/ana/a.txt</code></dd>
+<dt>Relative path</dt><dd>starts where you are: <code>../a.txt</code></dd>
+<dt>open()</dt><dd>returns a <b>file descriptor</b>, a small integer</dd>
+<dt>read() / write()</dt><dd>work at the current <b>offset</b>, and move it on</dd>
+<dt>Buffering</dt><dd>writes wait in memory first: fast, but lost in a power cut</dd>
+</dl>
+<h3>Journaling: surviving a crash</h3>
+<ol><li><b>Write</b> the change to the journal.</li><li><b>Commit</b>: mark that entry complete.</li><li><b>Apply</b> it to its real place.</li></ol>
+<table>
+<tr><th>Crash…</th><th>On restart</th></tr>
+<tr><td>before the commit</td><td><b>ignore</b> the entry; the real files were never touched</td></tr>
+<tr><td>after the commit</td><td><b>replay</b> the entry</td></tr>
+</table>
+<h3>Input and output</h3>
+<dl class="ref">
+<dt>Device driver</dt><dd>OS code that knows one kind of device</dd>
+<dt>DMA</dt><dd>data moves between device and memory without the CPU copying it</dd>
+<dt>Interrupt</dt><dd>the device says "done". The alternative, polling, is the CPU asking over and over</dd>
+</dl>
+</section>
+
+<section class="wk" data-title="5 Concurrency">
+<h2 id="conc">5 Concurrency (Week 15, Lab 3)</h2>
+<table>
+<tr><th>Threads share</th><th>Each thread has its own</th></tr>
+<tr><td>code, global data, heap, open files</td><td>stack, registers, program counter</td></tr>
+</table>
+<p><b>Concurrency</b>: tasks overlap in time, possible on one core. <b>Parallelism</b>: tasks run at the same instant, needs several cores.</p>
+<h3>Race conditions</h3>
+<p><code>x = x + 1</code> is three steps: read, add, write. Start with x = 5 and two threads:</p>
+<table>
+<tr><th>Thread 1</th><th>Thread 2</th><th>x</th></tr>
+<tr><td>reads 5</td><td></td><td>5</td></tr>
+<tr><td></td><td>reads 5</td><td>5</td></tr>
+<tr><td>writes 6</td><td></td><td>6</td></tr>
+<tr><td></td><td>writes 6</td><td><b>6, not 7</b></td></tr>
+</table>
+<p>The code that touches the shared data is the <mark>critical section</mark>. Only one thread may be in it at a time: <mark>mutual exclusion</mark>.</p>
+<h3>Fixing it with a lock</h3>
+<pre>class Cinema:
+    def __init__(self, seats):
+        self.left = seats
+        self.lock = threading.Lock()
+
+    def book(self):
+        with self.lock:            # one thread at a time
+            if self.left == 0:     # the check is inside...
+                return False
+            self.left -= 1         # ...and so is the change
+            return True
+
+threads = [threading.Thread(target=worker) for _ in range(4)]
+for t in threads: t.start()        # start them all
+for t in threads: t.join()         # then wait for them all</pre>
+<div class="trap"><b>join() does not prevent a race.</b> It waits for a thread to <em>finish</em>. Only the lock controls who is in the critical section. Checking outside the lock is still a race: the answer can be out of date before you act on it.</div>
+<h3>Deadlock: all four are needed</h3>
+<table>
+<tr><th>Condition</th><th>Means</th><th>Break it by</th></tr>
+<tr><td>Mutual exclusion</td><td>one holder at a time</td><td>sharing, if that is safe</td></tr>
+<tr><td>Hold and wait</td><td>keeps one, asks for another</td><td>taking all locks at once</td></tr>
+<tr><td>No pre-emption</td><td>cannot be taken away</td><td>letting go if the next is busy</td></tr>
+<tr><td>Circular wait</td><td>a ring of waiting threads</td><td><b>everyone locks in the same order</b></td></tr>
+</table>
+<dl class="ref">
+<dt>Livelock</dt><dd>busy reacting to each other, getting nowhere</dd>
+<dt>Starvation</dt><dd>others progress, one never gets its turn</dd>
+<dt>Semaphore</dt><dd>a counter: lets that many through, the rest wait</dd>
+<dt>Producer / consumer</dt><dd>producer waits when the buffer is full, consumer when it is empty</dd>
+</dl>
+</section>
+
+<section class="wk" data-title="6 Linux shell">
+<h2 id="shell">6 Linux shell and scripts (Lab 1)</h2>
+<p><b>Terminal</b>: the window. <b>Shell</b>: reads your commands (Bash). <b>Kernel</b>: does the work.</p>
+<table>
+<tr><th>Do this</th><th>With</th></tr>
+<tr><td>Where am I, what is here</td><td><code>pwd</code> <code>ls -l</code></td></tr>
+<tr><td>Move, go up</td><td><code>cd dir</code> <code>cd ..</code></td></tr>
+<tr><td>Make a directory, a file</td><td><code>mkdir d</code> <code>touch f</code></td></tr>
+<tr><td>Copy, move or rename, remove</td><td><code>cp a b</code> <code>mv a b</code> <code>rm f</code></td></tr>
+<tr><td>Show, search, count</td><td><code>cat f</code> <code>grep "word" f</code> <code>wc f</code></td></tr>
+<tr><td>Output to a file: replace, add</td><td><code>&gt;</code> <code>&gt;&gt;</code></td></tr>
+<tr><td>Output into another command</td><td><code>|</code></td></tr>
+<tr><td>Processes: list, stop</td><td><code>ps</code> <code>kill PID</code></td></tr>
+</table>
+<h3>A script with everything in it</h3>
+<pre>#!/bin/bash
+# usage: ./count.sh NAME LIMIT
+if [ $# -lt 2 ]; then
+  echo "Give a name and a number"
+  exit 1
+fi
+name="$1"
+total=0
+for i in {1..3}
+do
+  total=$((total + i))
+done
+if [ $total -gt $2 ]; then
+  echo "$name: over"
+else
+  echo "$name: fine"
+fi</pre>
+<p>Run it: <code>chmod +x count.sh</code>, then <code>./count.sh Ana 5</code>. It prints <b>Ana: over</b>, because 1 + 2 + 3 = 6.</p>
+<dl class="ref">
+<dt>$0 $1 $2</dt><dd>script name, first argument, second</dd>
+<dt>$#</dt><dd>how many arguments</dd>
+<dt>"$@"</dt><dd>all of them</dd>
+<dt>$?</dt><dd>exit status of the last command: 0 is success</dd>
+<dt>-eq -ne -lt -gt</dt><dd>equal, not equal, less than, greater than</dd>
+<dt>chmod 754</dt><dd>r = 4, w = 2, x = 1: rwx r-x r--</dd>
+</dl>
+<div class="trap"><b>No spaces around =</b> when you set a variable, but <b>spaces inside [ ]</b> when you test one.</div>
+</section>
+
+<section class="wk" data-title="Written answers">
+<h2 id="essay">Written answers: practise these</h2>
+<p>One question in Section B is written, and marked by a person. Short parts, a few sentences each. For every mark: <b>name the thing, say what it does, say why that answers the question</b>. Give each of these about 15 minutes, then compare.</p>
+<div class="essay" id="essays"></div>
+</section>
+
+<section class="wk" data-title="Networking half">
+<h2 id="net">Networking half</h2>
+<p>Weeks 17 to 20 and Labs 4 and 5 are in the <a href="../co2101/">CO2101 Networking notes</a>. For Section B, two sections matter most: <b>5 MTU and fragmentation</b> (sizes, offsets, the MF flag) and <b>9 Socket programming</b> (the order of calls for TCP and UDP).</p>
+<p>The quiz, flashcards, drill and mocks on this page already include the networking questions.</p>
+</section>
+</main>
+
+<script src="../engine.js"></script>
+<script src="../co2101/kit.js"></script>
+<script src="kit.js"></script>
+<script>
+// written-answer practice: [question, [[part, marks, points that earn them]...]]
+const ESSAYS=[
+ ['A music player and a browser are both running. Each stores something at virtual address 8192, and neither can read the other\'s data.',[
+  ['Explain how both can use the same address safely.',3,['Each process has its own virtual address space','Each has its own page table, so the same page number leads to different frames','The hardware uses the page table of whichever process is running']],
+  ['Explain how a page table both translates and protects.',4,['It maps a page number to a frame number','The offset is carried over unchanged','Each entry has permission bits: read, write, execute','A page that is not valid for the process causes a fault, so the OS can stop it']],
+  ['Explain what the TLB adds.',3,['It is a small, fast cache of recent translations','A hit avoids reading the page table in memory','On a miss the page table is read, and the result is kept for next time']]]],
+ ['A university server runs long data analyses and also has to respond quickly to people typing commands.',[
+  ['Explain why FCFS would suit it badly.',3,['Jobs run in order of arrival, to completion','A short command waits behind a long analysis: the convoy effect','So response time for the people typing is poor']],
+  ['Compare STCF and Round Robin for this server.',4,['STCF gives the best average turnaround','but needs job lengths, and can starve the long analyses','Round Robin gives everyone a turn soon, so response is good','but turnaround is worse, and switching has a cost']],
+  ['Explain how MLFQ would handle both kinds of job.',3,['New jobs start at the top, so commands are served quickly','A job that uses its whole allotment moves down, so analyses sink','A regular priority boost stops the analyses being starved']]]],
+ ['Several threads of a cinema booking program sell seats from one shared counter. Now and then the last seat is sold twice.',[
+  ['Explain how this happens.',4,['The threads share the counter','Checking it and changing it are separate steps','Two threads can both see one seat left before either changes it','The outcome depends on the interleaving: a race condition']],
+  ['Explain how a lock fixes it, and what must be inside.',3,['The lock lets one thread at a time into the critical section','Both the check and the change must be inside it','Every thread must use the same lock, and it must always be released']],
+  ['A student says calling join() would be enough. Explain why not.',3,['join() makes one thread wait for another to finish','It does not stop the running threads interleaving','Joining each before starting the next would remove the race, but also the concurrency']]]],
+ ['Thread 1 locks the accounts table and then the log. Thread 2 locks the log and then the accounts table. Sometimes the program freezes.',[
+  ['Name and explain what has happened.',3,['Deadlock','Each thread holds one lock and waits for the other','Neither can continue, so neither ever releases']],
+  ['State the four conditions, using this example.',4,['Mutual exclusion: one thread per lock','Hold and wait: each keeps its first lock while asking for the second','No pre-emption: a lock cannot be taken from its holder','Circular wait: 1 waits for 2, and 2 waits for 1']],
+  ['Suggest a fix and explain why it works.',3,['Make both threads take the locks in the same order','Then a ring of waiting threads cannot form','Breaking one condition is enough to prevent deadlock']]]],
+ ['A company is building a video-calling app and, separately, a service for sending contracts.',[
+  ['Choose a transport protocol for each and justify it.',4,['Calls: UDP','A late packet is useless, so resending would only add delay','Contracts: TCP','Every byte has to arrive, in order']],
+  ['Explain how TCP makes delivery reliable.',3,['Sequence numbers put the data in order and show gaps','The receiver acknowledges what has arrived','Data not acknowledged in time is sent again']],
+  ['A contract travels in IPv4 packets larger than the MTU of a link on the way. Explain what can happen.',3,['A router can split a packet into fragments that fit, if DF is not set','Each has its own header, an offset in units of 8 bytes, and MF set on all but the last','The destination puts them back together']]]]];
+document.getElementById('essays').innerHTML=ESSAYS.map(([q,parts],i)=>`<details class="try" style="margin-bottom:10px"><summary>${i+1}. ${q}</summary><ol type="a" style="margin-top:10px">${parts.map(([p,m])=>`<li>${p} <b>(${m} marks)</b></li>`).join('')}</ol>
+<textarea aria-label="Your answer to written question ${i+1}" placeholder="Write your answer here. It is not saved or sent anywhere."></textarea>
+<details class="try" style="margin-top:8px"><summary>Show what earns the marks</summary>${parts.map(([,,pts],k)=>`<p><b>(${'abc'[k]})</b> one mark each:</p><ul>${pts.map(x=>`<li>${x}</li>`).join('')}</ul>`).join('')}</details></details>`).join('');
+
+boot();
+
+// the two tools in the notes use the same functions as the questions
+(()=>{
+  const st=$('#t-sched'), pg=$('#t-page'), PT=[3,7,5,1,6,0,4,2], clamp=(v,a,b)=>Math.min(b,Math.max(a,Math.floor(+v)||0));
+  function sched(){ const v=[...st.querySelectorAll('input')], pol=$('select',st).value, q=clamp(v[6].value,1,20); v[6].closest('label').hidden=pol!=='Round Robin';
+    const js=[0,1,2].map(i=>({n:'ABC'[i],at:clamp(v[2*i].value,0,30),need:clamp(v[2*i+1].value,1,30)})), tl=pol==='FCFS'?fcfs(js):pol==='STCF'?stcf(js):rr(js,q), s=stats(js,tl); let bar='', t=0;
+    tl.forEach(([n,a,b],i)=>{ if(a>t) bar+=`<div style="--w:${a-t}">idle<i>${t}</i></div>`; bar+=`<div class="${n}" style="--w:${b-a}">${n}<i>${a}</i>${i===tl.length-1?`<i class="e">${b}</i>`:''}</div>`; t=b });
+    $('.out',st).innerHTML=`<div class="gantt">${bar}</div><table><tr><th></th><th>First run</th><th>Finish</th><th>Turnaround</th><th>Response</th></tr>${s.map((x,i)=>`<tr><td>${x.n}</td><td>${x.first}</td><td>${x.done}</td><td>${x.done} − ${js[i].at} = <b>${x.tat}</b></td><td>${x.first} − ${js[i].at} = <b>${x.resp}</b></td></tr>`).join('')}<tr><td>Average</td><td></td><td></td><td><b>${two(mean(s.map(x=>x.tat)))}</b></td><td><b>${two(mean(s.map(x=>x.resp)))}</b></td></tr></table>` }
+  function page(){ const size=+$('select',pg).value, va=clamp($('input',pg).value,0,99999), p=Math.floor(va/size), o=va%size, w=Math.log2(size), b=(n,k)=>n.toString(2).padStart(k,'0');
+    $('.out',pg).innerHTML=`<p class="small">Page table (page → frame): ${PT.map((f,i)=>i===p?`<b>${i}→${f}</b>`:`${i}→${f}`).join(' &nbsp; ')}</p>`+(p<PT.length
+      ?`<ol class="t-work"><li>${va} ÷ ${size} = page <b>${p}</b>, remainder (offset) <b>${o}</b></li><li>Page ${p} is in frame <b>${PT[p]}</b></li><li>${PT[p]} × ${size} + ${o} = <b>${PT[p]*size+o}</b></li></ol><p class="tool-bits"><span class="n">${b(p,3)}</span> <span class="h">${b(o,w)}</span> → <span class="n">${b(PT[p],3)}</span> <span class="h">${b(o,w)}</span></p>`
+      :`<p>${va} ÷ ${size} = page ${p}. This process has only pages 0 to 7, so that is a <b>segmentation fault</b>.</p>`) }
+  st.addEventListener('input',sched); pg.addEventListener('input',page); sched(); page();
+  // self-check: the worked examples in these notes
+  const js=[{n:'A',at:0,need:8},{n:'B',at:2,need:3},{n:'C',at:4,need:2}], av=(tl,k)=>two(mean(stats(js,tl).map(x=>x[k])));
+  const ok=av(fcfs(js),'tat')==='8.67'&&av(stcf(js),'tat')==='6.33'&&av(rr(js,2),'resp')==='0.67'&&tlText(stcf(js))==='A 0–2, B 2–5, C 5–7, A 7–13'&&tlText(rr(js,2))==='A 0–2, B 2–4, A 4–6, C 6–8, B 8–9, A 9–11, A 11–13'&&PT[2]*32+13===173;
+  document.documentElement.dataset.tools=ok?'ok':'FAIL'; if(!ok) console.error('notes self-check failed',tlText(rr(js,2)));
+})();
+</script>
+</body>
+</html>

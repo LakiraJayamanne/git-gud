@@ -92,7 +92,7 @@ function harden(q){
 function paperAt(full,lvl){
   const was=level; level=LEVELS[lvl]?lvl:'normal';
   try{ const fills=level==='nightmare'&&typeof genFill==='function';
-    return (fills?shuf([...BANK.filter(q=>q.t==='fill'),...shuf(FILLGENS).map(f=>genFill(f))]).slice(0,full?50:20):buildPaper(full)).map(harden) }
+    return (fills?shuf([...BANK.filter(q=>q.t==='fill'),...shuf(FILLGENS).map(f=>genFill(f))]).slice(0,mockSize()[full?0:2]):buildPaper(full)).map(harden) }
   finally{ level=was }
 }
 // the four-way switch shown on the quiz, the drill and the mock; `again` re-asks that tab's question
