@@ -168,6 +168,15 @@ html.calm{scroll-behavior:auto}
 .py input:-webkit-autofill{-webkit-text-fill-color:var(--teal);box-shadow:0 0 0 99px var(--sunk) inset;caret-color:var(--fg)}
 #py .say{font:500 .85rem/1.5 var(--mono)}#py .say.no{color:var(--bad)}#py .say.ok{color:var(--good)}
 .say{min-height:0}
+/* exam countdown */
+#exambox{display:grid;gap:14px}
+.exam{display:grid;grid-template-columns:4.6em minmax(0,1fr) auto;gap:6px 20px;align-items:center;padding:16px 22px}
+.exam+.exam{border-top:1px solid var(--line)}
+.exam>b{font:800 1.7rem/1 var(--mono);color:var(--link)}.exam>b small{font:600 .8rem var(--mono);margin-left:.35em;color:var(--muted)}
+.exam strong{font:700 1.02rem/1.35 var(--mono)}.exam div>small{display:block;font:400 .9rem/1.45 var(--sans);color:var(--muted)}
+.exam:first-child>b{color:var(--amber)}.exam .none{margin:0;padding:0}
+.how summary{cursor:pointer;font-weight:600}.how ol{margin:10px 0;padding-left:1.4em;line-height:1.7}
+@media (max-width:640px){.exam{grid-template-columns:1fr}}
 </style>
 <script src="theme.js"></script>
 </head>
@@ -185,6 +194,11 @@ html.calm{scroll-behavior:auto}
   </div>
   <div class="try" id="try" aria-live="polite"></div>
 </div>
+
+<section id="exams">
+  <h2>Your exams</h2>
+  <div id="exambox"></div>
+</section>
 
 <section id="progress">
   <h2>Your progress</h2>
@@ -228,6 +242,8 @@ html.calm{scroll-behavior:auto}
 <footer class="end">Best score per person. Sign in from the top bar and finish a mock to appear here. <a href="privacy.html">What this site stores</a>.</footer>
 </div>
 
+<script src="exams.js"></script>
+<script>examPanel(document.getElementById('exambox'))</script>
 <script>
 // Install: Chrome and Edge hand over a prompt to show; Safari on iPhone and iPad has none, so say where the button is
 (()=>{ const box=document.getElementById('app'), b=box.querySelector('button'), t=box.querySelector('span'); let ask;

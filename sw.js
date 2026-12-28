@@ -1,7 +1,7 @@
 // Lets the site be installed and opened with no signal. Network first: whoever is online always gets the live page, and the
 // saved copy is only used when the network fails or takes too long. So there is no version number to bump on a release.
 const CACHE='git-gud', WAIT=4000, KITS=['co2101-final','co2101','co2102','co2123','co2301','gcse-maths'];
-const SHELL=['./','theme.js','engine.js','engine.css','kit.css','favicon.svg',...KITS.map(k=>k+'/'),...KITS.filter(k=>k!=='co2123').map(k=>k+'/kit.js')];
+const SHELL=['./','theme.js','exams.js','engine.js','engine.css','kit.css','favicon.svg',...KITS.map(k=>k+'/'),...KITS.filter(k=>k!=='co2123').map(k=>k+'/kit.js')];
 const LIBS=['cdn.jsdelivr.net','fonts.googleapis.com','fonts.gstatic.com'];   // code and fonts. Never Supabase: accounts, scores and files are not saved here
 self.addEventListener('install',e=>{ self.skipWaiting(); e.waitUntil(caches.open(CACHE).then(c=>Promise.allSettled(SHELL.map(u=>c.add(u))))) });
 self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()));
