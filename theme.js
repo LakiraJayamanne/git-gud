@@ -5,6 +5,11 @@ const load=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))??d}catch{retur
 const save=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const root=document.documentElement;
 
+/* ---------- installable, and works offline (sw.js) ---------- */
+{ const base=new URL('.',document.currentScript.src), tag=(rel,file)=>{ const l=document.createElement('link'); l.rel=rel; l.href=new URL(file,base); document.head.append(l) };
+  tag('manifest','manifest.webmanifest'); tag('apple-touch-icon','icon-192.png');
+  if('serviceWorker' in navigator&&base.origin===location.origin) addEventListener('load',()=>navigator.serviceWorker.register(new URL('sw.js',base)).catch(()=>{})) }
+
 /* ---------- appearance ---------- */
 const THEMES={
   light:   {dark:false,bg:'#f7f3f9',surface:'#ffffff',sunk:'#efe9f5',fg:'#262033',muted:'#6b6480',line:'#e2dbec',hdr:'#e9e2f2'},

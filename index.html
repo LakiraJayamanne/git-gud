@@ -212,6 +212,7 @@ html.calm{scroll-behavior:auto}
     <a class="kit" href="gcse-maths/"><strong>GCSE Maths<small>AQA, Foundation and Higher crossover</small></strong><div class="tags"><span>Notes</span><span>Flashcards</span><span>Quiz</span><span>Practice drill</span><span>Timed mocks</span></div><em>Play &#9656;</em></a>
   </div>
   <p class="soon">A new kit goes up before each exam.</p>
+  <p class="soon" id="app" hidden><button type="button" hidden>Install the app</button> <span></span></p>
 </section>
 
 <section id="scores">
@@ -227,6 +228,15 @@ html.calm{scroll-behavior:auto}
 <footer class="end">Best score per person. Sign in from the top bar and finish a mock to appear here. <a href="privacy.html">What this site stores</a>.</footer>
 </div>
 
+<script>
+// Install: Chrome and Edge hand over a prompt to show; Safari on iPhone and iPad has none, so say where the button is
+(()=>{ const box=document.getElementById('app'), b=box.querySelector('button'), t=box.querySelector('span'); let ask;
+  addEventListener('beforeinstallprompt',e=>{ e.preventDefault(); ask=e; box.hidden=b.hidden=false; t.textContent='The kits then open with no signal.' });
+  b.onclick=async()=>{ if(!ask) return; const e=ask; ask=null; box.hidden=true; await e.prompt() };
+  addEventListener('appinstalled',()=>box.hidden=true);
+  const ios=/iPhone|iPad|iPod/.test(navigator.userAgent)||navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1;
+  if(ios&&!matchMedia('(display-mode:standalone)').matches){ box.hidden=false; t.textContent='On iPhone or iPad: tap Share, then Add to Home Screen. The kits then open with no signal.' } })();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/gsap@3/dist/gsap.min.js"></script>
 <script>
 const $=s=>document.querySelector(s), esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');

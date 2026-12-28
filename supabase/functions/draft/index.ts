@@ -9,7 +9,7 @@ import { clean, LIMITS, messages, SCHEMA } from './shape.js';
 const cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type' };
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { ...cors, 'Content-Type': 'application/json' } });
 const URL_ = Deno.env.get('DRAFT_URL') || 'https://integrate.api.nvidia.com/v1/chat/completions';
-const MODEL = Deno.env.get('DRAFT_MODEL') || 'nvidia/nemotron-3-nano-30b-a3b';   // check the exact id on build.nvidia.com before deploying
+const MODEL = Deno.env.get('DRAFT_MODEL') || 'nvidia/nemotron-3.5-lightning-30b-a3b';   // on NVIDIA's list 28/12/2026. Their free tier is for testing only: set DRAFT_URL and DRAFT_MODEL to a paid host before real people use this
 const PER_DAY = 5;   // kits one person may draft in a day: the key is shared by everyone
 
 Deno.serve(async req => {
