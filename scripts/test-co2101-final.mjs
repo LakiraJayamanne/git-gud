@@ -37,6 +37,10 @@ const jobs=(...a)=>a.map(([at,need],i)=>({n:'ABC'[i],at,need})), avg=(js,tl,k)=>
 // known results for textbook-size cases
 { const js=jobs([0,100],[10,10],[10,10]); assert.equal(avg(js,K.fcfs(js),'tat'),103.33); assert.equal(avg(js,K.stcf(js),'tat'),50) }
 { const js=jobs([0,5],[0,5],[0,5]); assert.equal(avg(js,K.stcf(js),'tat'),10); assert.equal(avg(js,K.rr(js,1),'tat'),14); assert.equal(avg(js,K.rr(js,1),'resp'),1) }
+// the module's own practice questions: the published averages (turnaround, response), for the same tie rules
+for(const [at,need,f,q,tat,resp] of [[[0,3,6],[5,3,1],K.stcf,0,4,.67],[[0,3,6],[5,3,1],K.fcfs,0,4.33,1.33],[[0,3,6],[5,3,1],K.rr,2,5,.67],
+  [[0,1,4,5,14],[4,9,4,2,4],K.stcf,0,7.6],[[0,1,4,5,14],[4,9,4,2,4],K.fcfs,0,10.4],[[0,2,4],[4,6,3],K.rr,1,8.33,.33],[[0,2,4],[4,6,3],K.fcfs,0,7,2.67]]){
+  const js=at.map((a,i)=>({n:'P'+(i+1),at:a,need:need[i]})), tl=f(js,q); assert.equal(avg(js,tl,'tat'),tat); if(resp!==undefined) assert.equal(avg(js,tl,'resp'),resp) }
 const near=(a,b,m)=>assert.ok(Math.abs(a-b)<1e-9,`${m}: ${a} against ${b}`);
 
 // 3. every generated answer, a second way
@@ -59,6 +63,8 @@ const CHECK={
   redir:c=>{ let file=''; c.w.forEach((x,i)=>{ if(c.op[i]==='>') file=''; file+=x+'\n' }); assert.equal(file.trim().split('\n').join(', '),c.ans) },
   cd:c=>assert.equal(path.resolve('/'+c.p.join('/'),'../'.repeat(c.up)+c.into),c.ans),
   argcount:c=>{ let n=0; const v={}; for(const x of c.w) v[++n]=x; assert.equal(`${v[c.i]}${c.sep}${n}`,c.ans) },
+  sizes:c=>{ const bits=n=>{ let b=0; while(n>1){n/=2;b++} return b }; assert.equal([c.va/c.size,c.ram/c.size,bits(c.va),bits(c.ram),bits(c.va/c.size),bits(c.ram/c.size)][c.kind],c.ans) },
+  fd:c=>{ const used=[1,1,1]; let got; for(const o of c.ops) if(o==='o'){ got=[...used,0].findIndex(x=>!x); used[got]=1 } else used[o]=0; assert.equal(got,c.ans) },
   wait:c=>assert.equal(c.cpu*1e9*(c.ms/1000)/1e6,c.ans),
   states:c=>assert.equal(['Running','Waiting','Ready','Running','Ready'][c.n-1],c.ans),
   race:c=>{ let x=c.x0; const r={}; for(const [t,op] of c.ops) if(op==='read') r[t]=x; else if(op==='add') r[t]+=c.add[t]; else x=r[t]; assert.equal(x,c.ans) },

@@ -99,7 +99,7 @@
 <table>
 <tr><th>Part</th><th>Marks</th><th>Practise with</th></tr>
 <tr><td>Section A: 20 multiple choice, whole module</td><td>20</td><td>Quiz tab, all topics</td></tr>
-<tr><td>Section B: scheduling, virtual memory, MTU</td><td rowspan="3">30 in total (the sample written answer was worth 10)</td><td>Practice drill, on Hard so you type the numbers</td></tr>
+<tr><td>Section B: scheduling, virtual memory, MTU</td><td rowspan="3">30 in total (the sample written answer was worth 10)</td><td>Practice drill, on Hard so you type the numbers. The scheduling and memory practice sheets both say the exam will be similar</td></tr>
 <tr><td>Section B: concurrency lab, sockets lab</td><td>Quiz tab, Fill in the blank</td></tr>
 <tr><td>Section B: one short written answer</td><td>Written answers, at the end of these notes</td></tr>
 </table>
@@ -246,49 +246,106 @@ else:                        # the parent
 <label>Virtual address <input type="number" min="0" max="99999" value="77"></label></div><div class="out" aria-live="polite"></div></div>
 <h3>Counting bits</h3>
 <p>16-bit addresses, 1 KB pages: 1,024 = 2¹⁰, so the <b>offset is 10 bits</b> and the <b>page number is 16 − 10 = 6 bits</b>. That is 2⁶ = 64 pages, and 64 entries in the page table.</p>
+<h3>Exam layout 1: work out every size</h3>
+<p>1,024-byte virtual address space, 512 bytes of RAM, 128-byte pages.</p>
+<table>
+<tr><th>Asked for</th><th>Working</th><th>Answer</th></tr>
+<tr><td>Virtual pages</td><td>1,024 ÷ 128</td><td><b>8</b> (0 to 7)</td></tr>
+<tr><td>Physical frames</td><td>512 ÷ 128</td><td><b>4</b> (0 to 3)</td></tr>
+<tr><td>Virtual address</td><td>1,024 = 2¹⁰</td><td><b>10 bits</b></td></tr>
+<tr><td>Physical address</td><td>512 = 2⁹</td><td><b>9 bits</b></td></tr>
+<tr><td>Offset</td><td>128 = 2⁷</td><td><b>7 bits</b>, the same in both</td></tr>
+<tr><td>VPN (virtual page number)</td><td>10 − 7</td><td><b>3 bits</b></td></tr>
+<tr><td>PFN (frame number)</td><td>9 − 7</td><td><b>2 bits</b></td></tr>
+</table>
+<h3>Exam layout 2: valid, page fault or invalid?</h3>
+<p>32-byte pages. The table lists page 0 (frame 5, present), page 1 (not present) and page 3 (frame 2, present).</p>
+<table>
+<tr><th>Address</th><th>Page, offset</th><th>In the table</th><th>Outcome</th><th>Physical</th></tr>
+<tr><td>20</td><td>0, 20</td><td>frame 5, Present = 1</td><td>valid</td><td>5 × 32 + 20 = <b>180</b></td></tr>
+<tr><td>45</td><td>1, 13</td><td>Present = 0</td><td><mark class="s">page fault</mark></td><td>none yet</td></tr>
+<tr><td>70</td><td>2, 6</td><td>not listed</td><td><mark class="x">invalid access</mark></td><td>none</td></tr>
+<tr><td>100</td><td>3, 4</td><td>frame 2, Present = 1</td><td>valid</td><td>2 × 32 + 4 = <b>68</b></td></tr>
+</table>
+<div class="trap"><b>Page fault ≠ invalid access.</b> Present = 0: the page exists, but is not in RAM. Not listed: there is no such page. Only write a physical address when Present = 1.</div>
 <h3>What is in a page-table entry</h3>
 <table>
 <tr><th>Field</th><th>Says</th><th>If not</th></tr>
-<tr><td>Valid</td><td>the process may use this page</td><td><mark class="x">segmentation fault</mark>: process stopped</td></tr>
+<tr><td>Valid (listed)</td><td>the process may use this page</td><td><mark class="x">invalid access</mark>, or segmentation fault: process stopped</td></tr>
 <tr><td>Present</td><td>the page is in RAM</td><td><mark class="s">page fault</mark>: OS loads it, instruction runs again</td></tr>
-<tr><td>Protection</td><td>read, write, execute</td><td>fault: not allowed</td></tr>
+<tr><td>Protection</td><td>read, write, execute</td><td><b>protection fault</b>: not allowed</td></tr>
+<tr><td>Reference</td><td>used recently</td><td>a good page to remove</td></tr>
 <tr><td>Dirty</td><td>changed since it was loaded</td><td>no need to write it back</td></tr>
 <tr><td>Frame</td><td>where it is in RAM</td><td></td></tr>
 </table>
+<p><b>Handling a page fault:</b> find a frame (evict a page if none is free) → load the page → update the table → run the instruction again.</p>
+<p><b>Swapping</b>: moving pages between RAM and storage to free frames. Nothing is lost, but storage is slow.</p>
 <p><b>Major</b> page fault: the page is read from disk, slow. <b>Minor</b>: it is already in RAM, only the mapping is missing, quick.</p>
 <h3>TLB</h3>
 <p>A small, fast cache of recent page → frame translations. <b>Hit</b>: use it straight away. <b>Miss</b>: read the page table in RAM, then keep the answer in the TLB.</p>
+<p>It works because of <b>locality</b>. <b>Temporal</b>: the same place again soon (<code>total += 1</code>). <b>Spatial</b>: a nearby place soon (going through a list).</p>
 <div class="trap"><b>A TLB miss is not a page fault.</b> Miss: the <em>translation</em> was not cached. Page fault: the <em>page</em> is not in RAM.</div>
 </section>
 
 <section class="wk" data-title="4 File systems">
 <h2 id="fs">4 File systems (Week 14)</h2>
 <table>
+<tr><th></th><th>RAM</th><th>Storage (SSD, HDD)</th></tr>
+<tr><td>Without power</td><td><b>volatile</b>: lost</td><td><b>non-volatile</b>: kept</td></tr>
+<tr><td>Speed</td><td>fast</td><td>slower. SSD beats HDD: no moving parts</td></tr>
+</table>
+<h3>From a name to the bytes</h3>
+<p><mark>filename → inode number → inode → data blocks</mark></p>
+<table>
 <tr><th>Piece</th><th>Holds</th></tr>
 <tr><td>Directory</td><td>filename → inode number</td></tr>
 <tr><td>Inode</td><td>size, owner, permissions, times, pointers to blocks</td></tr>
-<tr><td>Data blocks</td><td>the contents, in fixed-size blocks</td></tr>
+<tr><td>Data blocks</td><td>the contents, in fixed-size blocks. They need not be next to each other</td></tr>
 </table>
-<div class="trap"><b>The filename is not in the inode.</b> It is in the directory.</div>
+<div class="trap"><b>The filename is not in the inode.</b> It is in the directory. Two names for one inode are <b>hard links</b>.</div>
+<details class="try"><summary>Try it: a 14 KB file in 4 KB blocks. How many blocks, and how much is unused?</summary><p>14 ÷ 4 = 3.5, so <b>4 blocks</b> = 16 KB. 16 − 14 = <b>2 KB unused</b>, in the last block.</p></details>
+<h3>Opening, reading, saving</h3>
+<table>
+<tr><th>Call</th><th>Does</th><th>Watch out</th></tr>
+<tr><td>open()</td><td>finds the inode, checks permission, returns a <b>file descriptor</b></td><td><b>−1</b> if it fails. Does not read the file</td></tr>
+<tr><td>read()</td><td>copies bytes into the program's buffer</td><td>carries on from the current offset</td></tr>
+<tr><td>write()</td><td>hands bytes to the OS</td><td><mark class="x">may not be on the disk yet</mark></td></tr>
+<tr><td>fsync()</td><td>pushes them to storage</td><td>slow, but <mark class="s">safe</mark></td></tr>
+<tr><td>close()</td><td>frees the descriptor</td><td>does <b>not</b> promise the data is on disk</td></tr>
+</table>
+<p>Descriptors: <b>0</b> input, <b>1</b> output, <b>2</b> error. A new file gets the <b>lowest unused</b> number, so usually 3.</p>
+<h3>Paths and permissions</h3>
 <dl class="ref">
 <dt>Absolute path</dt><dd>starts at the root: <code>/home/ana/a.txt</code></dd>
-<dt>Relative path</dt><dd>starts where you are: <code>../a.txt</code></dd>
-<dt>open()</dt><dd>returns a <b>file descriptor</b>, a small integer</dd>
-<dt>read() / write()</dt><dd>work at the current <b>offset</b>, and move it on</dd>
-<dt>Buffering</dt><dd>writes wait in memory first: fast, but lost in a power cut</dd>
+<dt>Relative path</dt><dd>starts where you are: <code>./a.txt</code> here, <code>../a.txt</code> one level up</dd>
+<dt>rw-r--r--</dt><dd>owner, group, others. r = 4, w = 2, x = 1, so this is <b>644</b></dd>
+<dt>ls -l</dt><dd>permissions, owner, size, date (<code>-lh</code> for readable sizes)</dd>
+<dt>ls -i</dt><dd>inode number</dd>
+<dt>stat</dt><dd>everything: size, blocks, inode, links, times</dd>
 </dl>
+<h3>Inside ext2</h3>
+<table>
+<tr><th>In each block group</th><th>Job</th></tr>
+<tr><td>Block bitmap</td><td>which data blocks are used (1) or free (0)</td></tr>
+<tr><td>Inode bitmap</td><td>which inodes are used or free</td></tr>
+<tr><td>Inode table</td><td>the inodes</td></tr>
+<tr><td>Data blocks</td><td>file contents and directories</td></tr>
+</table>
+<p>An inode has <b>15 pointers: 12 direct, 1 single, 1 double, 1 triple indirect</b>. Direct goes straight to a data block. Single indirect goes to a block full of pointers. That is how a small inode describes a big file.</p>
 <h3>Journaling: surviving a crash</h3>
-<ol><li><b>Write</b> the change to the journal.</li><li><b>Commit</b>: mark that entry complete.</li><li><b>Apply</b> it to its real place.</li></ol>
+<ol><li><b>Record</b> the change in the journal.</li><li><b>Commit</b>: mark that entry complete.</li><li><b>Apply</b> it to its real place.</li></ol>
 <table>
 <tr><th>Crash…</th><th>On restart</th></tr>
 <tr><td>before the commit</td><td><b>ignore</b> the entry; the real files were never touched</td></tr>
 <tr><td>after the commit</td><td><b>replay</b> the entry</td></tr>
 </table>
-<h3>Input and output</h3>
+<p>It keeps the file system <b>consistent</b>. Your latest edit can still be lost.</p>
+<h3>Moving the data</h3>
 <dl class="ref">
+<dt>DMA</dt><dd>CPU sets it up → controller copies the data into RAM → <b>interrupt</b> says "done". The CPU does other work meanwhile</dd>
 <dt>Device driver</dt><dd>OS code that knows one kind of device</dd>
-<dt>DMA</dt><dd>data moves between device and memory without the CPU copying it</dd>
-<dt>Interrupt</dt><dd>the device says "done". The alternative, polling, is the CPU asking over and over</dd>
+<dt>Local file systems</dt><dd>ext4 Linux, NTFS Windows, APFS macOS, exFAT USB sticks</dd>
+<dt>Over a network</dt><dd>NFS Linux and Unix, SMB Windows and others</dd>
 </dl>
 </section>
 
@@ -297,6 +354,13 @@ else:                        # the parent
 <table>
 <tr><th>Threads share</th><th>Each thread has its own</th></tr>
 <tr><td>code, global data, heap, open files</td><td>stack, registers, program counter</td></tr>
+</table>
+<table>
+<tr><th></th><th>Process</th><th>Thread</th></tr>
+<tr><td>Memory</td><td>its own</td><td>shared with the other threads</td></tr>
+<tr><td>Creating one</td><td>slower</td><td>quicker</td></tr>
+<tr><td>Talking</td><td>needs IPC, such as a pipe</td><td>shared variables, <b>with a lock</b></td></tr>
+<tr><td>If one goes wrong</td><td>others are protected</td><td>can bring down the whole process</td></tr>
 </table>
 <p><b>Concurrency</b>: tasks overlap in time, possible on one core. <b>Parallelism</b>: tasks run at the same instant, needs several cores.</p>
 <h3>Race conditions</h3>
@@ -341,6 +405,22 @@ for t in threads: t.join()         # then wait for them all</pre>
 <li>A lock has a cost: threads wait for it. Lock only the check and the update.</li>
 <li>A race may not show on every run. The code is still wrong.</li>
 </ul>
+<h3>How a lock works</h3>
+<dl class="ref">
+<dt>Atomic</dt><dd>cannot be interrupted part-way. Checking and setting a lock must be one atomic step, or two threads both see it free</dd>
+<dt>test-and-set</dt><dd>returns the <b>old</b> value and sets 1. Got 0: the lock is yours. Got 1: wait</dd>
+<dt>Spin waiting</dt><dd>keep trying without sleeping. Fine for a very short wait, wastes CPU on a long one</dd>
+<dt>A good lock is</dt><dd><b>correct</b> (one at a time), <b>efficient</b>, <b>fair</b> (nobody starves)</dd>
+</dl>
+<h3>Producer and consumer</h3>
+<p>A buffer with 3 slots, empty at the start:</p>
+<table>
+<tr><th></th><th>Starts at</th><th>Producer</th><th>Consumer</th></tr>
+<tr><td><code>empty</code> (free slots)</td><td>3</td><td>1. acquire</td><td>3. release</td></tr>
+<tr><td><code>mutex</code></td><td>free</td><td>2. acquire, add, release</td><td>2. acquire, remove, release</td></tr>
+<tr><td><code>full</code> (items)</td><td>0</td><td>3. release</td><td>1. acquire</td></tr>
+</table>
+<p>Buffer full: the producer waits. Buffer empty: the consumer waits. Wait on the semaphore <b>before</b> taking the mutex.</p>
 <h3>Deadlock: all four are needed</h3>
 <table>
 <tr><th>Condition</th><th>Means</th><th>Break it by</th></tr>
@@ -350,10 +430,12 @@ for t in threads: t.join()         # then wait for them all</pre>
 <tr><td>Circular wait</td><td>a ring of waiting threads</td><td><b>everyone locks in the same order</b></td></tr>
 </table>
 <dl class="ref">
-<dt>Livelock</dt><dd>busy reacting to each other, getting nowhere</dd>
+<dt>Recovering</dt><dd>time out, release, retry. Use different delays, or it becomes livelock</dd>
+<dt>Deadlock</dt><dd><b>blocked</b>, waiting for each other</dd>
+<dt>Livelock</dt><dd><b>active</b>, reacting to each other, getting nowhere</dd>
 <dt>Starvation</dt><dd>others progress, one never gets its turn</dd>
 <dt>Semaphore</dt><dd>a counter: lets that many through, the rest wait</dd>
-<dt>Producer / consumer</dt><dd>producer waits when the buffer is full, consumer when it is empty</dd>
+<dt>Dining philosophers</dt><dd>five threads, five forks, each needs two. All hold one: deadlock. One never eats: starvation</dd>
 </dl>
 </section>
 
@@ -442,6 +524,10 @@ const ESSAYS=[
   ['Name and explain what has happened.',3,['Deadlock','Each thread holds one lock and waits for the other','Neither can continue, so neither ever releases']],
   ['State the four conditions, using this example.',4,['Mutual exclusion: one thread per lock','Hold and wait: each keeps its first lock while asking for the second','No pre-emption: a lock cannot be taken from its holder','Circular wait: 1 waits for 2, and 2 waits for 1']],
   ['Suggest a fix and explain why it works.',3,['Make both threads take the locks in the same order','Then a ring of waiting threads cannot form','Breaking one condition is enough to prevent deadlock']]]],
+ ['A note-taking app saves a file. The power fails a moment later, and the computer restarts.',[
+  ['Explain how the file system finds the file\'s contents from its name.',3,['The directory maps the filename to an inode number','The inode holds the metadata and pointers to data blocks','The data blocks hold the contents, and need not be next to each other']],
+  ['The app had called write() and close(). Explain why the last edit might still be missing, and what it should have done.',3,['write() can return while the data is only in the OS cache in RAM','RAM is volatile, and close() does not force the data to storage','Calling fsync() before close() pushes it to storage']],
+  ['Explain how journaling helps when the computer restarts.',4,['Changes are recorded in a journal before they are applied','A commit marks an entry as complete','Committed entries are replayed, and incomplete ones ignored','So the file system is consistent, though not always up to date']]]],
  ['A company is building a video-calling app and, separately, a service for sending contracts.',[
   ['Choose a transport protocol for each and justify it.',4,['Calls: UDP','A late packet is useless, so resending would only add delay','Contracts: TCP','Every byte has to arrive, in order']],
   ['Explain how TCP makes delivery reliable.',3,['Sequence numbers put the data in order and show gaps','The receiver acknowledges what has arrived','Data not acknowledged in time is sent again']],
@@ -462,11 +548,11 @@ boot();
   function page(){ const size=+$('select',pg).value, va=clamp($('input',pg).value,0,99999), p=Math.floor(va/size), o=va%size, w=Math.log2(size), b=(n,k)=>n.toString(2).padStart(k,'0');
     $('.out',pg).innerHTML=`<p class="small">Page table (page → frame): ${PT.map((f,i)=>i===p?`<b>${i}→${f}</b>`:`${i}→${f}`).join(' &nbsp; ')}</p>`+(p<PT.length
       ?`<ol class="t-work"><li>${va} ÷ ${size} = page <b>${p}</b>, remainder (offset) <b>${o}</b></li><li>Page ${p} is in frame <b>${PT[p]}</b></li><li>${PT[p]} × ${size} + ${o} = <b>${PT[p]*size+o}</b></li></ol><p class="tool-bits"><span class="n">${b(p,3)}</span> <span class="h">${b(o,w)}</span> → <span class="n">${b(PT[p],3)}</span> <span class="h">${b(o,w)}</span></p>`
-      :`<p>${va} ÷ ${size} = page ${p}. This process has only pages 0 to 7, so that is a <b>segmentation fault</b>.</p>`) }
+      :`<p>${va} ÷ ${size} = page ${p}. This process has only pages 0 to 7, so that is an <b>invalid access</b>.</p>`) }
   st.addEventListener('input',sched); pg.addEventListener('input',page); sched(); page();
   // self-check: the worked examples in these notes
   const js=[{n:'A',at:0,need:8},{n:'B',at:2,need:3},{n:'C',at:4,need:2}], av=(tl,k)=>two(mean(stats(js,tl).map(x=>x[k])));
-  const ok=av(fcfs(js),'tat')==='8.67'&&av(stcf(js),'tat')==='6.33'&&av(rr(js,2),'resp')==='0.67'&&tlText(stcf(js))==='A 0–2, B 2–5, C 5–7, A 7–13'&&tlText(rr(js,2))==='A 0–2, B 2–4, A 4–6, C 6–8, B 8–9, A 9–11, A 11–13'&&PT[2]*32+13===173;
+  const ok=av(fcfs(js),'tat')==='8.67'&&av(stcf(js),'tat')==='6.33'&&av(rr(js,2),'resp')==='0.67'&&tlText(stcf(js))==='A 0–2, B 2–5, C 5–7, A 7–13'&&tlText(rr(js,2))==='A 0–2, B 2–4, A 4–6, C 6–8, B 8–9, A 9–11, A 11–13'&&PT[2]*32+13===173&&5*32+20===180&&2*32+4===68;
   document.documentElement.dataset.tools=ok?'ok':'FAIL'; if(!ok) console.error('notes self-check failed',tlText(rr(js,2)));
 })();
 </script>

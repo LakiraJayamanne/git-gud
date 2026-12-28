@@ -194,6 +194,53 @@ M('conc','Two threads each run: read the balance, subtract 5, write it back. Wha
 M('conc','Two people meet in a corridor. Each steps aside the same way, again and again, and neither gets past. In threads, this is…',['livelock','deadlock','a race condition','starvation'],0,'They are still active, but get nowhere. In a deadlock they would be standing still.');
 X('conc','A shop has 1 item left and two threads both sell it. Which TWO statements are true?',['It is a race condition','Checking and selling under one lock would prevent it','It is a deadlock','Calling join() on both threads would prevent it'],[0,1],'Both saw "1 left" before either changed it. join() only waits for them to finish.');
 
+// Lecture 3: memory
+M('mem','CPU virtualisation shares the processor over time. What does memory virtualisation share?',['Physical RAM, by space: each process gets its own places in it','RAM, by time: one process uses all of it, then the next','The disk, by time','The registers, by space'],0,'CPU: who runs next? Memory: where is each process\'s data?');
+P('mem','Match each kind of locality to its example.',[['Temporal','Using the same variable again and again'],['Spatial','Going through a list from start to end']],'Both keep a program on the same few pages, so the TLB keeps hitting.');
+M('mem','A page table lists page 5 with Present = 0. Page 6 is not listed at all. A process reads from each. What happens?',['Page 5: page fault. Page 6: invalid access','Page 5: invalid access. Page 6: page fault','Both are page faults','Both are invalid accesses'],0,'Present = 0 means mapped, but not in RAM now: the OS can load it. Not listed means unmapped, so there is nothing to load.');
+M('mem','A page is in RAM and marked read only. The process tries to write to it. What happens?',['A protection fault: the write is not permitted','A page fault: the OS loads the page','A TLB miss, and then the write goes ahead','The page is copied to disk first'],0,'The page is present, so this is not a page fault. The permission is the problem.');
+P('mem','Match each page-table field to the question it answers.',[['Present','Is the page in RAM now?'],['Protection','Is reading or writing allowed?'],['Reference','Has it been accessed recently?'],['Dirty','Has it been changed?']],'The frame number says where the page is.');
+P('mem','Put the handling of a page fault in order.',[['1st','Find a free frame, or evict a page'],['2nd','Bring the page into that frame'],['3rd','Update the page table'],['4th','Run the instruction again']],'A page fault does not mean the program has crashed.');
+M('mem','What does swapping out do?',['Moves pages from RAM to storage, to free frames','Deletes pages that are not needed','Exchanges the pages of two processes','Moves pages from the TLB to RAM'],0,'The contents are kept and can be swapped back in. Storage is much slower, so doing it a lot slows everything down.');
+M('mem','Free memory is in gaps of 30, 12 and 6 KB. A process needs one continuous 40 KB block. What would help?',['Compaction: it joins the gaps into 48 KB','Nothing: there is not enough free memory','A larger TLB','Setting the dirty bit'],0,'30 + 12 + 6 = 48 KB is enough in total. The cost is the time taken to move the data. Paging avoids the problem altogether.');
+M('mem','Does virtual memory add more physical RAM?',['No: it keeps the pages in use in RAM and the rest on storage','Yes: it doubles it','Yes: it turns the disk into RAM','No: it only makes RAM faster'],0,'Programs bigger than RAM can run, as long as the pages they are using fit.');
+P('mem','Match each language to how a program gets and gives back memory.',[['C','malloc() and free()'],['C++','new and delete'],['Python','Automatic']],'Memory requested while running comes from the heap.');
+
+// Lecture 4: files
+M('fs','Why does a saved file survive a restart, when unsaved work does not?',['Storage is non-volatile, and RAM is volatile','RAM is non-volatile, and storage is volatile','The file is copied into the kernel','The TLB keeps a copy'],0,'Volatile: lost when the power goes.');
+M('fs','Why is an SSD usually faster than an HDD?',['It has no moving parts','It is volatile','It spins faster','It has no blocks'],0,'An HDD has to move a head over spinning disks. Both keep their data without power.');
+P('fs','Match each file descriptor to what it refers to by default.',[['0','Standard input'],['1','Standard output'],['2','Standard error']],'So the first file a program opens usually gets 3.');
+M('fs','What does open() return if the file cannot be opened?',['-1','0','3','An empty file'],0,'For example, it was not found or permission was denied. 0 is a real descriptor: standard input.');
+X('fs','Which of these happen when open() succeeds?',['The path is followed to find the inode','Permissions are checked','A file descriptor is returned','The whole file is read into RAM'],[0,1,2],'Contents are only read when read() is called.');
+M('fs','A program calls write() and then close(). The power fails a second later. Is the data safe?',['Not necessarily: it may still have been in the OS cache in RAM','Yes: close() always writes to the disk','Yes: write() always writes to the disk','No: close() deletes what was not saved'],0,'Call fsync() before close() to push it to storage.');
+P('fs','Match each call to what it promises.',[['write()','Bytes have been handed to the OS'],['fsync()','Data has been pushed to storage'],['close()','The descriptor is free to use again']],'The safe order is write, fsync, close.');
+P('fs','Match each part of an ext2 block group to its job.',[['Block bitmap','Shows which data blocks are free'],['Inode bitmap','Shows which inodes are free'],['Inode table','Holds the inodes'],['Data blocks','Hold file contents and directory entries']],'In a bitmap, 1 = used and 0 = free. Keeping related things in one group means fewer disk seeks.');
+P('fs','A classic ext2 inode has 15 pointers. Match each kind to how many there are.',[['Direct','12 of them'],['Single, double and triple indirect','1 of each']],'12 + 1 + 1 + 1 = 15.');
+M('fs','What does a single indirect pointer point to?',['A block full of pointers to data blocks','A data block','Another inode','The directory'],0,'It lets a small inode describe a large file. A direct pointer goes straight to a data block.');
+M('fs','Put the steps for finding a file\'s contents in order.',['Filename, inode, data blocks','Inode, filename, data blocks','Data blocks, inode, filename','Filename, data blocks, inode'],0,'The directory turns the name into an inode number. The inode says where the blocks are.');
+P('fs','Match each command to what it shows.',[['ls -l','Permissions, owner, size and date'],['ls -i','The inode number'],['stat','Everything: size, blocks, inode, links, times']],'Add h, as in ls -lh, for sizes that are easy to read.');
+M('fs','Two filenames have the same inode number, in the same file system. What are they?',['Hard links to one file','Two copies of a file','A file and its journal','A file and its directory'],0,'One set of contents with two names.');
+P('fs','Match each file-sharing protocol to where it is mostly used.',[['NFS','Linux and Unix'],['SMB','Windows and others']],'These reach files on another computer. ext4, NTFS and APFS organise files on a drive.');
+P('fs','Match each file system to its usual home.',[['ext4','Linux'],['NTFS','Windows'],['APFS','macOS'],['exFAT','USB sticks and SD cards']],'All four organise files on local storage.');
+M('fs','You rename song.mp3 to song.txt. What happens to its contents?',['Nothing: only the name has changed','They are converted to text','They are deleted','They are compressed'],0,'The name is in the directory. The bytes in the data blocks are the same.');
+P('fs','Put a disk read using DMA in order.',[['1st','The CPU sets up the request'],['2nd','The controller copies the data into RAM'],['3rd','An interrupt tells the CPU it is done']],'The CPU can do other work during the 2nd step.');
+M('fs','What does journaling protect?',['The consistency of the file system','The latest contents of every file','Files from being read by others','RAM from power cuts'],0,'After a crash the structures agree with each other, but your last edit may still be lost.');
+M('fs','You are in /home/kim/uni. Which relative path leads to /home/kim/cv.pdf?',['../cv.pdf','./cv.pdf','/cv.pdf','uni/cv.pdf'],0,'.. is the parent directory, one level up. A single . is where you are now.');
+
+// Lecture 5: concurrency
+P('conc','Process or thread? Match each to its description.',[['Process','Own address space, better isolated, slower to create'],['Thread','Shares memory with others, quick to create, less isolated']],'Threads talk through shared memory. Processes need inter-process communication, such as a pipe.');
+M('conc','One thread crashes badly. What else can be affected?',['The whole process it belongs to','Every process on the computer','Only that thread, always','Nothing, because threads are isolated'],0,'Threads share one address space. Separate processes are protected from each other.');
+X('conc','x is 10. Two threads each run x = x + 2 once, with no lock. Which final values are possible?',['12','14','10','16'],[0,1],'14 if they take turns. 12 if both read 10 before either writes: one update is lost.');
+M('conc','Why must checking a lock and setting it be one atomic step?',['Otherwise two threads could both see it free, and both enter','Otherwise the lock would use too much memory','So that the lock can be printed','So that threads can hold it at the same time'],0,'Hardware gives an instruction for this, such as test-and-set.');
+M('conc','test_and_set(lock) returns 1. What does the thread know?',['The lock was already held, so it must wait','It now has the lock','The lock is broken','No thread has ever used the lock'],0,'It returns the old value. 0 means it was free, and is now yours.');
+M('conc','What is spin waiting?',['Trying the lock over and over, without going to sleep','Sleeping until the lock is free','Swapping between two locks','Waiting for a thread to finish'],0,'Good for very short waits, because it avoids sleeping and waking. Bad for long ones, because it burns CPU time.');
+P('conc','Match each quality of a good lock to its meaning.',[['Correctness','Only one thread gets in at a time'],['Efficiency','It costs little CPU time'],['Fairness','Every waiting thread gets in eventually']],'Without fairness, a thread can starve.');
+P('conc','A buffer has 3 slots and is empty. Match each tool to its starting value or job.',[['Semaphore for free slots','Starts at 3'],['Semaphore for items','Starts at 0'],['Mutex','One thread changes the buffer at a time']],'The producer waits on free slots, and the consumer waits on items.');
+P('conc','Put the producer\'s steps in order.',[['1st','Wait for a free slot'],['2nd','Take the mutex and add the item'],['3rd','Release the mutex'],['4th','Signal that an item is ready']],'Taking the mutex before waiting could deadlock: the consumer would never get in to free a slot.');
+P('conc','Match each way of dealing with deadlock to what it does.',[['Same lock order for everyone','Prevents circular wait'],['Take all the locks together','Prevents hold and wait'],['Time out, release and retry','Recovers from a wait that has got stuck']],'If all threads time out and retry in step, they can end up in livelock.');
+M('conc','Two threads keep timing out, releasing their locks and retrying at the same moment. What would help?',['Waiting a different length of time before each retry','Retrying at once','Adding a third lock','Calling join() on both'],0,'This is livelock. Different delays break the pattern.');
+M('conc','Five philosophers sit in a circle with one fork between each pair. All pick up the fork on their left and wait for the right one. What is this?',['Deadlock','Livelock','Starvation','A race condition'],0,'Everyone holds one and waits for another, in a ring. If one philosopher never got a turn while the rest ate, that would be starvation.');
+
 /* ---------- flashcards ---------- */
 CARDS.unshift(
  ['proc','Program or process?','Program: passive file on disk. Process: a running instance with its own state.'],
@@ -202,6 +249,17 @@ CARDS.unshift(
  ['proc','What is in a PCB?','PID, state, program counter, registers, memory information, open files, scheduling information.'],
  ['proc','System call or context switch?','System call: same process, user → kernel mode. Context switch: a different process runs.'],
  ['proc','Zombie process','Finished, but the parent has not read its exit status with wait().'],
+ ['mem','Present = 0, or not listed at all?','Present = 0: page fault, the OS loads it. Not listed: invalid access.'],
+ ['mem','Temporal or spatial locality?','Temporal: the same place again soon. Spatial: a nearby place soon.'],
+ ['mem','Address widths from sizes','log₂ of each size. Virtual page bits = virtual bits − offset bits. Frame bits = physical bits − offset bits.'],
+ ['fs','File descriptors 0, 1, 2','Input, output, error. A new file gets the lowest unused number, usually 3.'],
+ ['fs','write, fsync, close','write: hand it to the OS. fsync: push it to storage. close: free the descriptor.'],
+ ['fs','The 15 pointers in an ext2 inode','12 direct, 1 single indirect, 1 double, 1 triple.'],
+ ['fs','What is in an ext2 block group?','Block bitmap, inode bitmap, inode table, data blocks.'],
+ ['fs','ls -l, ls -i, stat','Details. Inode number. Everything.'],
+ ['conc','Test-and-set','Reads the old value and sets 1 in one step. Old value 0: you have the lock.'],
+ ['conc','Spin waiting: good or bad?','Good for very short waits. Wastes CPU on long ones.'],
+ ['conc','Three qualities of a good lock','Correct, efficient, fair.'],
  ['proc','Timer interrupt or context switch?','Interrupt: the OS gets the CPU back. Context switch: it saves one process and restores another.'],
  ['proc','Time-sharing','One core, switched between processes so fast that they all seem to run at once.'],
  ['conc','What must the lock cover?','The whole read, change, write. Not just the write.'],
@@ -263,7 +321,7 @@ function rr(jobs,q){ const js=byArrival(jobs).map(j=>({...j,left:j.need})), tl=[
 const stats=(jobs,tl)=>jobs.map(j=>{ const mine=tl.filter(s=>s[0]===j.n), done=Math.max(...mine.map(s=>s[2])), first=Math.min(...mine.map(s=>s[1])); return {n:j.n,done,first,tat:done-j.at,resp:first-j.at} });
 const mean=a=>sum(a)/a.length, two=x=>String(+x.toFixed(2)), typedNum=x=>[...new Set([two(x),x.toFixed(2),x.toFixed(1)].filter(s=>Math.abs(s-x)<.006))];
 const tlText=tl=>tl.map(([n,s,e])=>`${n} ${s}–${e}`).join(', ');
-const jobTable=js=>S('Process  Arrival  CPU time\n'+js.map(j=>`${j.n}        ${String(j.at).padEnd(9)}${j.need}`).join('\n'));
+const jobTable=js=>S('Process  Arrival  CPU time\n'+js.map(j=>`${j.n.padEnd(9)}${String(j.at).padEnd(9)}${j.need}`).join('\n'));
 const jobCase=(together)=>{ const n=3, at=together?[0,0,0]:[0,rnd(1,4),rnd(2,7)]; return 'ABC'.slice(0,n).split('').map((c,i)=>({n:c,at:at[i],need:i===0&&!together?rnd(5,12):rnd(2,8)})) };
 // options for an average, to 2 decimal places, smallest first
 const avgQ=(ans,wrongs)=>{ const a=two(ans), w=[...new Set(wrongs.filter(x=>x>=0).map(two))].filter(x=>x!==a); if(w.length<3) return null;
@@ -272,13 +330,15 @@ const intQ=(ans,wrongs)=>{ const o=numQ(ans,wrongs); return o&&{...o,typed:[Stri
 const POL={FCFS:js=>fcfs(js),STCF:js=>stcf(js)};
 const RULE_RR='A process that arrives just as a quantum ends joins the queue ahead of the one that was running.';
 
-const avgGen=(name,run,what)=>()=>{ const js=jobCase(), q=name==='Round Robin'?rnd(1,3):0, tl=run(js,q), st=stats(js,tl), key=what==='turnaround'?'tat':'resp', ans=mean(st.map(s=>s[key]));
+// the size of the practice questions: five processes, called P1 to P5
+const fiveCase=()=>{ let at=0; return [1,2,3,4,5].map(i=>({n:'P'+i,at:i===1?0:(at+=rnd(1,4)),need:rnd(2,9)})) };
+const avgGen=(name,run,what,jobs=jobCase)=>()=>{ const js=jobs(), q=name==='Round Robin'?rnd(1,3):0, tl=run(js,q), st=stats(js,tl), key=what==='turnaround'?'tat':'resp', ans=mean(st.map(s=>s[key]));
   const other=[fcfs(js),stcf(js),rr(js,q||2)].map(t=>mean(stats(js,t).map(s=>s[key])));
   const o=avgQ(ans,[...other,mean(st.map(s=>what==='turnaround'?s.done:s.first)),mean(st.map(s=>what==='turnaround'?s.resp:s.tat)),ans+1,ans+2/3]);
   return o&&{q:`Average ${what} time under ${name}${q?` with a quantum of ${q}`:''}? Answer to 2 decimal places.${q?' '+RULE_RR:''}`,...jobTable(js),...o,
     why:`Timeline: ${tlText(tl)}. ${what==='turnaround'?'Turnaround = completion − arrival':'Response = first run − arrival'}: ${st.map(s=>`${s.n} = ${what==='turnaround'?s.done:s.first} − ${js.find(j=>j.n===s.n).at} = ${s[key]}`).join(', ')}. Average = ${sum(st.map(s=>s[key]))} ÷ ${js.length} = ${two(ans)}.`,
     chk:{k:'sched',js,name,q,what,ans}} };
-const doneGen=(name,run)=>()=>{ const js=jobCase(), q=name==='Round Robin'?rnd(2,3):0, tl=run(js,q), st=stats(js,tl), s=pick(st);
+const doneGen=(name,run,jobs=jobCase)=>()=>{ const js=jobs(), q=name==='Round Robin'?rnd(2,3):0, tl=run(js,q), st=stats(js,tl), s=pick(st);
   const o=intQ(s.done,[...st.map(x=>x.done),s.tat,s.done+1,s.done-1,s.done+2]);
   return o&&{q:`At what time does process ${s.n} finish under ${name}${q?` with a quantum of ${q}`:''}?${q?' '+RULE_RR:''}`,...jobTable(js),...o,why:`Timeline: ${tlText(tl)}. The last piece of ${s.n} ends at ${s.done}.`,chk:{k:'done',js,name,q,n:s.n,ans:s.done}} };
 
@@ -291,6 +351,15 @@ GENS.push(
  ['sched',avgGen('FCFS',fcfs,'turnaround')],['sched',avgGen('STCF',stcf,'turnaround')],['sched',avgGen('Round Robin',rr,'turnaround')],
  ['sched',avgGen('FCFS',fcfs,'response')],['sched',avgGen('STCF',stcf,'response')],['sched',avgGen('Round Robin',rr,'response')],
  ['sched',doneGen('STCF',stcf)],['sched',doneGen('Round Robin',rr)],
+ ['sched',avgGen('STCF',stcf,'turnaround',fiveCase)],['sched',avgGen('FCFS',fcfs,'turnaround',fiveCase)],['sched',doneGen('STCF',stcf,fiveCase)],
+ ['mem',()=>{ const po=rnd(4,8), v=po+rnd(2,5), m=po+rnd(1,4), kind=rnd(0,5), names=['virtual pages','physical frames','bits in a virtual address','bits in a physical address','bits for the virtual page number (VPN)','bits for the frame number (PFN)'], val=[2**(v-po),2**(m-po),v,m,v-po,m-po], ans=val[kind];
+   const o=intQ(ans,kind<2?[val[1-kind],2**po,ans*2,ans/2,val[4+kind]]:[...val.slice(2),po,ans+1,ans+2]);
+   return o&&{q:`How many ${names[kind]} are there?`,...S(`Virtual address space  ${commas(2**v)} bytes\nPhysical RAM           ${commas(2**m)} bytes\nPage and frame size    ${commas(2**po)} bytes`),...o,
+     why:[`${commas(2**v)} ÷ ${commas(2**po)} = ${ans} pages.`,`${commas(2**m)} ÷ ${commas(2**po)} = ${ans} frames.`,`${commas(2**v)} = ${POW(v)}, so ${v} bits.`,`${commas(2**m)} = ${POW(m)}, so ${m} bits.`,`Virtual address ${v} bits, offset ${po} bits (${commas(2**po)} = ${POW(po)}): ${v} − ${po} = ${ans}.`,`Physical address ${m} bits, offset ${po} bits (${commas(2**po)} = ${POW(po)}): ${m} − ${po} = ${ans}.`][kind],chk:{k:'sizes',va:2**v,ram:2**m,size:2**po,kind,ans}} }],
+ ['fs',()=>{ const files=shuf(['notes.txt','cv.pdf','log.txt','data.csv','todo.txt']), ops=[], open={}, lines=[]; let n=0; const lowest=()=>{ let i=3; while(open[i]) i++; return i };
+   const total=rnd(4,6); for(let i=0;i<total;i++){ const held=Object.keys(open); if(i===total-1||held.length<2||Math.random()<.55&&n<4){ const f=files[n++], fd=lowest(); open[fd]=f; ops.push('o'); lines.push(`open("${f}")`) } else { const fd=+pick(held); delete open[fd]; ops.push(fd); lines.push(`close(${fd})`) } }
+   if(!ops.some(x=>x!=='o')) return null; const ans=+Object.keys(open).find(k=>open[k]===files[n-1]), o=intQ(ans,[3,4,5,6,2+n,0]);
+   return o&&{q:'A process starts with descriptors 0, 1 and 2 in use, and every call succeeds. What does the last open return?',...S(lines.join('\n')),...o,why:`open gives the lowest number not in use. By the last line the open files ${Object.keys(open).length>1?`have taken ${Object.keys(open).filter(k=>+k!==ans).join(', ')}`:'have all been closed'}, so it is ${ans}.`,chk:{k:'fd',ops,ans}} }],
  ['sched',()=>{ const js=jobCase(), q=2, name=pick(['STCF','Round Robin']), tl=name==='STCF'?stcf(js):rr(js,q), end=tl[tl.length-1][2], t=rnd(3,end-1), seg=tl.find(s=>s[1]<=t&&t<s[2]); if(!seg) return null;
    const opts=['A','B','C','The CPU is idle'];
    return {q:`Which process is on the CPU between time ${t} and ${t+1} under ${name}${name==='STCF'?'':` with a quantum of ${q}`}?${name==='STCF'?'':' '+RULE_RR}`,...jobTable(js),opts,a:opts.indexOf(seg[0]),typed:[seg[0]],why:`Timeline: ${tlText(tl)}.`,chk:{k:'at',js,name,q:name==='STCF'?0:q,t,ans:seg[0]}} }],
@@ -314,9 +383,9 @@ GENS.push(
  ['mem',()=>{ const kb=pick([2,4,8]), size=kb*1024, need=rnd(1,6)*size+rnd(20,size-20), pages=Math.ceil(need/size), ans=pages*size-need, o=intQ(ans,[need%size,ans+size,size,Math.abs(ans-100),need-size]);
    return o&&{q:`Pages are ${commas(size)} bytes. A process needs ${commas(need)} bytes. How many bytes are lost to internal fragmentation?`,...o,why:`It needs ${pages} pages = ${commas(pages*size)} bytes. ${commas(pages*size)} − ${commas(need)} = ${commas(ans)} unused in the last page.`,chk:{k:'waste',size,need,ans}} }],
  ['mem',()=>{ const size=pick([16,32,64]), pt=frames(4,16), kinds=shuf(['ok','disk','bad','ok']), i=rnd(0,3), off=rnd(0,size-1), va=i*size+off, k=kinds[i];
-   const opts=['It is translated to a physical address','Page fault: the OS loads the page','Segmentation fault: illegal access','TLB hit'].slice(0,3);
-   return {q:`Pages are ${size} bytes. A process reads virtual address ${va}. What happens?`,...S('Page  Valid  Present  Frame\n'+pt.map((f,p)=>`${p}     ${kinds[p]==='bad'?0:1}      ${kinds[p]==='ok'?1:0}        ${kinds[p]==='ok'?f:'-'}`).join('\n')),opts,a:{ok:0,disk:1,bad:2}[k],
-     why:`${va} ÷ ${size} = page ${i}. ${k==='ok'?`It is valid and present, in frame ${pt[i]}, so the address is ${pt[i]*size+off}.`:k==='disk'?'It is valid but not present, so the OS fetches it from disk and the instruction runs again.':'It is not valid: the process has no right to that page.'}`,chk:{k:'fault',size,va,kinds,ans:k}} }],
+   const opts=['It is translated to a physical address','Page fault: the OS loads the page','Invalid access: the page is not mapped'];
+   return {q:`Pages are ${size} bytes. A process reads virtual address ${va}. What happens?`,...S('Page  Frame  Present\n'+pt.map((f,p)=>kinds[p]==='bad'?'':`${p}     ${(kinds[p]==='ok'?String(f):'--').padEnd(7)}${kinds[p]==='ok'?1:0}`).filter(Boolean).join('\n')+'\nPages not listed are unmapped.'),opts,a:{ok:0,disk:1,bad:2}[k],
+     why:`${va} ÷ ${size} = page ${i}. ${k==='ok'?`It is present, in frame ${pt[i]}, so the address is ${pt[i]*size+off}.`:k==='disk'?'It is listed with Present = 0: mapped, but not in RAM. The OS loads it and the instruction runs again.':'It is not in the table, so it is unmapped: an invalid access, with no physical address.'}`,chk:{k:'fault',size,va,kinds,ans:k}} }],
 
  ['fs',()=>{ const kb=pick([1,2,4]), size=kb*1024, bytes=rnd(1,9)*size+rnd(1,size-1), ans=Math.ceil(bytes/size), o=intQ(ans,[ans-1,ans+1,ans*2,ans+2]);
    return o&&{q:`Disk blocks are ${kb} KB (${commas(size)} bytes). How many data blocks does a file of ${commas(bytes)} bytes need?`,...o,why:`${commas(bytes)} ÷ ${commas(size)} = ${(bytes/size).toFixed(2)}, rounded up to ${ans}. A block belongs to one file, even when it is not full.`,chk:{k:'blocks',size,bytes,ans}} }],
