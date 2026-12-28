@@ -142,15 +142,39 @@
 <dt>System call</dt><dd>how a program asks the OS for something: user → kernel → user</dd>
 </dl>
 <div class="trap"><b>System call ≠ context switch.</b> A system call changes the <em>mode</em>, and the same process can carry on. A context switch changes the <em>process</em>.</div>
-<h3>Creating processes in Linux</h3>
+<h3>Creating processes in Python (Lab 2)</h3>
 <table>
 <tr><th>Call</th><th>Does</th></tr>
-<tr><td>fork()</td><td>copies the caller: now there are two. Returns 0 in the child, the child's PID in the parent</td></tr>
-<tr><td>exec()</td><td>replaces this process's program with another</td></tr>
-<tr><td>wait()</td><td>parent waits for a child and collects its exit status</td></tr>
-<tr><td>exit()</td><td>ends the process</td></tr>
+<tr><td><code>os.fork()</code></td><td>copies this process. <mark>Returns the child's PID in the parent, and 0 in the child</mark></td></tr>
+<tr><td><code>os.getpid()</code> <code>os.getppid()</code></td><td>my ID, my parent's ID</td></tr>
+<tr><td><code>os.execv()</code> <code>os.execvp()</code></td><td>become another program. <mark class="s">Same PID, no new process</mark>, and the lines after it never run</td></tr>
+<tr><td><code>os.wait()</code> <code>os.waitpid(pid, 0)</code></td><td>parent pauses until a child ends, and collects its exit status</td></tr>
+<tr><td><code>os.kill(pid, signal.SIGTERM)</code></td><td>sends a signal: here, "please end"</td></tr>
+<tr><td><code>os._exit(0)</code></td><td>ends the child</td></tr>
 </table>
-<details class="try"><summary>Try it: fork() is called three times in a row. How many processes?</summary><p>Each fork doubles them: 2 × 2 × 2 = <b>8</b>, counting the original.</p></details>
+<pre>stock = 10
+pid = os.fork()              # from here on there are two processes
+if pid == 0:                 # the child
+    stock = stock - 1
+    print("child", stock)    # child 9
+    os._exit(0)
+else:                        # the parent
+    os.wait()                # without this, either could print first
+    print("parent", stock)   # parent 10: its memory is separate</pre>
+<ul>
+<li>A line <b>before</b> fork runs once. A line <b>after</b> it runs in both processes.</li>
+<li>pid == 0 does not mean the child's ID is 0. It means "you are the child".</li>
+<li>The order of output is up to the <b>scheduler</b>. Only wait() forces one.</li>
+<li>Child ended, parent not yet waited: <b>zombie</b>, shown as state <code>Z</code> in ps.</li>
+</ul>
+<details class="try"><summary>Try it: one print, then two forks, then one print. How many lines?</summary><p>1 before, then 2 × 2 = 4 processes print once each: 1 + 4 = <b>5</b>.</p></details>
+<h3>Measuring a process</h3>
+<dl class="ref">
+<dt>User / system time</dt><dd>CPU time in its own code / in the OS on its behalf</dd>
+<dt>Elapsed time</dt><dd>time on the clock, including waiting</dd>
+<dt>Voluntary switch</dt><dd>it gave up the CPU, usually to wait. Common when it uses files</dd>
+<dt>Involuntary switch</dt><dd>the scheduler took the CPU away: <b>pre-emption</b>. Common when it is CPU-bound</dd>
+</dl>
 </section>
 
 <section class="wk" data-title="2 CPU scheduling">
@@ -230,6 +254,7 @@
 <tr><td>Dirty</td><td>changed since it was loaded</td><td>no need to write it back</td></tr>
 <tr><td>Frame</td><td>where it is in RAM</td><td></td></tr>
 </table>
+<p><b>Major</b> page fault: the page is read from disk, slow. <b>Minor</b>: it is already in RAM, only the mapping is missing, quick.</p>
 <h3>TLB</h3>
 <p>A small, fast cache of recent page → frame translations. <b>Hit</b>: use it straight away. <b>Miss</b>: read the page table in RAM, then keep the answer in the TLB.</p>
 <div class="trap"><b>A TLB miss is not a page fault.</b> Miss: the <em>translation</em> was not cached. Page fault: the <em>page</em> is not in RAM.</div>
@@ -300,6 +325,20 @@ threads = [threading.Thread(target=worker) for _ in range(4)]
 for t in threads: t.start()        # start them all
 for t in threads: t.join()         # then wait for them all</pre>
 <div class="trap"><b>join() does not prevent a race.</b> It waits for a thread to <em>finish</em>. Only the lock controls who is in the critical section. Checking outside the lock is still a race: the answer can be out of date before you act on it.</div>
+<h3>Where the joins go (Lab 3)</h3>
+<table>
+<tr><th>Order</th><th>What happens</th><th>Shared total</th></tr>
+<tr><td>start a, start b, <b>print</b></td><td>main does not wait</td><td>printed too early</td></tr>
+<tr><td>start a, start b, join a, join b, print</td><td>a and b overlap, main waits</td><td>can be wrong <b>without a lock</b></td></tr>
+<tr><td>start a, join a, start b, join b, print</td><td>one after the other</td><td>right, but nothing is concurrent</td></tr>
+<tr><td>second order <b>with a lock</b></td><td>overlap, but take turns at the update</td><td><b>right every time</b></td></tr>
+</table>
+<ul>
+<li><code>Thread(target=sell, args=("North",))</code> only creates it. <code>start()</code> runs it.</li>
+<li>Keep <code>time.sleep()</code> <b>outside</b> the lock, or everyone waits while one thread sleeps.</li>
+<li>A lock has a cost: threads wait for it. Lock only the check and the update.</li>
+<li>A race may not show on every run. The code is still wrong.</li>
+</ul>
 <h3>Deadlock: all four are needed</h3>
 <table>
 <tr><th>Condition</th><th>Means</th><th>Break it by</th></tr>
@@ -328,7 +367,11 @@ for t in threads: t.join()         # then wait for them all</pre>
 <tr><td>Show, search, count</td><td><code>cat f</code> <code>grep "word" f</code> <code>wc f</code></td></tr>
 <tr><td>Output to a file: replace, add</td><td><code>&gt;</code> <code>&gt;&gt;</code></td></tr>
 <tr><td>Output into another command</td><td><code>|</code></td></tr>
-<tr><td>Processes: list, stop</td><td><code>ps</code> <code>kill PID</code></td></tr>
+<tr><td>First lines, last lines, page through</td><td><code>head f</code> <code>tail f</code> <code>less f</code> (q to leave)</td></tr>
+<tr><td>Copy a directory, list everything inside</td><td><code>cp -r a b</code> <code>ls -R</code></td></tr>
+<tr><td>Every file of one type</td><td><code>*.log</code></td></tr>
+<tr><td>Processes: list, live view, family tree, stop</td><td><code>ps -f</code> <code>top</code> <code>pstree</code> <code>kill PID</code></td></tr>
+<tr><td>How many CPU cores</td><td><code>nproc</code></td></tr>
 </table>
 <h3>A script with everything in it</h3>
 <pre>#!/bin/bash
@@ -354,6 +397,8 @@ fi</pre>
 <dt>$#</dt><dd>how many arguments</dd>
 <dt>"$@"</dt><dd>all of them</dd>
 <dt>$?</dt><dd>exit status of the last command: 0 is success</dd>
+<dt>$(pwd)</dt><dd>the output of a command. <code>$((x + 1))</code>, two brackets, is arithmetic</dd>
+<dt>$HOME $USER $SHELL $PATH</dt><dd>set for you when you log in</dd>
 <dt>-eq -ne -lt -gt</dt><dd>equal, not equal, less than, greater than</dd>
 <dt>chmod 754</dt><dd>r = 4, w = 2, x = 1: rwx r-x r--</dd>
 </dl>

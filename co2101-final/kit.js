@@ -11,12 +11,12 @@ Object.assign(KIT,{id:'co2101-final',title:'CO2101 Final Exam',drillName:'Practi
   mockNote:'Laid out like the real paper: Section A is 20 multiple-choice questions across the whole module, Section B is applied (scheduling, virtual memory, MTU, concurrency, sockets) and you type the numbers. The real exam is 2 hours for 50 marks and has one written answer, which nothing here can mark: practise that at the end of the notes and give it 20 minutes.',
   fillHint:'Type the missing word exactly as it appears in the code.',
   mockSize:[40,100,18,45], mockOrdered:true,
-  wordBank:[...KIT.wordBank,'acquire','release','start','join','Lock','Thread','with','target','chmod','read','echo','then','fi','done','do'],
+  wordBank:[...KIT.wordBank,'acquire','release','start','join','Lock','Thread','with','target','chmod','fork','wait','kill','getpid','getppid','execvp','args','read','echo','then','fi','done','do'],
   mock:full=>{ const os=['proc','shell','sched','mem','fs','conc'], net=['intro','link','cmd','ip','route','trans','app','sock'];
     const mcq=(topics,n)=>shuf(BANK.filter(q=>(q.t==='mc'||q.t==='multi')&&topics.includes(q.topic))).slice(0,n);
     const num=(t,n)=>genSet(t,4*n+4).map(typedQ).filter(q=>q.t==='fill'||level==='easy').slice(0,n), code=(t,n)=>shuf(FILLGENS.map(f=>genFill(f)).filter(q=>q.topic===t&&!q.calc)).slice(0,n);
     return full
-      ?[...mcq(os,11),...mcq(net,9), ...num('sched',4),...num('mem',4),...num('frag',3),...num('proc',1),...num('conc',2),...code('conc',2),...num('ip',1),...code('sock',3)]
+      ?[...mcq(os,11),...mcq(net,9), ...num('sched',4),...num('mem',4),...num('frag',3),...num('proc',1),...num('conc',2),...code('conc',2),...code('proc',1),...code('sock',3)]
       :[...mcq(os,6),...mcq(net,4), ...num('sched',2),...num('mem',2),...num('frag',1),...num('conc',1),...code('conc',1),...code('sock',1)] }});
 // Section B wants the number typed. The networking generators carry no typed form, so a plain number is read off their
 // right option. On Easy the options stay, and so do they when the answer is not a number.
@@ -142,6 +142,41 @@ F('shell','Complete the script: ask for a name, then use it.','echo "Name?"\n___
 F('conc','Complete the code so that only one thread at a time can take a seat.','def book(self):\n    ___ self.lock:\n        if self.left == 0:\n            return ___\n        self.left -= 1\n        return True',[['with'],['false','none']],'with takes the lock and always releases it. The check and the change are both inside.');
 F('conc','Complete the main program: begin each thread, then wait for all of them.','for t in threads:\n    t.___()\nfor t in threads:\n    t.___()',[['start'],['join']],'Start them all first. Joining inside the first loop would run them one after another.');
 
+// Lab 2: processes in Python
+P('proc','Match each Python call to what it does.',[['os.fork()','Creates a child process'],['os.getpid()','Gives this process\'s own ID'],['os.getppid()','Gives the parent\'s ID'],['os.execv()','Replaces the running program'],['os.wait()','Pauses until a child finishes']],'os.kill sends a signal. These need Linux or another Unix: native Windows has no fork.');
+M('proc','After pid = os.fork(), what does pid hold?',['The child\'s PID in the parent, and 0 in the child','0 in the parent, and the child\'s PID in the child','The same number in both','The parent\'s PID in both'],0,'That is how the two copies know which one they are.');
+M('proc','In the child, pid is 0 after fork(). Does that mean its process ID is 0?',['No: 0 only says "you are the child"; os.getpid() gives its real ID','Yes','Yes, until the parent calls wait()','No: it means that the fork failed'],0,'0 is just the return value of fork in the child.');
+M('proc','How many lines does this print?',['3','2','4','1'],0,'"start" is printed before there are two processes. Both of them carry on after the fork, so "after" is printed twice.',S('import os\nprint("start")\nos.fork()\nprint("after")'));
+M('proc','What happens to the line after a successful os.execv()?',['It never runs: the program it was in has been replaced','It runs once the new program ends','It runs in the parent','It runs twice'],0,'exec does not come back unless it fails.');
+M('proc','A process calls exec() successfully. What happens to its PID?',['It stays the same','It becomes 0','It becomes its parent\'s PID','A new one is given'],0,'No new process is made. The same process now runs a different program.');
+M('proc','A parent sends SIGTERM to its child and the child ends. The parent has not called waitpid() yet. What does ps show for the child?',['State Z, a zombie','State R, running','Nothing at all','A new PID'],0,'It stays in the table until its parent collects its exit status.');
+M('proc','A parent and child both print in a loop. Why can the output come out in a different order each time?',['The scheduler decides which one runs next','fork() shuffles the output','The child always waits for the parent','They share the same variables'],0,'Never rely on an order unless you force one, for example with wait().');
+M('proc','The child changes a variable after fork(). What does the parent see?',['Its own value, unchanged','The new value','0','An error'],0,'They are separate processes with separate memory. Threads would share it.');
+P('proc','Match each kind of context switch to its cause.',[['Voluntary','The process gives up the CPU, for example to wait for a file'],['Involuntary','The scheduler takes the CPU away']],'Involuntary switches are pre-emption.');
+M('proc','Which program would you expect to be CPU-bound?',['One adding up millions of squares','One searching thousands of files for a word','One waiting for a name to be typed','One downloading a page'],0,'It computes almost all the time. The others spend time waiting for input or output.');
+P('proc','Match each part of a timing report to its meaning.',[['User time','CPU time in the program\'s own code'],['System time','CPU time the OS spends on its behalf'],['Elapsed time','Time on the clock from start to finish']],'A program that waits a lot has an elapsed time much longer than user + system.');
+P('mem','Match each kind of page fault to its cause.',[['Major','The page has to be read from disk'],['Minor','The page is in RAM, but this process has no mapping to it yet']],'A major fault is far slower, because it waits for the disk.');
+F('proc','Complete the code so that each process prints the right line.','pid = os.___()\nif pid == ___:\n    print("child")\nelse:\n    print("parent")',[['fork'],['0']],'fork returns 0 in the child and the child\'s PID in the parent.');
+F('proc','Complete the code so that the parent prints last.','if pid == 0:\n    print("child working")\n    os._exit(0)\nelse:\n    os.___()\n    print("parent last")',[['wait']],'wait pauses the parent until the child has finished.');
+F('proc','Complete the line that asks the child to terminate.','os.___(pid, signal.___)',[['kill'],['sigterm']],'Despite its name, kill just sends a signal. SIGTERM asks a process to end.');
+
+// Lab 3: the order of start and join
+M('conc','Two threads each add to a shared total. Can they overlap in this program?',['Yes: both are started before either is waited for','No: join() makes them take turns','No: t2 starts only when t1 has finished','Only on a machine with one core'],0,'The main thread waits at the joins. t1 and t2 still run together, so shared data needs a lock.',S('t1.start()\nt2.start()\nt1.join()\nt2.join()'));
+M('conc','Two threads each add to a shared total. Can they overlap in this program?',['No: t2 starts only when t1 has finished','Yes: both are started before either is waited for','Yes: join() starts them together','Only if there is a lock'],0,'It is safe, but nothing runs concurrently any more.',S('t1.start()\nt1.join()\nt2.start()\nt2.join()'));
+M('conc','Two threads each add 1 to a shared counter 1,000 times. The main thread starts both and prints the counter at once. Why might it print 312?',['It did not wait for the threads to finish','The lock is missing, so every update is lost','start() runs each thread only once','The threads each have their own counter'],0,'start() returns straight away. Use join() before reading the result, and a lock to make the result right.');
+M('conc','A thread sells a seat under a lock and then sleeps for a second before the next sale. Where should the sleep go?',['Outside the lock','Inside the lock','Inside the lock, before the check','It makes no difference'],0,'Sleeping while holding the lock makes every other thread wait for nothing.');
+M('conc','Why can adding a lock make a program slower?',['Threads have to wait while another holds it','It turns threads into processes','It uses up the heap','It lowers the clock speed'],0,'So keep the critical section as short as possible, but no shorter.');
+M('conc','In Python, what does threading.Thread(target=work, args=(5,)) do?',['Creates a thread object that will call work(5) when started','Calls work(5) immediately','Creates five threads','Starts a thread and waits for it'],0,'Nothing runs until start(). The comma in (5,) makes it a tuple.');
+
+// Lab 1: the rest of the commands
+P('shell','Match each command to what it shows.',[['head','The first lines of a file'],['tail','The last lines of a file'],['less','A file one screen at a time'],['cat','The whole file at once']],'less is best for a very large file. Press q to leave it.');
+P('shell','Match each command to what it shows.',[['ps','Your own processes'],['top','A live list, with CPU and memory use'],['pstree','Which process is the parent of which'],['nproc','The number of CPU cores']],'ps -f adds detail, including the parent\'s PID.');
+M('shell','cp photos backup fails because photos is a directory. What is missing?',['-r','-l','+x','>'],0,'-r is recursive: copy the directory and everything in it.');
+M('shell','What does here=$(pwd) do?',['Runs pwd and stores its output in here','Stores the text "pwd" in here','Moves to the directory in here','Prints the current directory'],0,'$( ) is command substitution. $(( )) with two brackets is arithmetic.');
+P('shell','Match each environment variable to its value.',[['$HOME','Your home directory'],['$USER','Your username'],['$SHELL','Your login shell'],['$PATH','Where the shell looks for commands']],'You do not set these yourself: they are there when you log in.');
+M('shell','Which files does mv *.log old/ move?',['Every file here whose name ends in .log','One file, called *.log','Every file containing the word log','Every file in old'],0,'* matches any characters.');
+F('shell','Complete the script, which sorts files into a directory for each type.','for kind in jpg png\n___\n  mkdir -p "$kind"\n  ___ *."$kind" "$kind"/\ndone',[['do'],['mv']],'mkdir -p does not complain if the directory is already there.');
+
 /* ---------- flashcards ---------- */
 CARDS.unshift(
  ['proc','Program or process?','Program: passive file on disk. Process: a running instance with its own state.'],
@@ -150,6 +185,13 @@ CARDS.unshift(
  ['proc','What is in a PCB?','PID, state, program counter, registers, memory information, open files, scheduling information.'],
  ['proc','System call or context switch?','System call: same process, user → kernel mode. Context switch: a different process runs.'],
  ['proc','Zombie process','Finished, but the parent has not read its exit status with wait().'],
+ ['proc','What fork() returns','The child\'s PID in the parent. 0 in the child.'],
+ ['proc','fork, exec, wait','fork: make a copy. exec: become another program, same PID. wait: parent pauses until a child ends.'],
+ ['proc','Voluntary or involuntary context switch?','Voluntary: the process waits for something. Involuntary: the scheduler pre-empts it.'],
+ ['mem','Major or minor page fault?','Major: read the page from disk. Minor: it is in RAM, just not mapped for this process yet.'],
+ ['conc','start, start, join, join or start, join, start, join?','The first: threads overlap, so they need a lock. The second: one after the other.'],
+ ['conc','sleep() inside or outside the lock?','Outside. Holding a lock while sleeping keeps everyone else waiting.'],
+ ['shell','$(command) or $((sum))?','One bracket: the output of a command. Two: arithmetic.'],
  ['proc','Limited direct execution','Programs run directly on the CPU for speed, in user mode, with a timer so the OS always gets control back.'],
  ['sched','Turnaround time','completion − arrival'],
  ['sched','Response time','first run − arrival'],
@@ -265,6 +307,9 @@ GENS.push(
 
  ['proc',()=>{ const n=rnd(1,5), ans=2**n, o=intQ(ans,[n,n+1,2*n,ans-1,ans*2]);
    return o&&{q:`A program calls fork() ${n===1?'once':n+' times in a row'}, with no if. How many processes are there in the end, counting the first?`,...S(Array(n).fill('fork();').join('\n')),...o,why:`Every process that reaches a fork() becomes two, so the number doubles each time: ${POW(n)} = ${ans}.`,chk:{k:'fork',n,ans}} }],
+ ['proc',()=>{ const a=rnd(1,3), f=rnd(1,3), b=rnd(1,3), ans=a+b*2**f, o=intQ(ans,[a+b,(a+b)*2**f,a+b*f,b*2**f,a+b*2,a+b*(f+1)]);
+   return o&&{q:'How many lines does this program print in total?',...S(['import os',...Array(a).fill('print("before")'),...Array(f).fill('os.fork()'),...Array(b).fill('print("after")')].join('\n')),...o,
+     why:`${a} line${a===1?'':'s'} before any fork. Then ${f} fork${f===1?'':'s'} make ${2**f} processes, and each prints ${b}: ${a} + ${2**f} × ${b} = ${ans}.`,chk:{k:'forkprint',a,f,b,ans}} }],
  ['proc',()=>{ const cpu=pick([1,2,4]), ms=rnd(1,20), ans=cpu*ms, o=intQ(ans,[ms,cpu,ans*10,ans*1000,ans+ms]);
    return o&&{q:`A CPU runs ${cpu} billion instructions a second. A process waits ${ms} ms for the network. How many MILLION instructions could the CPU run for others in that time?`,...o,why:`${cpu} billion a second is ${cpu} million a millisecond. ${cpu} × ${ms} = ${ans} million. This is why a waiting process gives up the CPU.`,chk:{k:'wait',cpu,ms,ans}} }],
  ['proc',()=>{ const ev=shuf([['is chosen by the scheduler','Running'],['asks to read a file on disk','Waiting'],['gets its data from the disk','Ready']]), path=[['is chosen by the scheduler','Running'],['asks to read a file on disk','Waiting'],['gets its data from the disk','Ready'],['is chosen by the scheduler again','Running'],['uses up its time slice','Ready']], n=rnd(1,5), ans=path[n-1][1], opts=['Ready','Running','Waiting','Terminated'];
@@ -294,6 +339,12 @@ GENS.push(
 
 /* ---------- "complete the code": concurrency and the shell ---------- */
 FILLGENS.push(
+ ()=>['proc','Complete the line that creates a child process.','pid = os.___()',[['fork']],'It returns twice: the child\'s PID in the parent, 0 in the child.',['fork']],
+ ()=>['proc','Complete the lines that print this process\'s ID and then its parent\'s.','print(os.___())\nprint(os.___())',[['getpid'],['getppid']],'The extra p is for parent.',['getpid','getppid']],
+ ()=>['proc','Complete the line where the parent waits for its child to finish.','child, status = os.___()',[['wait']],'It returns the child\'s PID and its exit status, and clears up the zombie.',['wait']],
+ ()=>['proc','Complete the child, so that it turns into the date command.','if pid == ___:\n    os.___("date", ["date"])',[['0'],['execvp']],'execvp looks the program up on the PATH. The first item in the list is the name of the command.',['0','execvp']],
+ ()=>['conc','Complete the program so that the two threads can overlap, and the total is printed only when both are done.','a.start()\nb.___()\na.___()\nb.join()\nprint(total)',[['start'],['join']],'Start both, then join both. The total itself still needs a lock.',['start','join']],
+ ()=>['conc','Complete the line that creates a thread which will call sell("North").','t = threading.Thread(target=sell, ___=("North",))',[['args']],'args is a tuple, so one value needs a comma after it.',['args']],
  ()=>['conc','Complete the line that creates the lock.','self.lock = threading.___()',[['lock']],'One lock object, shared by every thread that touches the data.',['Lock']],
  ()=>['conc','Complete the line that creates a thread to run work().','t = threading.___(___=work)',[['thread'],['target']],'target is the function itself, with no brackets: work, not work().',['Thread','target']],
  ()=>['conc','Complete the lines that start a thread and wait for it to finish.','t.___()\nt.___()',[['start'],['join']],'start begins it; join waits for it.',['start','join']],
